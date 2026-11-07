@@ -3,6 +3,13 @@ name: VPS deploy pattern
 description: Safe deploy command for brightboardapp.com VPS; pitfalls to avoid
 ---
 
+## Shared VPS scope
+The user has three sites on one VPS. Work on BrightBoard only; do not restart all PM2 apps, restart the shared PM2 service, reboot the VPS, or change the other sites as part of BrightBoard deployment.
+
+**Why:** The user explicitly repeated that three sites share this VPS. An Ubuntu package installation also reported automatically restarting the shared PM2 service.
+
+**How to apply:** Target the named BrightBoard process and its own files, logs, and storage credentials. Before system package operations, account for automatic service restarts. Avoid global `pm2 flush`; other sites' logs must remain untouched.
+
 ## Deploy command (always use this)
 ```bash
 cd /var/www/brightboardapp.com && git fetch origin main && git reset --hard origin/main && npm install --omit=dev --ignore-scripts --no-audit && pm2 restart brightboard
@@ -36,7 +43,7 @@ files or suppress cleanup errors.
 pm2 logs output floods terminal with base64 image data. Use `--nostream` and `--lines N`. Press `q` or Ctrl+C to escape if stuck.
 
 ## pm2 flush
-Run `pm2 flush` to clear accumulated old error logs before testing a fix — otherwise old errors look like new ones.
+Do not run global `pm2 flush` on this shared VPS. Distinguish old errors by timestamps and bounded log reads; get approval before clearing any BrightBoard-specific logs.
 
 ## PM2 "Process not found" recovery
 If `pm2 restart brightboard` says "Process not found" (process list lost after hard crash), start fresh with:
