@@ -42,6 +42,13 @@ files or suppress cleanup errors.
 ## pm2 logs flood base64
 pm2 logs output floods terminal with base64 image data. Use `--nostream` and `--lines N`. Press `q` or Ctrl+C to escape if stuck.
 
+## Archived sparse logs
+Do not mistake a sparse log's logical length for local disk consumption, or archive its cleared prefix as original history. Keep the verified R2 archive as the source for reclaimed entries.
+
+**Why:** The user confirmed successful checksum-verified archiving followed by targeted hole punching: BrightBoard's output log retained its length and recent entries while actual storage fell to about 21 MB. This avoided restarting any of the three shared-VPS sites.
+
+**How to apply:** Measure actual usage with `du` and `df`; cleared ranges read as zero bytes. Future archiving must track verified ranges, handle rotation, preserve new entries, and never clear unverified bytes. A one-off archive does not establish automatic rotation or scheduled backups.
+
 ## pm2 flush
 Do not run global `pm2 flush` on this shared VPS. Distinguish old errors by timestamps and bounded log reads; get approval before clearing any BrightBoard-specific logs.
 
