@@ -21,6 +21,8 @@ For a selective release, do not build from workspace main if it also contains un
 
 **How to apply:** prepare from the last confirmed pushed baseline plus an explicit source-file allowlist, build the matching frontend separately, and verify the payload excludes unapproved changes. Preparing a package does not authorise pushing or deployment.
 
+A selective push can advance GitHub main without including local checkpoint commits. Never force-push the workspace branch to resolve that divergence: preserve unapproved work and integrate the approved release before a later push.
+
 ```bash
 cd /var/www/brightboardapp.com && git fetch origin main && git reset --hard origin/main && npm install --omit=dev --ignore-scripts --no-audit && pm2 restart brightboard
 ```
