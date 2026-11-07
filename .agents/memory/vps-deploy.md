@@ -15,6 +15,12 @@ For authentication and account-reporting investigations, preserve the existing B
 **How to apply:** Target the named BrightBoard process and its own files, logs, and storage credentials. Before system package operations, account for automatic service restarts. Avoid global `pm2 flush`; other sites' logs must remain untouched.
 
 ## Deploy command (always use this)
+For a selective release, do not build from workspace main if it also contains unapproved work. Automatic checkpoints can already have committed that work locally.
+
+**Why:** the user approved an owner-reporting-only release while legal review drafts were deliberately kept out of production.
+
+**How to apply:** prepare from the last confirmed pushed baseline plus an explicit source-file allowlist, build the matching frontend separately, and verify the payload excludes unapproved changes. Preparing a package does not authorise pushing or deployment.
+
 ```bash
 cd /var/www/brightboardapp.com && git fetch origin main && git reset --hard origin/main && npm install --omit=dev --ignore-scripts --no-audit && pm2 restart brightboard
 ```

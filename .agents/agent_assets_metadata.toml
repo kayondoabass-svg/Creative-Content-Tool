@@ -438,3 +438,31 @@ mtime_ms = 1793833687195
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/c2d5c5dc-f21f-4927-a7cb-588b184890c0/56cc2733-017c-4aa6-abbb-f9ed6b9b6ef5"
 storage_version_token = "1793833725032879"
 content_type = "text/plain"
+
+[[outputs]]
+id = "hI74lAKp7_oAeKRg29D-q"
+uri = "file://generated-artifacts/reporting-release/BrightBoard-reporting-only.zip"
+type = "unspecified"
+title = "BrightBoard reporting-only release"
+description = "Verified private-site frontend patch with prebuilt assets, four reporting source files, manifest and installation notes. Excludes legal drafts and .env files. Prepared only—not deployed."
+logical_id = "bc406ddf-2a5b-4a4c-a1b2-a49016b0da87"
+content_hash = "sha256:38268bf6a2cc806989787c4d03f050b69cd222ddc8dadef47ba4e52b4e55f174"
+size = 1365282
+mtime_ms = 1794091559914
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/bc406ddf-2a5b-4a4c-a1b2-a49016b0da87/7ce0933f-db8a-4bed-8a8b-e635d5e8afd4"
+storage_version_token = "1794091585687866"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "7DoshKQelSaMFlwdCWS6t"
+uri = "file://generated-artifacts/reporting-release/SHA256SUMS.txt"
+type = "text"
+title = "Release ZIP checksum"
+description = "SHA-256 checksum for the reporting-only ZIP. The ZIP also includes checksums for every payload file."
+logical_id = "2d64736e-1966-480d-938a-bd45f037017f"
+content_hash = "sha256:009f88126482041d8cce05dd0aad536168dc336dec28819cf21435a49b526d69"
+size = 97
+mtime_ms = 1794091560098
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/2d64736e-1966-480d-938a-bd45f037017f/e2110a73-1372-4a86-aca8-dee581eff0ae"
+storage_version_token = "1794091586851304"
+content_type = "text/plain"
