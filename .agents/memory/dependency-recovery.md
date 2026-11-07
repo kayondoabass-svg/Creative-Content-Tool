@@ -1,3 +1,10 @@
+## External VPS lockfile portability
+Deployment lockfiles for the external VPS must use portable public download locations for already-approved npm packages, retaining pinned versions and integrity hashes.
+
+**Why:** A VPS installation remained slow despite recovered disk space, Node 22, and disabled lifecycle scripts; the root lockfile still contained many Replit-internal package proxy URLs. Those locations are environment-specific, and setting npm's registry alone does not necessarily replace explicit resolved URLs.
+
+**How to apply:** Check lockfile hostnames before diagnosing repeated external installation delays. Normalize only recognized, already-approved proxy tarball paths to their equivalent public npm URLs; do not change versions, strip integrity checks, bypass blocked-package decisions, or delete the lockfile.
+
 ---
 name: Dependency recovery
 description: Security-filtered optional dependencies can make installation succeed while leaving the app unbuildable.
