@@ -16,6 +16,25 @@ environment. Use read-only origin checks over trusted SSH, and report public
 protection blocks explicitly. Set deployment credentials in GitHub Actions'
 secure settings, never chat or source; workspace secrets are a different store.
 
+## Cloudflare HTML injection
+
+Cloudflare Web Analytics can inject its beacon script and one extra newline into
+responses requested with `Accept: text/html`, while wildcard requests return the
+original HTML. A strict public HTML checksum can therefore fail even when the
+running revision and JavaScript/CSS assets are correct.
+
+**Why:** this behaviour was confirmed on the main app, TV and guide pages during
+a public release check; removing only that known injection made the remaining
+HTML match the release exactly.
+
+**How to apply:** preserve Cloudflare protection and analytics settings. Compare
+the running revision and asset hashes, and explicitly disclose any narrowly
+scoped normalization of the single known Cloudflare beacon plus its added
+newline. Never ignore arbitrary scripts or arbitrary HTML differences. The
+existing strict checker does not perform this normalization. Include this
+edge-injected analytics script when reviewing browser tracking/privacy notices,
+even though it is not in the repository's HTML.
+
 BrightboardTV must distinguish the running build, the build deployed on its own
 server, and the latest downloadable GitHub release. Updates remain explicit and
 must preserve the editor's unsaved-work protection.
