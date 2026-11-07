@@ -6,6 +6,10 @@ description: Safe deploy command for brightboardapp.com VPS; pitfalls to avoid
 ## Shared VPS scope
 The user has three sites on one VPS. Work on BrightBoard only; do not restart all PM2 apps, restart the shared PM2 service, reboot the VPS, or change the other sites as part of BrightBoard deployment.
 
+For authentication and account-reporting investigations, preserve the existing BrightBoard infrastructure and data; build corrections on top rather than deleting or replacing them.
+
+**Why:** the user explicitly repeated this constraint when requesting investigation of signup totals and expenses after the AfroAI Auth change.
+
 **Why:** The user explicitly repeated that three sites share this VPS. An Ubuntu package installation also reported automatically restarting the shared PM2 service.
 
 **How to apply:** Target the named BrightBoard process and its own files, logs, and storage credentials. Before system package operations, account for automatic service restarts. Avoid global `pm2 flush`; other sites' logs must remain untouched.

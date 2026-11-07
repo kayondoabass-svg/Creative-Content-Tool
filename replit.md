@@ -3,6 +3,12 @@
 ## Overview
 BrightBoard is an AI-powered content creation platform designed for busy teachers. It enables instant generation of educational content including images, presentations, activities, text, and animated video storyboards. The platform aims to provide high-quality, age-appropriate, and classroom-ready materials to streamline lesson planning and enhance student engagement. BrightBoard supports various content types and offers subscription tiers for premium features, positioning itself as a valuable tool in the educational technology market.
 
+## Public legal identity
+- Legal operator confirmed by the owner: **Keyo Technologies**, registered in Kampala, Uganda.
+- Approved public business address: **SHAMBA COMPLEX P44, William Street, Kampala, Uganda**.
+- Public support and privacy-request email: **support@brightboardapp.com**.
+- Legal-policy updates must distinguish documented practices from unimplemented compliance controls. The current review drafts are not yet effective or approved for production publication.
+
 ## User Preferences
 - Target audience: Teachers (non-technical users)
 - Style: Child-friendly, colorful, playful educational theme
