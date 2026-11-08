@@ -18,6 +18,15 @@ secure settings, never chat or source; workspace secrets are a different store.
 
 ## Cloudflare HTML injection
 
+For a main-site fix release, retain the previous hashed browser assets when
+adding new ones; switch the entry HTML only after the new assets are present.
+
+**Why:** already-open tabs can still request the previous build's lazy chunks.
+Deleting those assets during a release can break otherwise valid sessions.
+
+**How to apply:** use additive asset copies for selective releases, and keep
+standalone TV/Editor downloads outside unrelated main-site fix payloads.
+
 Cloudflare Web Analytics can inject its beacon script and one extra newline into
 responses requested with `Accept: text/html`, while wildcard requests return the
 original HTML. A strict public HTML checksum can therefore fail even when the
