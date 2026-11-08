@@ -8,11 +8,23 @@ import { fileURLToPath } from "node:url";
 
 const run = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const output = path.join(root, "generated-artifacts/complete-fix-release");
+const worksheetOnly = process.argv.includes("--worksheet-only");
+const output = path.join(root, worksheetOnly
+  ? "generated-artifacts/worksheet-correction-release"
+  : "generated-artifacts/complete-fix-release");
 const repo = path.join(output, "repository");
 const remote = "https://github.com/kayondoabass-svg/Creative-Content-Tool.git";
-const baseline = "7054aeb581a2d92e67abccf9d89081b9f1aea48b";
-const sources = [
+const baseline = worksheetOnly
+  ? "66010cdcb611786cac07a83b6c0e7001049a8cdf"
+  : "7054aeb581a2d92e67abccf9d89081b9f1aea48b";
+const sources = worksheetOnly ? [
+  "client/src/components/generated-content-display.tsx",
+  "server/educationalImageService.ts",
+  "server/routes.ts",
+  "server/worksheet-review.ts",
+  "server/worksheet-review.test.ts",
+  "shared/worksheet-quality.ts",
+] : [
   "client/src/components/document-sharing.tsx",
   "client/src/components/generated-content-display.tsx",
   "client/src/components/legal-document.tsx",
@@ -76,10 +88,21 @@ printf 'username=x-access-token\\npassword=%s\\n\\n' "$GITHUB_PAT"
   const head = (await git(["rev-parse", "FETCH_HEAD"])).stdout.trim();
   if (head !== baseline) throw new Error("Remote advanced; re-evaluate scope before pushing");
   await git(["checkout", "--quiet", "--detach", head]);
-  const drift = (await run("git", ["diff", "--name-only", head, "--",
-    "client", "server", "shared", "package.json", "package-lock.json"],
-  { cwd: root, env })).stdout.trim().split("\n").filter(Boolean);
-  if (drift.some(file => !sources.includes(file))) throw new Error("Unapproved source drift");
+  // Compare file bytes across both trees: a selectively pushed baseline may
+  // exist in the isolated clone but not in workspace checkpoint history.
+  const roots = ["client", "server", "shared", "package.json", "package-lock.json"];
+  const workspacePaths = (await run("git", ["ls-files", "--", ...roots], { cwd: root, env })).stdout.trim().split("\n").filter(Boolean);
+  const remotePaths = (await git(["ls-files", "--", ...roots])).stdout.trim().split("\n").filter(Boolean);
+  const readOptional = async file => {
+    try { return await readFile(file); }
+    catch (error) { if (error.code === "ENOENT") return null; throw error; }
+  };
+  for (const file of new Set([...workspacePaths, ...remotePaths])) {
+    if (sources.includes(file)) continue;
+    const local = await readOptional(path.join(root, file));
+    const previous = await readOptional(path.join(repo, file));
+    if (!local || !previous || !local.equals(previous)) throw new Error(`Unapproved source drift: ${file}`);
+  }
   step = "apply approved source and prebuilt website";
   for (const file of [...sources, "dist/index.cjs", "dist/public/index.html"]) {
     await mkdir(path.dirname(path.join(repo, file)), { recursive: true });
@@ -111,10 +134,13 @@ printf 'username=x-access-token\\npassword=%s\\n\\n' "$GITHUB_PAT"
   await run(process.execPath, ["scripts/release-manifest.cjs", head], { cwd: repo, env: cleanEnv });
   const assetNames = await readdir(path.join(repo, "dist/public/assets"));
   const index = await readFile(path.join(repo, "dist/public/index.html"), "utf8");
-  if (!index.includes("index-ENfU_HP0.js") || !assetNames.includes("index-ENfU_HP0.js")) throw new Error("Unexpected verified browser build");
+  const expectedEntry = worksheetOnly ? "index-C-vLIhjK.js" : "index-ENfU_HP0.js";
+  if (!index.includes(expectedEntry) || !assetNames.includes(expectedEntry)) throw new Error("Unexpected verified browser build");
   step = "commit complete fix release";
   await git(["-c", "user.name=BrightBoard", "-c", "user.email=agent@brightboardapp.com",
-    "commit", "--quiet", "-m", "Fix document sharing, worksheet exports and accuracy; update legal notices"]);
+    "commit", "--quiet", "-m", worksheetOnly
+      ? "Preserve worksheet layouts during review and restore original export choices"
+      : "Fix document sharing, worksheet exports and accuracy; update legal notices"]);
   const revision = (await git(["rev-parse", "HEAD"])).stdout.trim();
   await run(process.execPath, ["scripts/release-manifest.cjs", revision], { cwd: repo, env: cleanEnv });
   await cp(path.join(repo, ".release.json"), path.join(output, "release-check.json"));
