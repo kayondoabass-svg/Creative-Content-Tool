@@ -39,15 +39,16 @@ export function LegalDocument({ title, introduction, sections }: {
         <Card>
           <CardHeader>
             <h1 className="text-3xl font-bold" data-testid="legal-document-title">{title}</h1>
-            <p className="text-muted-foreground">Draft reviewed: {legalReviewDate}</p>
+            <p className="text-muted-foreground">Last updated: {legalReviewDate}</p>
           </CardHeader>
           <CardContent className="space-y-7 text-sm leading-relaxed">
-            <aside className="rounded-md border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100" data-testid="legal-draft-notice">
-              <strong>Review draft — not yet effective.</strong> Operator details have been confirmed
-              for this review. Processing arrangements and outstanding legal/technical requirements
-              must be resolved before publication. This draft is general information, not legal advice or a certification
-              of EU or worldwide compliance. Qualified legal review is recommended. Updating this text does not
-              implement consent controls, AI labelling, or other compliance systems.
+            <aside className="rounded-md border bg-muted/30 p-4" data-testid="legal-policy-notice">
+              <strong>About this update.</strong> This notice describes BrightBoard’s current services
+              and preserves mandatory local rights. It applies when published; material contractual
+              changes for existing customers remain subject to any required notice and acceptance.
+              This is not legal advice or a certification of EU or worldwide compliance.
+              Updating these documents does not implement consent controls, AI labelling, or other
+              compliance systems. Requirements that still need implementation are identified below.
             </aside>
             <div className="text-muted-foreground space-y-3">{introduction}</div>
             <nav aria-label={`${title} contents`} className="rounded-lg border p-4">

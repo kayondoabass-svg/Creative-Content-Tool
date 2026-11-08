@@ -1,7 +1,24 @@
 # Privacy / terms review — 8 November 2026
 
-Working legal-information drafts, not legal advice, a conformity assessment, or certification.
-Have qualified counsel assess the operator, applicable territories and actual processing before publication.
+Legal-information review, not legal advice, a conformity assessment, or certification.
+Qualified counsel should assess the operator, applicable territories and actual processing.
+
+## Publication preparation
+
+The user has requested publication of the updated Privacy Policy, Terms and aligned Refund notice.
+Public pages now say “Last updated: 8 November 2026” and apply upon publication, preserving
+any advance notice/acceptance requirements for existing customers. Removing the draft banner
+does not certify unimplemented consent, labelling, transfer or other legal controls.
+The older draft findings below remain the audit trail, not a statement that this build is deployed.
+
+Cloudflare Web Analytics has been added to the privacy disclosures because its beacon was
+observed in delivered HTML even though it is injected outside the repository.
+
+Official EU Commission AI Act overview rechecked during this update:
+https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai
+The source discusses August 2026 transparency obligations and amended high-risk transition
+periods under the AI Omnibus. This release does not claim to implement those technical duties,
+appoint a representative, or certify the service as compliant across jurisdictions.
 User scope: update documents first; do not implement SGR or other compliance systems in this change.
 The user confirmed the specific new law is the **EU AI Act**. “SGR” remains undefined;
 clarify its meaning before choosing or implementing any technical system.

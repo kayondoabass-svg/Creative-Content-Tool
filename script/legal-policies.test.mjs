@@ -19,8 +19,10 @@ test("existing public legal routes resolve to updated document entrypoints", () 
   }
 });
 
-test("documents share confirmed operator details while remaining non-effective review drafts", () => {
-  assert.match(layout, /Review draft — not yet effective/);
+test("documents share confirmed operator details and an honest publication notice", () => {
+  assert.match(layout, /Last updated:/);
+  assert.match(layout, /applies when published/);
+  assert.doesNotMatch(layout, /Review draft — not yet effective/);
   assert.match(layout, /not legal advice/);
   assert.match(layout, /8 November 2026/);
   assert.match(layout, /Keyo Technologies/);
@@ -33,6 +35,7 @@ test("documents share confirmed operator details while remaining non-effective r
 });
 
 test("privacy distinguishes current providers, local processing and multiple retention classes", () => {
+  assert.match(privacy, /Cloudflare Web Analytics/);
   for (const word of ["Google Gemini", "PesaPal", "Cloudflare", "AfroAI", "DigitalOcean", "Ahrefs", "GitHub"]) {
     assert.ok(privacy.includes(word), `Missing recipient: ${word}`);
   }

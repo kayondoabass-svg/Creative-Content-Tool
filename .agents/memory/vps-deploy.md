@@ -8,6 +8,10 @@ The user has three sites on one VPS. Work on BrightBoard only; do not restart al
 
 For authentication and account-reporting investigations, preserve the existing BrightBoard infrastructure and data; build corrections on top rather than deleting or replacing them.
 
+This preservation rule also applies to sharing, worksheet and legal-document corrections: add missing behaviour without replacing existing databases, authentication, storage or BrightboardTV remote-control infrastructure.
+
+**Why:** the user repeated “Dont delete existing infrastructure and fix the missing” while requesting the sharing/worksheet fixes and policy update.
+
 **Why:** the user explicitly repeated this constraint when requesting investigation of signup totals and expenses after the AfroAI Auth change.
 
 **Why:** The user explicitly repeated that three sites share this VPS. An Ubuntu package installation also reported automatically restarting the shared PM2 service.

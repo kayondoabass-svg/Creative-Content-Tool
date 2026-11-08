@@ -5,11 +5,12 @@ const sections: LegalSection[] = [
   {
     id: "operator", title: "Operator, agreement, and mandatory rights",
     content: <>
-      <p>These draft Terms concern BrightBoard’s hosted services, operated by
+      <p>These Terms concern BrightBoard’s hosted services, operated by
         {" "}<strong>{legalOperator.name}</strong>, registered in {legalOperator.registrationLocation}.
         Business address: {legalOperator.address}. Contact <LegalContact /> for service or legal questions.
-        This draft does not yet replace the published Terms.</p>
-      <p>When effective and properly presented, these Terms govern the services you choose to use.
+        The updated Terms apply upon publication for new users; material changes for existing
+        customers take effect only after any legally required notice and acceptance.</p>
+      <p>These Terms govern the services you choose to use.
         If you act for an organisation, you must have authority to bind it. The Privacy Policy is a
         transparency notice, not blanket consent to processing. Any separately agreed order or data
         processing agreement applies within its scope. Nothing removes non-waivable privacy, consumer,
@@ -173,7 +174,7 @@ const sections: LegalSection[] = [
         applicable rights remain available, including correction, price reduction or termination/refund
         where required. No “all sales final,” AI-generation cost argument or discretionary refund policy
         overrides those rights. The separate Refund information page explains these distinctions and
-        includes a draft model withdrawal form. Conflicting wording must not be used to deny a statutory right.</p>
+        includes a model withdrawal form. Conflicting wording must not be used to deny a statutory right.</p>
     </>,
   },
   {
@@ -264,8 +265,8 @@ const sections: LegalSection[] = [
       <p>Material changes must be clearly notified before taking effect, with any advance notice and
         acceptance required by law. Changes must not retrospectively remove accrued rights or authorise
         previously undisclosed recurring charges. When new consent is legally needed, continued use is
-        not a substitute. The final effective date and notice process must be set before this review
-        draft replaces the current Terms.</p>
+        not a substitute. Existing customers retain accrued rights and any protection requiring
+        advance notice or acceptance before material changes apply.</p>
     </>,
   },
 ];

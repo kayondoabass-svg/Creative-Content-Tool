@@ -128,7 +128,7 @@ export function RegionalPrivacyNotices() {
         {note.sources.map(source => <a key={source.href} href={source.href} target="_blank" rel="noopener noreferrer" className="text-primary underline">{source.title}</a>)}
       </p>
     </div>)}
-    <p>This English review draft is not a country-by-country legal opinion or proof of worldwide
+    <p>This English notice is not a country-by-country legal opinion or proof of worldwide
       compliance. Required local-language notices, lawful transfer arrangements, consents, registrations,
       representatives, forms, appeal mechanisms and technical controls must be provided where applicable.
       A website being reachable does not prove every feature can lawfully be offered in every country.</p>

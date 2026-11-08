@@ -4,12 +4,12 @@ const sections: LegalSection[] = [
   {
     id: "rights", title: "Mandatory rights come first",
     content: <>
-      <p>AI-generation costs do not override consumer law. This draft replaces the proposed blanket
+      <p>AI-generation costs do not override consumer law. This notice replaces the blanket
         “all sales final” approach with a distinction between cancellation, statutory withdrawal,
         remedies for faulty/non-supplied services, and any additional goodwill refund.</p>
       <p>Nothing here removes a refund, correction, price reduction or termination right that applicable
         law grants you. The seller is {legalOperator.name}, registered in {legalOperator.registrationLocation},
-        at {legalOperator.address}. This is not yet an effective notice; read it with the draft Terms and
+        at {legalOperator.address}. Read this notice with the Terms and
         Conditions and the information shown at checkout.</p>
     </>,
   },
@@ -42,7 +42,7 @@ const sections: LegalSection[] = [
         A generic Terms checkbox is not evidence that every condition was satisfied.</p>
       <p>An ordinary email giving a clear withdrawal statement is sufficient to notify us; the example
         form below is optional for exercising the right. Any separately required online withdrawal
-        function must also be supplied by the service. This draft does not claim that function exists.</p>
+        function must also be supplied by the service. This notice does not claim that function exists.</p>
     </>,
   },
   {
@@ -69,7 +69,7 @@ const sections: LegalSection[] = [
     </>,
   },
   {
-    id: "form", title: "Withdrawal notice and draft model form",
+    id: "form", title: "Withdrawal notice and model form",
     content: <>
       <p>Email <LegalContact /> before the relevant deadline. Include enough information to identify
         your purchase. Do not send a password, full card number, card security code or mobile-money PIN.</p>
@@ -132,7 +132,7 @@ const sections: LegalSection[] = [
 
 export default function RefundInformation() {
   return <LegalDocument title="Refunds, Cancellation and Withdrawal" introduction={
-    <p>This review draft explains different purchase remedies without promising automatic refunds
+    <p>This notice explains different purchase remedies without promising automatic refunds
       for every request or excluding rights protected by law. The terms and provider on your actual
       purchase must be checked.</p>
   } sections={sections} />;

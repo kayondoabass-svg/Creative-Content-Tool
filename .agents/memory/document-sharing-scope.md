@@ -32,3 +32,9 @@ Use new BrightBoard-specific Cloudflare credentials, not the existing AfroAI cre
 **Why:** The user clarified that the earlier VPS credentials belong to AfroAI, not BrightBoard, and said they will create new ones.
 
 **How to apply:** Keep AfroAI credentials and resources unchanged. Collect new credentials through secure secret entry, never chat or screenshots.
+
+Treat server publication and successful link/QR presentation as separate outcomes. Before retrying an apparently failed share, check whether it already exists.
+
+**Why:** a mobile browser reproduced a successful document creation followed by a native-select DOM failure while the dialog switched to its ready screen. The saved share survived even though the page appeared broken; blind retries could create duplicates.
+
+**How to apply:** exercise the publish-to-ready transition and close/reopen in a real mobile-sized browser. Keep snapshot preparation bounded, and do not let a QR-only failure discard a successfully created URL.

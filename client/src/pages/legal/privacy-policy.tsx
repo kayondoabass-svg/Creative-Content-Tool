@@ -10,7 +10,7 @@ const sections: LegalSection[] = [
         This is the controller for BrightBoard’s account administration and other purposes it determines.
         BrightBoard is the brand used for the hosted teacher tools, Teacher Studio, BrightboardTV,
         BrightBoard Editor, document sharing, and developer services.</p>
-      <p>For privacy requests, complaints, account help, or questions about this draft, contact <LegalContact />.
+      <p>For privacy requests, complaints, account help, or questions about this notice, contact <LegalContact />.
         This is also the public privacy-request contact. No EU representative or data protection officer
         appointment is asserted by this notice; whether either appointment is legally required must be assessed.</p>
     </>,
@@ -188,7 +188,7 @@ const sections: LegalSection[] = [
         a relevant adequacy decision or appropriate contractual safeguards, with supplementary measures
         where needed. Consent is not a default substitute for routine transfer safeguards.</p>
       <p>The provider agreements, actual processing locations, transfer mechanisms, and any required
-        EU representative remain publication checks for this draft. We do not claim executed standard
+        EU representative must be assessed for each applicable processing activity. We do not claim executed standard
         contractual clauses, an EU-US Data Privacy Framework certification, or an EU representative
         without verification. Contact <LegalContact /> for the applicable arrangements and safeguards.</p>
     </>,
@@ -198,14 +198,15 @@ const sections: LegalSection[] = [
     content: <>
       <p>Session/security cookies support sign-in and abuse prevention. Browser storage also holds local
         projects and preferences; referral attribution may use a signed attribution cookie. Third-party
-        scripts in the reviewed website include Google AdSense, reCAPTCHA, and Ahrefs analytics, and may
+        scripts in the website include Google AdSense, reCAPTCHA, Ahrefs analytics, and Cloudflare
+        Web Analytics (which Cloudflare may inject at its delivery edge), and may
         disclose network/browser data when loaded.</p>
       <p>Where EU/ePrivacy rules require consent, non-essential storage/access and related processing
         must wait for a valid choice; reject and withdrawal mechanisms must be available. Security
         services require their own necessity and proportionality assessment, not automatic classification
         as “essential.” A privacy-policy link, browser settings, or continued browsing is not sufficient
         consent. No working consent-management interface or consent-gated script loading is certified
-        by this draft; those are outstanding implementation items.</p>
+        by this notice; those are outstanding implementation items.</p>
       <p>You can delete device storage or change browser controls, but this can sign you out or remove
         unsaved projects and does not replace a required site-level consent mechanism.
         Google’s <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer" className="text-primary underline">partner-site data notice</a> explains its services.</p>
@@ -263,8 +264,9 @@ const sections: LegalSection[] = [
         and deadlines require them.</p>
       <p>Material changes to processing require clear notice before the new processing where required,
         and a new lawful basis or fresh consent when necessary. Continuing to use BrightBoard does not
-        waive your privacy rights or automatically consent to new purposes. This draft has not yet taken
-        effect; an effective notice and publication/notification date must be confirmed before rollout.</p>
+        waive your privacy rights or automatically consent to new purposes. This updated notice applies
+        upon publication. Where additional notice or consent is required, publication alone does not
+        authorise new processing.</p>
     </>,
   },
 ];
