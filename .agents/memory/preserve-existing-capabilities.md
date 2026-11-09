@@ -7,3 +7,9 @@ Keep existing BrightBoard infrastructure and functions when adding developments.
 **Why:** The user repeatedly instructed that existing infrastructure must not be deleted and objected to apparent missing functions after a label change.
 
 **How to apply:** Compare the existing entry points, available formats, and actual tool behavior against the previous release. Preserve established tools and make any new or simplified interface an explicit choice.
+
+File-tools additions must include Word documents and shareable outputs alongside the existing tools.
+
+**Why:** The user said, “Build on top of what we have. I need it to be shareable too. But word docs are being ignored.”
+
+**How to apply:** Include Word in input/output coverage and reuse owner-controlled sharing. Clearly distinguish text-based conversion from exact-layout conversion; never claim that images, tables or original formatting survive when they do not.
