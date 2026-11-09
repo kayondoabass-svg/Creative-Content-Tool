@@ -9,15 +9,50 @@ import { fileURLToPath } from "node:url";
 const run = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const worksheetOnly = process.argv.includes("--worksheet-only");
-const output = path.join(root, worksheetOnly
+const referenceRelease = process.argv.includes("--reference-sharing");
+const output = path.join(root, referenceRelease ? "generated-artifacts/reference-sharing-release" : worksheetOnly
   ? "generated-artifacts/worksheet-correction-release"
   : "generated-artifacts/complete-fix-release");
 const repo = path.join(output, "repository");
 const remote = "https://github.com/kayondoabass-svg/Creative-Content-Tool.git";
-const baseline = worksheetOnly
+const baseline = referenceRelease ? "cdd8aef01d3bffaa388d2a113b70bb21cb596376" : worksheetOnly
   ? "66010cdcb611786cac07a83b6c0e7001049a8cdf"
   : "7054aeb581a2d92e67abccf9d89081b9f1aea48b";
-const sources = worksheetOnly ? [
+const sources = referenceRelease ? [
+  "client/src/App.tsx",
+  "client/src/components/file-converter.tsx",
+  "client/src/components/games-launcher.tsx",
+  "client/src/components/prompt-input.tsx",
+  "client/src/components/puzzle-workshop.tsx",
+  "client/src/components/word-search-preview.tsx",
+  "client/src/lib/sharing.ts",
+  "client/src/lib/reference-upload.ts",
+  "client/src/pages/games.tsx",
+  "client/src/pages/home.tsx",
+  "client/src/pages/shared-document.tsx",
+  "client/src/pages/legal/privacy-policy.tsx",
+  "client/src/pages/legal/terms-and-conditions.tsx",
+  "docs/document-sharing.md",
+  "cloudflare/sharing/worker.ts",
+  "script/build-sharing.mjs",
+  "scripts/update-sharing-worker.ts",
+  "scripts/deploy-reference-release.sh",
+  "server/cloudflare-sharing-store.ts",
+  "server/document-sharing-routes.ts",
+  "server/document-sharing-store.ts",
+  "server/educationalImageService.ts",
+  "server/geminiImageService.ts",
+  "server/generation-budget.ts",
+  "server/reference-input.ts",
+  "server/reference-sharing.test.ts",
+  "server/routes.ts",
+  "shared/puzzle-validation.ts",
+  "shared/reference-policy.ts",
+  "shared/reference-file.ts",
+  "shared/share-privacy.ts",
+  "shared/schema.ts",
+  "shared/worksheet-quality.ts",
+] : worksheetOnly ? [
   "client/src/components/generated-content-display.tsx",
   "server/educationalImageService.ts",
   "server/routes.ts",
@@ -59,6 +94,8 @@ for (const key of Object.keys(env)) {
   ].includes(key)) delete env[key];
 }
 const cleanEnv = { PATH: process.env.PATH, HOME: process.env.HOME };
+const binaries = ["dist/index.cjs", "dist/public/index.html",
+  ...(referenceRelease ? ["dist/sharing-worker.mjs", "dist/sharing-update.mjs"] : [])];
 let step = "prepare isolated repository";
 try {
   if (!process.env.GITHUB_PAT) throw new Error("Missing configured GitHub credential");
@@ -104,16 +141,16 @@ printf 'username=x-access-token\\npassword=%s\\n\\n' "$GITHUB_PAT"
     if (!local || !previous || !local.equals(previous)) throw new Error(`Unapproved source drift: ${file}`);
   }
   step = "apply approved source and prebuilt website";
-  for (const file of [...sources, "dist/index.cjs", "dist/public/index.html"]) {
+  for (const file of [...sources, ...binaries]) {
     await mkdir(path.dirname(path.join(repo, file)), { recursive: true });
     await cp(path.join(root, file), path.join(repo, file));
   }
   // Add new assets; retain every baseline asset for tabs opened before release.
   await cp(path.join(root, "dist/public/assets"), path.join(repo, "dist/public/assets"), { recursive: true });
-  await git(["add", "--", ...sources, "dist/index.cjs", "dist/public/index.html", "dist/public/assets"]);
+  await git(["add", "--", ...sources, ...binaries, "dist/public/assets"]);
   const changed = (await git(["diff", "--cached", "--name-only"])).stdout.trim().split("\n").filter(Boolean);
   if (!changed.length || changed.some(file => !(sources.includes(file) ||
-      ["dist/index.cjs", "dist/public/index.html"].includes(file) ||
+      binaries.includes(file) ||
       file.startsWith("dist/public/assets/")))) throw new Error("Unexpected staged paths");
   const deleted = (await git(["diff", "--cached", "--diff-filter=D", "--name-only"])).stdout.trim();
   if (deleted) throw new Error("Release must not delete baseline files");
@@ -134,11 +171,11 @@ printf 'username=x-access-token\\npassword=%s\\n\\n' "$GITHUB_PAT"
   await run(process.execPath, ["scripts/release-manifest.cjs", head], { cwd: repo, env: cleanEnv });
   const assetNames = await readdir(path.join(repo, "dist/public/assets"));
   const index = await readFile(path.join(repo, "dist/public/index.html"), "utf8");
-  const expectedEntry = worksheetOnly ? "index-C-vLIhjK.js" : "index-ENfU_HP0.js";
+  const expectedEntry = referenceRelease ? (await readFile(path.join(root, "dist/public/index.html"), "utf8")).match(/src="\/assets\/(index-[^"]+\.js)"/)?.[1] : worksheetOnly ? "index-C-vLIhjK.js" : "index-ENfU_HP0.js";
   if (!index.includes(expectedEntry) || !assetNames.includes(expectedEntry)) throw new Error("Unexpected verified browser build");
   step = "commit complete fix release";
   await git(["-c", "user.name=BrightBoard", "-c", "user.email=agent@brightboardapp.com",
-    "commit", "--quiet", "-m", worksheetOnly
+    "commit", "--quiet", "-m", referenceRelease ? "Handle reference intent across tools; add public share viewing and checked playable puzzles" : worksheetOnly
       ? "Preserve worksheet layouts during review and restore original export choices"
       : "Fix document sharing, worksheet exports and accuracy; update legal notices"]);
   const revision = (await git(["rev-parse", "HEAD"])).stdout.trim();

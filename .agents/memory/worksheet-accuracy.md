@@ -14,3 +14,9 @@ Accuracy fixes must add to existing worksheet functionality, not silently replac
 **Why:** the user repeated that existing infrastructure and functions must remain, and objected after the accuracy release changed existing worksheet behaviour.
 
 **How to apply:** compare both available controls and exported output against the prior release; preserve established options and make any alternate simplified export an explicit choice.
+
+Puzzles published from Games should share the checked grid, not regenerate a random puzzle for each recipient.
+
+**Why:** The user asked to incorporate puzzles into generation and sharing, then requested a Puzzles entry under Games.
+
+**How to apply:** Validate actual letters at answer coordinates as well as word-bank coverage and key parity. Strip private keys from public snapshots without removing the playable grid. Unsupported writing systems must fail clearly, not silently lose letters.

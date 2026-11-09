@@ -24,3 +24,4 @@
 - [Cloudflare storage authorization](cloudflare-storage-auth.md) — an active token does not prove account-scoped D1, R2 or Workers access.
 - [Legal scope](legal-scope.md) — legal/compliance work must cover the owner's named global regions, not only the EU; national applicability still needs assessment.
 - [Worksheet accuracy](worksheet-accuracy.md) — compute puzzle placement from structured exercises; artwork and AI review are not proof of educational correctness.
+- [Reference intent](reference-attachment-intent.md) — analyse content/style references into notes; reserve original bitmaps for explicit edits and exact-logo compositing.
