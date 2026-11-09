@@ -11,15 +11,23 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const worksheetOnly = process.argv.includes("--worksheet-only");
 const referenceRelease = process.argv.includes("--reference-sharing");
 const fileToolsRelease = process.argv.includes("--file-tools");
-const output = path.join(root, fileToolsRelease ? "generated-artifacts/file-tools-release" : referenceRelease ? "generated-artifacts/reference-sharing-release" : worksheetOnly
+const pdfPowerPointRelease = process.argv.includes("--pdf-powerpoint");
+const output = path.join(root, pdfPowerPointRelease ? "generated-artifacts/pdf-powerpoint-release" : fileToolsRelease ? "generated-artifacts/file-tools-release" : referenceRelease ? "generated-artifacts/reference-sharing-release" : worksheetOnly
   ? "generated-artifacts/worksheet-correction-release"
   : "generated-artifacts/complete-fix-release");
 const repo = path.join(output, "repository");
 const remote = "https://github.com/kayondoabass-svg/Creative-Content-Tool.git";
-const baseline = fileToolsRelease ? "92df80664eb3cfb7fbd61e5e31d769f272ef1b5f" : referenceRelease ? "cdd8aef01d3bffaa388d2a113b70bb21cb596376" : worksheetOnly
+const baseline = pdfPowerPointRelease ? "7c722002db6ba1d699ce3362ca5c17ab5dbed35c" : fileToolsRelease ? "92df80664eb3cfb7fbd61e5e31d769f272ef1b5f" : referenceRelease ? "cdd8aef01d3bffaa388d2a113b70bb21cb596376" : worksheetOnly
   ? "66010cdcb611786cac07a83b6c0e7001049a8cdf"
   : "7054aeb581a2d92e67abccf9d89081b9f1aea48b";
-const sources = fileToolsRelease ? [
+const sources = pdfPowerPointRelease ? [
+  "client/src/lib/file-tool-operations.ts",
+  "client/src/lib/pdf-powerpoint.ts",
+  "client/src/lib/pdf-powerpoint.test.ts",
+  "client/src/lib/local-file-tools.ts",
+  "client/src/lib/local-file-tools.test.ts",
+  "client/src/pages/file-tools.tsx",
+] : fileToolsRelease ? [
   "client/src/App.tsx",
   "client/src/components/file-converter.tsx",
   "client/src/components/document-sharing.tsx",
@@ -182,9 +190,10 @@ printf 'username=x-access-token\\npassword=%s\\n\\n' "$GITHUB_PAT"
     const result = await run(process.execPath, ["--test", test], { cwd: repo, env: cleanEnv });
     console.log(result.stdout.trim());
   }
-  if (fileToolsRelease) {
+  if (fileToolsRelease || pdfPowerPointRelease) {
     const result = await run(path.join(root, "node_modules/.bin/tsx"), ["--test",
-      "client/src/lib/file-tool-operations.test.ts", "client/src/lib/sharing-regressions.test.ts"],
+      "client/src/lib/file-tool-operations.test.ts", "client/src/lib/sharing-regressions.test.ts",
+      ...(pdfPowerPointRelease ? ["client/src/lib/pdf-powerpoint.test.ts", "client/src/lib/local-file-tools.test.ts"] : [])],
       { cwd: repo, env: cleanEnv });
     console.log(result.stdout.trim());
     // An unrelated main-site release must not alter TV/Editor source or artifacts.
@@ -197,11 +206,11 @@ printf 'username=x-access-token\\npassword=%s\\n\\n' "$GITHUB_PAT"
   await run(process.execPath, ["scripts/release-manifest.cjs", head], { cwd: repo, env: cleanEnv });
   const assetNames = await readdir(path.join(repo, "dist/public/assets"));
   const index = await readFile(path.join(repo, "dist/public/index.html"), "utf8");
-  const expectedEntry = referenceRelease || fileToolsRelease ? (await readFile(path.join(root, "dist/public/index.html"), "utf8")).match(/src="\/assets\/(index-[^"]+\.js)"/)?.[1] : worksheetOnly ? "index-C-vLIhjK.js" : "index-ENfU_HP0.js";
+  const expectedEntry = referenceRelease || fileToolsRelease || pdfPowerPointRelease ? (await readFile(path.join(root, "dist/public/index.html"), "utf8")).match(/src="\/assets\/(index-[^"]+\.js)"/)?.[1] : worksheetOnly ? "index-C-vLIhjK.js" : "index-ENfU_HP0.js";
   if (!index.includes(expectedEntry) || !assetNames.includes(expectedEntry)) throw new Error("Unexpected verified browser build");
   step = "commit complete fix release";
   await git(["-c", "user.name=BrightBoard", "-c", "user.email=agent@brightboardapp.com",
-    "commit", "--quiet", "-m", fileToolsRelease ? "Extend file tools with Word conversion, PDF splitting and shareable downloads" : referenceRelease ? "Handle reference intent across tools; add public share viewing and checked playable puzzles" : worksheetOnly
+    "commit", "--quiet", "-m", pdfPowerPointRelease ? "Process file tools locally with preserved PDF slides, progress and cancellation" : fileToolsRelease ? "Extend file tools with Word conversion, PDF splitting and shareable downloads" : referenceRelease ? "Handle reference intent across tools; add public share viewing and checked playable puzzles" : worksheetOnly
       ? "Preserve worksheet layouts during review and restore original export choices"
       : "Fix document sharing, worksheet exports and accuracy; update legal notices"]);
   const revision = (await git(["rev-parse", "HEAD"])).stdout.trim();
