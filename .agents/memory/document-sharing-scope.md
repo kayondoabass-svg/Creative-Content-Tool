@@ -9,11 +9,11 @@ The user selected “All BrightBoard documents” for sharing, not Editor-only o
 
 **How to apply:** Scope sharing across the teaching tools, Teacher Studio, BrightboardTV and BrightBoard Editor. Each document type needs appropriate previews and editable formats; do not imply every exported file has an editable source.
 
-The user requested complete-project sharing using a URL and unique QR when a new edit is made, with owner-controlled read-only access or requests for edit permission. Shared documents should require authentication for new users and flow automatically for existing authenticated users.
+The user requested complete-project sharing using a URL and unique QR when a new edit is made, with owner-controlled read-only access or requests for edit permission. The updated requirement is that recipients can view link-shared documents without signing in; editing requires signup or sign-in and owner-approved permission. Invited-only documents must remain private.
 
-**Why:** These are the user's stated sharing requirements.
+**Why:** The user changed the earlier authentication-for-viewing requirement to a Canva/Wordwall-style view-first, authenticate-to-edit flow.
 
-**How to apply:** Preserve the destination through sign-in and signup/verification, enforce owner-approved editing permissions, and distinguish existing accounts from authenticated sessions. The user approved building the proposed plan: stable project links plus unique URLs and QR codes for explicitly published revisions, rather than publishing every keystroke.
+**How to apply:** Preserve the document and revision destination through sign-in and signup/verification, enforce owner-approved editing permissions, and distinguish existing accounts from authenticated sessions. Do not silently make existing private shares public. The user approved stable project links plus unique URLs and QR codes for explicitly published revisions, rather than publishing every keystroke.
 
 Shared published documents have a separate retention policy from the 24-hour recent-generation history and must not silently expire with that history.
 
@@ -25,7 +25,7 @@ Use Cloudflare R2 for shared project snapshots and attachments, with D1 for the 
 
 **Why:** The user explicitly selected “R2 + D1 sharing” after clarifying that they expect sharing storage on their Cloudflare account.
 
-**How to apply:** Keep R2 private and mediate access through authenticated BrightBoard routes. Apply this choice only to new sharing; do not migrate or replace existing account, BrightboardTV relay, remote-control or lesson-storage infrastructure. Do not call the earlier PostgreSQL-backed sharing release Cloudflare-backed.
+**How to apply:** Keep R2 private and mediate access through permission-checked BrightBoard routes; anonymous viewing must be limited to documents explicitly shared for link access. Apply this choice only to new sharing; do not migrate or replace existing account, BrightboardTV relay, remote-control or lesson-storage infrastructure. Do not call the earlier PostgreSQL-backed sharing release Cloudflare-backed.
 
 Use new BrightBoard-specific Cloudflare credentials, not the existing AfroAI credentials.
 
