@@ -27,6 +27,7 @@ const sources = pdfPowerPointRelease ? [
   "client/src/lib/local-file-tools.ts",
   "client/src/lib/local-file-tools.test.ts",
   "client/src/pages/file-tools.tsx",
+  "scripts/file-tools-browser-check.mjs",
 ] : fileToolsRelease ? [
   "client/src/App.tsx",
   "client/src/components/file-converter.tsx",

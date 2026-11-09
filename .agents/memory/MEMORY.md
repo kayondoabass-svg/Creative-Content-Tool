@@ -26,3 +26,4 @@
 - [Worksheet accuracy](worksheet-accuracy.md) — compute puzzle placement from structured exercises; artwork and AI review are not proof of educational correctness.
 - [Reference intent](reference-attachment-intent.md) — analyse content/style references into notes; reserve original bitmaps for explicit edits and exact-logo compositing.
 - [Preserve existing capabilities](preserve-existing-capabilities.md) — additions and label changes must retain existing tools and functions.
+- [File conversion scope](file-conversion-scope.md) — process large files locally; preserve illustrated PDF pages, explicit modes, cancellation and honest compression results.
