@@ -201,8 +201,8 @@ const sections: LegalSection[] = [
       <p>Session/security cookies support sign-in and abuse prevention. Browser storage also holds local
         projects and preferences; referral attribution may use a signed attribution cookie. Third-party
         requests include reCAPTCHA and Ahrefs analytics. Font files are hosted by BrightBoard,
-        not requested from Google's font servers by visitors. Cloudflare may also inject
-        Web Analytics at its delivery edge. These services may receive network/browser data when
+        not requested from Google's font servers by visitors. Cloudflare Web Analytics may also be
+        injected at Cloudflare's delivery edge. These services may receive network/browser data when
         loaded.</p>
       <p>Where EU/ePrivacy rules require consent, non-essential storage/access and related processing
         must wait for a valid choice; reject and withdrawal mechanisms must be available. Security

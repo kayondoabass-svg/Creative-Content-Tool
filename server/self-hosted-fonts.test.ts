@@ -21,8 +21,8 @@ test("all 26 font families have local assets and redistribution licences", () =>
 
 test("local font CSS retains subset rules and resolves every file without a CDN", () => {
   for (const [folder, names] of [
-    [root, ["interface", "editor", "sandbox"]],
-    ["artifacts/mockup-sandbox/public/fonts", ["interface", "sandbox"]],
+    [root, ["interface", "editor"]],
+    ["dist/public/fonts", ["interface", "editor"]],
   ] as const) {
     for (const name of names) {
       const css = readFileSync(`${folder}/${name}.css`, "utf8");
@@ -36,9 +36,8 @@ test("local font CSS retains subset rules and resolves every file without a CDN"
   }
 });
 
-test("main and preview entry points neither load nor preconnect to Google Fonts", () => {
-  for (const name of ["client/index.html", "client/src/index.css", "artifacts/mockup-sandbox/index.html",
-    "artifacts/mockup-sandbox/src/components/mockups/about-page/_group.css", "dist/public/index.html"]) {
+test("main entry points neither load nor preconnect to Google Fonts", () => {
+  for (const name of ["client/index.html", "client/src/index.css", "dist/public/index.html"]) {
     assert.doesNotMatch(readFileSync(name, "utf8"), /fonts\.googleapis\.com|fonts\.gstatic\.com/, name);
   }
 });

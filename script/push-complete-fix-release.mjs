@@ -12,15 +12,29 @@ const worksheetOnly = process.argv.includes("--worksheet-only");
 const referenceRelease = process.argv.includes("--reference-sharing");
 const fileToolsRelease = process.argv.includes("--file-tools");
 const pdfPowerPointRelease = process.argv.includes("--pdf-powerpoint");
-const output = path.join(root, pdfPowerPointRelease ? "generated-artifacts/pdf-powerpoint-release" : fileToolsRelease ? "generated-artifacts/file-tools-release" : referenceRelease ? "generated-artifacts/reference-sharing-release" : worksheetOnly
+const privacyRelease = process.argv.includes("--font-privacy");
+const output = path.join(root, privacyRelease ? "generated-artifacts/font-privacy-release" : pdfPowerPointRelease ? "generated-artifacts/pdf-powerpoint-release" : fileToolsRelease ? "generated-artifacts/file-tools-release" : referenceRelease ? "generated-artifacts/reference-sharing-release" : worksheetOnly
   ? "generated-artifacts/worksheet-correction-release"
   : "generated-artifacts/complete-fix-release");
 const repo = path.join(output, "repository");
 const remote = "https://github.com/kayondoabass-svg/Creative-Content-Tool.git";
-const baseline = pdfPowerPointRelease ? "7c722002db6ba1d699ce3362ca5c17ab5dbed35c" : fileToolsRelease ? "92df80664eb3cfb7fbd61e5e31d769f272ef1b5f" : referenceRelease ? "cdd8aef01d3bffaa388d2a113b70bb21cb596376" : worksheetOnly
+const baseline = privacyRelease ? "01ad1a0be25af6bbc837c4d8c19765e8eae9de9f" : pdfPowerPointRelease ? "7c722002db6ba1d699ce3362ca5c17ab5dbed35c" : fileToolsRelease ? "92df80664eb3cfb7fbd61e5e31d769f272ef1b5f" : referenceRelease ? "cdd8aef01d3bffaa388d2a113b70bb21cb596376" : worksheetOnly
   ? "66010cdcb611786cac07a83b6c0e7001049a8cdf"
   : "7054aeb581a2d92e67abccf9d89081b9f1aea48b";
-const sources = pdfPowerPointRelease ? [
+const sources = privacyRelease ? [
+  "client/index.html",
+  "client/src/index.css",
+  "client/src/pages/legal/privacy-policy.tsx",
+  "client/src/pages/legal/regional-notices.tsx",
+  "server/routes.ts",
+  "server/static.ts",
+  "server/advertising-removal.test.ts",
+  "server/self-hosted-fonts.test.ts",
+  "scripts/self-host-fonts.mjs",
+  "scripts/check-font-privacy.mjs",
+  "docs/legal-policy-review.md",
+  "docs/legal-regional-review.md",
+] : pdfPowerPointRelease ? [
   "client/src/lib/file-tool-operations.ts",
   "client/src/lib/pdf-powerpoint.ts",
   "client/src/lib/pdf-powerpoint.test.ts",
@@ -119,6 +133,18 @@ for (const key of Object.keys(env)) {
 const cleanEnv = { PATH: process.env.PATH, HOME: process.env.HOME };
 const binaries = ["dist/index.cjs", "dist/public/index.html",
   ...(referenceRelease ? ["dist/sharing-worker.mjs", "dist/sharing-update.mjs"] : [])];
+const removedFiles = privacyRelease ? ["client/public/ads.txt", "dist/public/ads.txt"] : [];
+if (privacyRelease) {
+  const collect = async directory => {
+    for (const entry of await readdir(path.join(root, directory), { withFileTypes: true })) {
+      const filename = `${directory}/${entry.name}`;
+      if (entry.isDirectory()) await collect(filename);
+      else if (entry.isFile()) sources.push(filename);
+      else throw new Error("Font snapshot must contain regular files only");
+    }
+  };
+  for (const directory of ["client/public/fonts", "dist/public/fonts"]) await collect(directory);
+}
 let step = "prepare isolated repository";
 try {
   if (!process.env.GITHUB_PAT) throw new Error("Missing configured GitHub credential");
@@ -142,12 +168,17 @@ printf 'username=x-access-token\\npassword=%s\\n\\n' "$GITHUB_PAT"
     "-c", `url.${remote}.pushInsteadOf=${remote}`,
     "-c", "credential.helper=", "-c", `credential.helper=${helper}`, ...args,
   ], { cwd: repo, env, maxBuffer: 8 * 1024 * 1024 });
-  await run("git", ["clone", "--shared", "--no-checkout", "--quiet", root, repo], { env });
+  const hasTemporaryRepo = await readFile(path.join(repo, ".git/HEAD")).then(() => true, error => {
+    if (error.code === "ENOENT") return false;
+    throw error;
+  });
+  if (!hasTemporaryRepo) await run("git", ["clone", "--shared", "--no-checkout", "--quiet", root, repo], { env });
   await git(["remote", "set-url", "origin", remote]);
   await git(["fetch", "--quiet", "origin", "main"]);
   const head = (await git(["rev-parse", "FETCH_HEAD"])).stdout.trim();
   if (head !== baseline) throw new Error("Remote advanced; re-evaluate scope before pushing");
-  await git(["checkout", "--quiet", "--detach", head]);
+  // Reset only this disposable release clone when resuming a failed validation.
+  await git(["checkout", "--quiet", "--force", "--detach", head]);
   // Compare file bytes across both trees: a selectively pushed baseline may
   // exist in the isolated clone but not in workspace checkpoint history.
   const roots = ["client", "server", "shared", "package.json", "package-lock.json"];
@@ -158,7 +189,7 @@ printf 'username=x-access-token\\npassword=%s\\n\\n' "$GITHUB_PAT"
     catch (error) { if (error.code === "ENOENT") return null; throw error; }
   };
   for (const file of new Set([...workspacePaths, ...remotePaths])) {
-    if (sources.includes(file)) continue;
+    if (sources.includes(file) || removedFiles.includes(file)) continue;
     const local = await readOptional(path.join(root, file));
     const previous = await readOptional(path.join(repo, file));
     if (!local || !previous || !local.equals(previous)) throw new Error(`Unapproved source drift: ${file}`);
@@ -170,14 +201,16 @@ printf 'username=x-access-token\\npassword=%s\\n\\n' "$GITHUB_PAT"
   }
   // Add new assets; retain every baseline asset for tabs opened before release.
   await cp(path.join(root, "dist/public/assets"), path.join(repo, "dist/public/assets"), { recursive: true });
+  if (removedFiles.length) await git(["rm", "--quiet", "--ignore-unmatch", "--", ...removedFiles]);
   await git(["add", "--", ...sources, ...binaries, "dist/public/assets"]);
   const changed = (await git(["diff", "--cached", "--name-only"])).stdout.trim().split("\n").filter(Boolean);
   if (!changed.length || changed.some(file => !(sources.includes(file) ||
-      binaries.includes(file) ||
+      binaries.includes(file) || removedFiles.includes(file) ||
       file.startsWith("dist/public/assets/")))) throw new Error("Unexpected staged paths");
   const deleted = (await git(["diff", "--cached", "--diff-filter=D", "--name-only"])).stdout.trim();
-  if (deleted) throw new Error("Release must not delete baseline files");
+  if (deleted && deleted.split("\n").some(file => !removedFiles.includes(file))) throw new Error("Release must not delete unapproved baseline files");
   for (const file of changed) {
+    if (removedFiles.includes(file)) continue;
     if (/(^|\/)(\.env[^/]*|node_modules|\.npmrc)(\/|$)|\.(pem|key|sql)$/.test(file)) throw new Error("Forbidden file");
     const data = await readFile(path.join(repo, file), "utf8");
     if (/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|sk-proj-[a-zA-Z0-9_-]{20,}|AKIA[0-9A-Z]{16}/.test(data)) {
@@ -185,16 +218,25 @@ printf 'username=x-access-token\\npassword=%s\\n\\n' "$GITHUB_PAT"
     }
   }
   step = "check staged source and release integrity";
-  await git(["diff", "--cached", "--check", "--", ...sources]);
+  // Preserve upstream licence text verbatim, including its original line endings.
+  await git(["diff", "--cached", "--check", "--", ...sources.filter(file => !file.includes("/fonts/licenses/"))]);
   await run(process.execPath, ["--check", "dist/index.cjs"], { cwd: repo, env: cleanEnv });
   for (const test of ["scripts/release.test.cjs", "script/legal-policies.test.mjs"]) {
     const result = await run(process.execPath, ["--test", test], { cwd: repo, env: cleanEnv });
     console.log(result.stdout.trim());
   }
-  if (fileToolsRelease || pdfPowerPointRelease) {
+  if (privacyRelease) {
+    const result = await run(path.join(root, "node_modules/.bin/tsx"), ["--test",
+      "server/advertising-removal.test.ts", "server/self-hosted-fonts.test.ts"], { cwd: repo, env: cleanEnv });
+    console.log(result.stdout.trim());
+    const authDiff = (await git(["diff", "--cached", "--", "server/routes.ts"])).stdout;
+    const edits = authDiff.split("\n").filter(line => /^[+-]/.test(line) && !/^(---|\+\+\+)/.test(line));
+    if (edits.some(line => !/ads\.txt|Content-Type|text\/plain|pub-8935590092792147|Advertising is not enabled/.test(line))) throw new Error("Unexpected route change outside advertising removal");
+  }
+  if (fileToolsRelease || pdfPowerPointRelease || privacyRelease) {
     const result = await run(path.join(root, "node_modules/.bin/tsx"), ["--test",
       "client/src/lib/file-tool-operations.test.ts", "client/src/lib/sharing-regressions.test.ts",
-      ...(pdfPowerPointRelease ? ["client/src/lib/pdf-powerpoint.test.ts", "client/src/lib/local-file-tools.test.ts"] : [])],
+      ...(pdfPowerPointRelease || privacyRelease ? ["client/src/lib/pdf-powerpoint.test.ts", "client/src/lib/local-file-tools.test.ts"] : [])],
       { cwd: repo, env: cleanEnv });
     console.log(result.stdout.trim());
     // An unrelated main-site release must not alter TV/Editor source or artifacts.
@@ -207,11 +249,11 @@ printf 'username=x-access-token\\npassword=%s\\n\\n' "$GITHUB_PAT"
   await run(process.execPath, ["scripts/release-manifest.cjs", head], { cwd: repo, env: cleanEnv });
   const assetNames = await readdir(path.join(repo, "dist/public/assets"));
   const index = await readFile(path.join(repo, "dist/public/index.html"), "utf8");
-  const expectedEntry = referenceRelease || fileToolsRelease || pdfPowerPointRelease ? (await readFile(path.join(root, "dist/public/index.html"), "utf8")).match(/src="\/assets\/(index-[^"]+\.js)"/)?.[1] : worksheetOnly ? "index-C-vLIhjK.js" : "index-ENfU_HP0.js";
+  const expectedEntry = privacyRelease || referenceRelease || fileToolsRelease || pdfPowerPointRelease ? (await readFile(path.join(root, "dist/public/index.html"), "utf8")).match(/src="\/assets\/(index-[^"]+\.js)"/)?.[1] : worksheetOnly ? "index-C-vLIhjK.js" : "index-ENfU_HP0.js";
   if (!index.includes(expectedEntry) || !assetNames.includes(expectedEntry)) throw new Error("Unexpected verified browser build");
   step = "commit complete fix release";
   await git(["-c", "user.name=BrightBoard", "-c", "user.email=agent@brightboardapp.com",
-    "commit", "--quiet", "-m", pdfPowerPointRelease ? "Process file tools locally with preserved PDF slides, progress and cancellation" : fileToolsRelease ? "Extend file tools with Word conversion, PDF splitting and shareable downloads" : referenceRelease ? "Handle reference intent across tools; add public share viewing and checked playable puzzles" : worksheetOnly
+    "commit", "--quiet", "-m", privacyRelease ? "Self-host all font families and remove Google AdSense without changing authentication" : pdfPowerPointRelease ? "Process file tools locally with preserved PDF slides, progress and cancellation" : fileToolsRelease ? "Extend file tools with Word conversion, PDF splitting and shareable downloads" : referenceRelease ? "Handle reference intent across tools; add public share viewing and checked playable puzzles" : worksheetOnly
       ? "Preserve worksheet layouts during review and restore original export choices"
       : "Fix document sharing, worksheet exports and accuracy; update legal notices"]);
   const revision = (await git(["rev-parse", "HEAD"])).stdout.trim();
