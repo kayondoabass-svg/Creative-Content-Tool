@@ -13,15 +13,35 @@ const referenceRelease = process.argv.includes("--reference-sharing");
 const fileToolsRelease = process.argv.includes("--file-tools");
 const pdfPowerPointRelease = process.argv.includes("--pdf-powerpoint");
 const privacyRelease = process.argv.includes("--font-privacy");
-const output = path.join(root, privacyRelease ? "generated-artifacts/font-privacy-release" : pdfPowerPointRelease ? "generated-artifacts/pdf-powerpoint-release" : fileToolsRelease ? "generated-artifacts/file-tools-release" : referenceRelease ? "generated-artifacts/reference-sharing-release" : worksheetOnly
+const isolationRelease = process.argv.includes("--generation-isolation");
+const prepareOnly = process.argv.includes("--prepare-only");
+const output = path.join(root, isolationRelease ? "generated-artifacts/generation-isolation-release" : privacyRelease ? "generated-artifacts/font-privacy-release" : pdfPowerPointRelease ? "generated-artifacts/pdf-powerpoint-release" : fileToolsRelease ? "generated-artifacts/file-tools-release" : referenceRelease ? "generated-artifacts/reference-sharing-release" : worksheetOnly
   ? "generated-artifacts/worksheet-correction-release"
   : "generated-artifacts/complete-fix-release");
 const repo = path.join(output, "repository");
 const remote = "https://github.com/kayondoabass-svg/Creative-Content-Tool.git";
-const baseline = privacyRelease ? "01ad1a0be25af6bbc837c4d8c19765e8eae9de9f" : pdfPowerPointRelease ? "7c722002db6ba1d699ce3362ca5c17ab5dbed35c" : fileToolsRelease ? "92df80664eb3cfb7fbd61e5e31d769f272ef1b5f" : referenceRelease ? "cdd8aef01d3bffaa388d2a113b70bb21cb596376" : worksheetOnly
+const baseline = isolationRelease ? "ac61cbe6460424a1c41b2408627184fe011ef86a" : privacyRelease ? "01ad1a0be25af6bbc837c4d8c19765e8eae9de9f" : pdfPowerPointRelease ? "7c722002db6ba1d699ce3362ca5c17ab5dbed35c" : fileToolsRelease ? "92df80664eb3cfb7fbd61e5e31d769f272ef1b5f" : referenceRelease ? "cdd8aef01d3bffaa388d2a113b70bb21cb596376" : worksheetOnly
   ? "66010cdcb611786cac07a83b6c0e7001049a8cdf"
   : "7054aeb581a2d92e67abccf9d89081b9f1aea48b";
-const sources = privacyRelease ? [
+const sources = isolationRelease ? [
+  "client/src/components/prompt-input.tsx",
+  "client/src/hooks/use-pdf-reference.ts",
+  "client/src/lib/device-response.ts",
+  "client/src/lib/generation-result.ts",
+  "client/src/pages/home.tsx",
+  "client/src/pages/account-settings.tsx",
+  "client/src/pages/studio.tsx",
+  "server/index.ts", "server/routes.ts", "server/jobQueue.ts",
+  "server/reference-input.ts", "server/release.ts",
+  "server/pdf-reference-text.ts", "server/workers/pdfExtractWorker.ts",
+  "server/pdf-extraction.ts", "server/presentation-reference.ts",
+  "server/template-analysis.ts", "server/generation-validation.ts",
+  "server/pdf-reference.test.ts", "server/generation-isolation.test.ts", "server/reference-sharing.test.ts",
+  "shared/schema.ts", "script/build.ts", "script/push-complete-fix-release.mjs",
+  "scripts/audit-generation-isolation.mjs", "scripts/check-pdf-worker.cjs",
+  "scripts/deploy-reference-release.sh", "scripts/release-manifest.cjs",
+  "scripts/verify-release.cjs",
+] : privacyRelease ? [
   "client/index.html",
   "client/src/index.css",
   "client/src/pages/legal/privacy-policy.tsx",
@@ -132,6 +152,7 @@ for (const key of Object.keys(env)) {
 }
 const cleanEnv = { PATH: process.env.PATH, HOME: process.env.HOME };
 const binaries = ["dist/index.cjs", "dist/public/index.html",
+  ...(isolationRelease ? ["dist/pdfExtractWorker.cjs"] : []),
   ...(referenceRelease ? ["dist/sharing-worker.mjs", "dist/sharing-update.mjs"] : [])];
 const removedFiles = privacyRelease ? ["client/public/ads.txt", "dist/public/ads.txt"] : [];
 if (privacyRelease) {
@@ -233,7 +254,7 @@ printf 'username=x-access-token\\npassword=%s\\n\\n' "$GITHUB_PAT"
     const edits = authDiff.split("\n").filter(line => /^[+-]/.test(line) && !/^(---|\+\+\+)/.test(line));
     if (edits.some(line => !/ads\.txt|Content-Type|text\/plain|pub-8935590092792147|Advertising is not enabled/.test(line))) throw new Error("Unexpected route change outside advertising removal");
   }
-  if (fileToolsRelease || pdfPowerPointRelease || privacyRelease) {
+  if (fileToolsRelease || pdfPowerPointRelease || privacyRelease || isolationRelease) {
     const result = await run(path.join(root, "node_modules/.bin/tsx"), ["--test",
       "client/src/lib/file-tool-operations.test.ts", "client/src/lib/sharing-regressions.test.ts",
       ...(pdfPowerPointRelease || privacyRelease ? ["client/src/lib/pdf-powerpoint.test.ts", "client/src/lib/local-file-tools.test.ts"] : [])],
@@ -249,16 +270,20 @@ printf 'username=x-access-token\\npassword=%s\\n\\n' "$GITHUB_PAT"
   await run(process.execPath, ["scripts/release-manifest.cjs", head], { cwd: repo, env: cleanEnv });
   const assetNames = await readdir(path.join(repo, "dist/public/assets"));
   const index = await readFile(path.join(repo, "dist/public/index.html"), "utf8");
-  const expectedEntry = privacyRelease || referenceRelease || fileToolsRelease || pdfPowerPointRelease ? (await readFile(path.join(root, "dist/public/index.html"), "utf8")).match(/src="\/assets\/(index-[^"]+\.js)"/)?.[1] : worksheetOnly ? "index-C-vLIhjK.js" : "index-ENfU_HP0.js";
+  const expectedEntry = isolationRelease || privacyRelease || referenceRelease || fileToolsRelease || pdfPowerPointRelease ? (await readFile(path.join(root, "dist/public/index.html"), "utf8")).match(/src="\/assets\/(index-[^"]+\.js)"/)?.[1] : worksheetOnly ? "index-C-vLIhjK.js" : "index-ENfU_HP0.js";
   if (!index.includes(expectedEntry) || !assetNames.includes(expectedEntry)) throw new Error("Unexpected verified browser build");
   step = "commit complete fix release";
   await git(["-c", "user.name=BrightBoard", "-c", "user.email=agent@brightboardapp.com",
-    "commit", "--quiet", "-m", privacyRelease ? "Self-host all font families and remove Google AdSense without changing authentication" : pdfPowerPointRelease ? "Process file tools locally with preserved PDF slides, progress and cancellation" : fileToolsRelease ? "Extend file tools with Word conversion, PDF splitting and shareable downloads" : referenceRelease ? "Handle reference intent across tools; add public share viewing and checked playable puzzles" : worksheetOnly
+    "commit", "--quiet", "-m", isolationRelease ? "Repair generation isolation, PDF references and game-template sources without replacing infrastructure" : privacyRelease ? "Self-host all font families and remove Google AdSense without changing authentication" : pdfPowerPointRelease ? "Process file tools locally with preserved PDF slides, progress and cancellation" : fileToolsRelease ? "Extend file tools with Word conversion, PDF splitting and shareable downloads" : referenceRelease ? "Handle reference intent across tools; add public share viewing and checked playable puzzles" : worksheetOnly
       ? "Preserve worksheet layouts during review and restore original export choices"
       : "Fix document sharing, worksheet exports and accuracy; update legal notices"]);
   const revision = (await git(["rev-parse", "HEAD"])).stdout.trim();
   await run(process.execPath, ["scripts/release-manifest.cjs", revision], { cwd: repo, env: cleanEnv });
   await cp(path.join(repo, ".release.json"), path.join(output, "release-check.json"));
+  if (prepareOnly) {
+    console.log(JSON.stringify({ revision, baseline, changedPaths: changed, preparedOnly: true, githubPushVerified: false, vpsDeploymentVerified: false }, null, 2));
+    process.exit(0);
+  }
   step = "fast-forward push and confirm GitHub head";
   await git(["push", "--quiet", "origin", `${revision}:refs/heads/main`]);
   const confirmed = (await git(["ls-remote", "origin", "refs/heads/main"])).stdout.trim().split(/\s+/)[0];
