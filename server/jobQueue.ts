@@ -108,6 +108,15 @@ export class JobQueue {
     try {
       const result = await item.fn();
       clearTimeout(timeoutHandle);
+      // A timed-out request must not later become a successful request.
+      if (this.jobs.get(item.jobId)?.status !== "processing") return;
+      if (!result?.error && !result?.limitReached) {
+        const saved = result?.data;
+        if (!saved || typeof saved.content !== "string" || !saved.content.trim() ||
+            !Number.isInteger(saved.id) || saved.userId !== this.owners.get(item.jobId)) {
+          throw new Error("Generation did not return a saved result for your account. Please try again.");
+        }
+      }
       this.updateJob(item.jobId, {
         status: "complete",
         step: "Content ready!",
@@ -119,6 +128,7 @@ export class JobQueue {
       });
     } catch (err: any) {
       clearTimeout(timeoutHandle);
+      if (this.jobs.get(item.jobId)?.status !== "processing") return;
       this.updateJob(item.jobId, {
         status: "error",
         step: "Generation failed",

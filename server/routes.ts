@@ -64,31 +64,8 @@ const generalApiLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-// ── In-memory generation cache ───────────────────────────────────────────────
-interface CacheEntry { content: string; title: string; expiresAt: number; }
-const generationCache = new Map<string, CacheEntry>();
-const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
-
-function getCacheKey(type: string, prompt: string, extra: Record<string, unknown>): string {
-  const raw = JSON.stringify({ type, prompt: prompt.trim().toLowerCase(), ...extra });
-  return crypto.createHash("sha256").update(raw).digest("hex");
-}
-
-function getFromCache(key: string): CacheEntry | null {
-  const entry = generationCache.get(key);
-  if (!entry) return null;
-  if (Date.now() > entry.expiresAt) { generationCache.delete(key); return null; }
-  return entry;
-}
-
-function setCache(key: string, content: string, title: string): void {
-  if (generationCache.size > 500) {
-    // Evict oldest 100 entries when cache is large
-    const keys = [...generationCache.keys()].slice(0, 100);
-    keys.forEach(k => generationCache.delete(k));
-  }
-  generationCache.set(key, { content, title, expiresAt: Date.now() + CACHE_TTL_MS });
-}
+// Generation output is private request data. Shared output caching is disabled:
+// document context, references and account-specific material must never be reused.
 
 // Custom authentication middleware
 function isAuthenticated(req: any, res: any, next: any) {
@@ -240,7 +217,7 @@ export async function registerRoutes(
       status: "ok",
       uptime: Math.floor(process.uptime()),
       timestamp: new Date().toISOString(),
-      cache: { entries: generationCache.size },
+      cache: { entries: 0, enabled: false },
     });
   });
 
@@ -3409,21 +3386,7 @@ This should look like it was designed by a world-class branding agency. Make it 
         let logoSources: ExactLogoSources | undefined;
         let title: string;
 
-        // Check generation cache (text/presentation/worksheet cacheable; images/storyboards skip)
-        const cacheableTypes = ["text", "presentation", "worksheet", "mindmap", "activity"];
-        const cacheKey = cacheableTypes.includes(type) && !references.length
-          ? getCacheKey(type, prompt, { gradeLevel, subject, slideCount, worksheetOptions, activityOptions, ...(type === "worksheet" ? { qualityVersion: 3 } : {}) })
-          : null;
-        if (cacheKey) {
-          const cached = getFromCache(cacheKey);
-          if (cached) {
-            onProgress("Loaded from cache...", 95);
-            generatedContent = cached.content;
-            title = cached.title;
-            const saved = await storage.createContent({ type, prompt, title, content: generatedContent, userId });
-            return { content: generatedContent, title, id: saved.id, fromCache: true };
-          }
-        }
+        // Always generate for this request; never read shared generation output.
 
         switch (type) {
           case "image": {
@@ -3542,9 +3505,6 @@ This should look like it was designed by a world-class branding agency. Make it 
         parsed.showLogo = true;
         if (!isPremium) parsed.watermark = "brightboardapp.com";
         generatedContent = JSON.stringify(parsed);
-
-        // Store in cache for cacheable types
-        if (cacheKey) setCache(cacheKey, generatedContent, title);
 
         // Save to storage — always attach userId so content is private per user
         const saved = await storage.createContent({ type, prompt, title, content: generatedContent, userId }, logoSources);
