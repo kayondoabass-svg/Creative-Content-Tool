@@ -5,6 +5,7 @@
 - [isPremium ReferenceError crash](ispremium-crash.md) — GeneratedContentDisplay used isPremium without calling useSubscription(); crashed entire React tree on every page load
 - [dist rebuild required for VPS](dist-rebuild-required.md) — VPS serves pre-built dist/ from git; must run npm run build and commit dist/ before pushing or VPS sees no change
 - [App-wide design direction](design-direction.md) — Edupath light-demo inspiration applies to public pages and Teacher Studio; preserve BrightBoard’s functionality and factual copy.
+- [Founder flashcard management](flashcard-management-scope.md) — founder/staff uploads, icons and faithful sharing; combine the approved work with the solid-blue release.
 - [Isolated preview dependencies](preview-dependencies.md) — mockup previews need independent Tailwind resolution; never upgrade the main app just to repair a preview.
 - [Static screenshot limits](static-screenshot-limits.md) — full-page captures leave offscreen lazy images blank; URL fragments may not scroll a page whose content mounts asynchronously.
 - [Public visibility](public-visibility.md) — keep teacher/resource totals and the rotating showcase off public pages; preserve private owner statistics and creation tools.
