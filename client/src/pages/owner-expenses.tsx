@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -22,14 +22,20 @@ import {
   Mail,
   Cloud,
   Globe,
-  ShoppingCart,
-  Megaphone,
   CreditCard,
   MoreHorizontal,
   Edit2,
-  Loader2
+  Loader2,
+  ShieldCheck,
+  X,
+  AlertTriangle,
+  Download,
+  FileSearch
 } from "lucide-react";
 import { SiTiktok, SiFacebook, SiGoogle, SiCloudflare } from "react-icons/si";
+import { GeneratedContentDisplay } from "@/components/generated-content-display";
+import type { ContentType } from "@shared/schema";
+import { REVIEW_TYPES, type FounderReview, type ReviewAvailability, type ReviewType } from "@shared/founder-review";
 
 interface Expense {
   id: number;
@@ -46,6 +52,31 @@ interface Expense {
 interface ExpenseSummary {
   byCategory: { category: string; totalAmount: number; count: number }[];
   totals: { total: number; automatic: number; manual: number };
+}
+
+type ReviewAvailabilityState = ReviewAvailability | { expenseId: number; status: "checking" | "check_failed"; message: string };
+type ReviewReference = { contentId: number; userId: string; contentType: ReviewType };
+
+function getReviewReference(expense: Expense): ReviewReference | null {
+  if (!expense.isAutomatic || !["gemini", "openai"].includes(expense.category)) return null;
+  if (!expense.metadata) return null;
+  try {
+    const metadata = JSON.parse(expense.metadata);
+    if (
+      !metadata ||
+      typeof metadata !== "object" ||
+      typeof metadata.contentId !== "number" ||
+      !Number.isSafeInteger(metadata.contentId) ||
+      metadata.contentId <= 0 ||
+      typeof metadata.userId !== "string" ||
+      !metadata.userId.trim() ||
+      typeof metadata.contentType !== "string" ||
+      !REVIEW_TYPES.some((type) => type === metadata.contentType)
+    ) return null;
+    return { contentId: metadata.contentId, userId: metadata.userId, contentType: metadata.contentType };
+  } catch {
+    return null;
+  }
 }
 
 const categoryInfo: Record<string, { label: string; icon: any; color: string }> = {
@@ -77,6 +108,19 @@ export default function OwnerExpenses() {
     amount: "",
     date: new Date().toISOString().split("T")[0],
   });
+  const [reviewAvailability, setReviewAvailability] = useState<Record<number, ReviewAvailabilityState>>({});
+  const [selectedReviewExpenseId, setSelectedReviewExpenseId] = useState<number | null>(null);
+  const [founderReview, setFounderReview] = useState<FounderReview | null>(null);
+  const [reviewLoading, setReviewLoading] = useState(false);
+  const [reviewError, setReviewError] = useState("");
+  const [diagnosticAcknowledged, setDiagnosticAcknowledged] = useState(false);
+  const [diagnosticBusy, setDiagnosticBusy] = useState(false);
+  const activeReviewRequestsRef = useRef<Set<AbortController>>(new Set());
+
+  useEffect(() => () => {
+    activeReviewRequestsRef.current.forEach((controller) => controller.abort());
+    activeReviewRequestsRef.current.clear();
+  }, []);
 
   const { data: expenses, isLoading: expensesLoading } = useQuery<Expense[]>({
     ...ownerReportRefreshOptions,
@@ -89,6 +133,252 @@ export default function OwnerExpenses() {
     queryKey: ["/api/owner/expenses/summary"],
     enabled: !!user?.isOwner,
   });
+
+  useEffect(() => {
+    if (!expenses) return;
+    const references = expenses.filter((expense) => getReviewReference(expense));
+    if (!references.length) {
+      setReviewAvailability({});
+      return;
+    }
+    const controller = new AbortController();
+    const initial: Record<number, ReviewAvailabilityState> = {};
+    references.forEach((expense) => { initial[expense.id] = { expenseId: expense.id, status: "checking", message: "Checking review availability…" }; });
+    setReviewAvailability(initial);
+    const batches: Expense[][] = [];
+    for (let i = 0; i < references.length; i += 200) batches.push(references.slice(i, i + 200));
+    Promise.all(batches.map(async (batch) => {
+      try {
+        const response = await fetch("/api/owner/expense-generation-availability", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ expenseIds: batch.map((expense) => expense.id) }),
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Could not check availability.");
+        const result = await response.json() as { items?: ReviewAvailability[] };
+        const returned = Array.isArray(result.items) ? result.items : [];
+        const byId = new Map(returned.map((item) => [item.expenseId, item]));
+        return batch.map((expense) => byId.get(expense.id) || {
+          expenseId: expense.id,
+          status: "check_failed" as const,
+          message: "Availability check returned no result. Retry by refreshing this page.",
+        });
+      } catch {
+        return batch.map((expense) => ({
+          expenseId: expense.id,
+          status: "check_failed" as const,
+          message: "Availability could not be checked. Refresh to retry.",
+        }));
+      }
+    })).then((results) => {
+      if (controller.signal.aborted) return;
+      const next: Record<number, ReviewAvailabilityState> = {};
+      results.flat().forEach((item) => { next[item.expenseId] = item; });
+      setReviewAvailability(next);
+    });
+    return () => controller.abort();
+  }, [expenses]);
+
+  useEffect(() => {
+    if (!selectedReviewExpenseId || !user?.isOwner) return;
+    const controller = new AbortController();
+    activeReviewRequestsRef.current.add(controller);
+    setFounderReview(null);
+    setReviewError("");
+    setReviewLoading(true);
+    setDiagnosticAcknowledged(false);
+    fetch(`/api/owner/expenses/${selectedReviewExpenseId}/generation`, {
+      credentials: "include",
+      signal: controller.signal,
+    }).then(async (response) => {
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const message = response.status === 409
+          ? "This saved generation changed or is no longer available. Close this viewer and check availability again."
+          : response.status === 410
+            ? "This generation has expired or was deleted."
+            : body.message || body.error || "Could not open this generation.";
+        throw new Error(message);
+      }
+      return body as FounderReview;
+    }).then((review) => {
+      if (!controller.signal.aborted) setFounderReview(review);
+    }).catch((error) => {
+      if (!controller.signal.aborted) setReviewError(error instanceof Error ? error.message : "Could not open this generation.");
+    }).finally(() => {
+      activeReviewRequestsRef.current.delete(controller);
+      if (!controller.signal.aborted) setReviewLoading(false);
+    });
+    return () => {
+      controller.abort();
+      activeReviewRequestsRef.current.delete(controller);
+    };
+  }, [selectedReviewExpenseId, user?.isOwner]);
+
+  useEffect(() => {
+    if (!user?.isOwner && selectedReviewExpenseId !== null) {
+      activeReviewRequestsRef.current.forEach((controller) => controller.abort());
+      activeReviewRequestsRef.current.clear();
+      setSelectedReviewExpenseId(null);
+      setFounderReview(null);
+      setReviewError("");
+      setReviewLoading(false);
+    }
+  }, [user?.isOwner, selectedReviewExpenseId]);
+
+  useEffect(() => {
+    if (!founderReview) return;
+    const remaining = new Date(founderReview.expiresAt).getTime() - Date.now();
+    if (!Number.isFinite(remaining) || remaining <= 0) {
+      setFounderReview(null);
+      setSelectedReviewExpenseId(null);
+      setReviewError("");
+      return;
+    }
+    const timeout = window.setTimeout(() => {
+      activeReviewRequestsRef.current.forEach((controller) => controller.abort());
+      activeReviewRequestsRef.current.clear();
+      setFounderReview(null);
+      setSelectedReviewExpenseId(null);
+      setReviewError("");
+    }, remaining);
+    return () => window.clearTimeout(timeout);
+  }, [founderReview]);
+
+  const closeReview = () => {
+    activeReviewRequestsRef.current.forEach((controller) => controller.abort());
+    activeReviewRequestsRef.current.clear();
+    setSelectedReviewExpenseId(null);
+    setFounderReview(null);
+    setReviewLoading(false);
+    setReviewError("");
+    setDiagnosticAcknowledged(false);
+  };
+
+  const hideReviewContent = (message: string) => {
+    activeReviewRequestsRef.current.forEach((controller) => controller.abort());
+    activeReviewRequestsRef.current.clear();
+    setFounderReview(null);
+    setReviewLoading(false);
+    setReviewError(message);
+    setDiagnosticAcknowledged(false);
+  };
+
+  const handleAuthorizeReviewExport = async (format: string) => {
+    const snapshot = founderReview;
+    if (!snapshot || Date.now() >= new Date(snapshot.expiresAt).getTime()) {
+      hideReviewContent("This troubleshooting review has expired.");
+      return false;
+    }
+    const controller = new AbortController();
+    activeReviewRequestsRef.current.add(controller);
+    try {
+      const response = await fetch(`/api/owner/expenses/${snapshot.expenseId}/generation/authorize-download`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contentHash: snapshot.contentHash, format }),
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted || founderReview !== snapshot) return false;
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.authorized !== true) {
+        if (response.status === 409 || response.status === 410) {
+          hideReviewContent(response.status === 409
+            ? "The saved snapshot changed or is no longer available. Reopen the review to check again."
+            : "This generation has expired or was deleted.");
+        } else {
+          setReviewError(result.message || result.error || "This export could not be authorized.");
+        }
+        return false;
+      }
+      return true;
+    } catch {
+      if (!controller.signal.aborted) setReviewError("Could not authorize this export. Try again.");
+      return false;
+    } finally {
+      activeReviewRequestsRef.current.delete(controller);
+    }
+  };
+
+  const handleWorksheetReviewExport = async (format: "pdf" | "jpeg", originalLayout: boolean) => {
+    const snapshot = founderReview;
+    if (!snapshot || Date.now() >= new Date(snapshot.expiresAt).getTime()) {
+      hideReviewContent("This troubleshooting review has expired.");
+      throw new Error("This troubleshooting review has expired.");
+    }
+    const controller = new AbortController();
+    activeReviewRequestsRef.current.add(controller);
+    try {
+    const response = await fetch(`/api/owner/expenses/${snapshot.expenseId}/generation/worksheet`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contentHash: snapshot.contentHash, format, originalLayout }),
+      signal: controller.signal,
+    });
+    if (controller.signal.aborted || founderReview !== snapshot) throw new DOMException("Review closed.", "AbortError");
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      if (response.status === 409 || response.status === 410) {
+        hideReviewContent(response.status === 409
+          ? "The saved snapshot changed or is no longer available."
+          : "This generation has expired or was deleted.");
+      }
+      throw new Error(result.message || result.error || "Worksheet export failed.");
+    }
+    return response.json();
+    } finally {
+      activeReviewRequestsRef.current.delete(controller);
+    }
+  };
+
+  const handleDiagnosticDownload = async () => {
+    if (!founderReview || !diagnosticAcknowledged) return;
+    const snapshot = founderReview;
+    const controller = new AbortController();
+    activeReviewRequestsRef.current.add(controller);
+    setDiagnosticBusy(true);
+    setReviewError("");
+    try {
+      const response = await fetch(`/api/owner/expenses/${snapshot.expenseId}/generation/diagnostic`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contentHash: snapshot.contentHash }),
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted || founderReview !== snapshot) return;
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        if (response.status === 409 || response.status === 410) {
+          hideReviewContent(response.status === 409
+            ? "The saved snapshot changed or is no longer available."
+            : "This generation has expired or was deleted.");
+        }
+        throw new Error(result.message || result.error || "Diagnostic download failed.");
+      }
+      const blob = await response.blob();
+      if (controller.signal.aborted || founderReview !== snapshot) return;
+      const disposition = response.headers.get("Content-Disposition") || "";
+      const fileName = disposition.match(/filename="?([^";]+)"?/i)?.[1] || `brightboard-diagnostic-${snapshot.expenseId}.json`;
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    } catch (error) {
+      if (!controller.signal.aborted) setReviewError(error instanceof Error ? error.message : "Diagnostic download failed.");
+    } finally {
+      activeReviewRequestsRef.current.delete(controller);
+      setDiagnosticBusy(false);
+    }
+  };
 
   const addExpenseMutation = useMutation({
     mutationFn: async (data: { category: string; description: string; amount: number; date: string }) => {
@@ -203,11 +493,11 @@ export default function OwnerExpenses() {
       <header className="border-b bg-card">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center gap-4">
-            <Link href="/owner-dashboard">
-              <Button variant="ghost" size="icon" data-testid="button-back">
+            <Button variant="ghost" size="icon" asChild data-testid="button-back">
+              <Link href="/owner-dashboard" aria-label="Back to owner dashboard">
                 <ArrowLeft className="h-5 w-5" />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
             <div>
               <h1 className="text-2xl font-bold">Expenses Tracker</h1>
               <p className="text-muted-foreground">Track recorded costs. Refreshes every minute while this page is visible.</p>
@@ -403,18 +693,21 @@ export default function OwnerExpenses() {
                 expenses.map((expense) => {
                   const info = categoryInfo[expense.category] || categoryInfo.other;
                   const IconComponent = info.icon;
+                  const reviewReference = getReviewReference(expense);
+                  const availability = reviewAvailability[expense.id];
+                  const canOpenReview = availability?.status === "available";
                   return (
                     <div 
                       key={expense.id} 
-                      className="flex items-center justify-between p-3 border rounded-lg hover-elevate"
+                      className="flex flex-col items-stretch gap-3 p-3 border rounded-lg hover-elevate sm:flex-row sm:items-center sm:justify-between"
                       data-testid={`expense-row-${expense.id}`}
                     >
-                      <div className="flex items-center gap-3">
-                        <div className={`p-2 rounded ${info.color}`}>
+                      <div className="flex min-w-0 items-start gap-3">
+                        <div className={`shrink-0 p-2 rounded ${info.color}`}>
                           <IconComponent className={`h-4 w-4 ${info.color === "bg-primary" ? "text-primary-foreground" : "text-white"}`} />
                         </div>
-                        <div>
-                          <div className="font-medium">{expense.description}</div>
+                        <div className="min-w-0">
+                          <div className="break-words font-medium">{expense.description}</div>
                           <div className="flex items-center gap-2 text-xs text-muted-foreground">
                             <Calendar className="h-3 w-3" />
                             {new Date(expense.date).toLocaleDateString()}
@@ -424,13 +717,34 @@ export default function OwnerExpenses() {
                           </div>
                         </div>
                       </div>
-                      <div className="flex items-center gap-3">
+                      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 sm:justify-end">
                         <span className="font-bold text-lg">{formatCurrency(expense.amount)}</span>
-                        <div className="flex gap-1">
+                        <div className="flex flex-wrap items-center justify-end gap-1">
+                          {reviewReference && (
+                            <div className="flex flex-col items-end">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setSelectedReviewExpenseId(expense.id)}
+                                disabled={!canOpenReview}
+                                title={availability?.message || "Check generation availability"}
+                                data-testid={`button-review-generation-${expense.id}`}
+                              >
+                                <ShieldCheck className="mr-1.5 h-4 w-4" />
+                                {availability?.status === "checking" || !availability ? "Checking review…" : `View ${reviewReference.contentType}`}
+                              </Button>
+                              {availability && availability.status !== "available" && availability.status !== "checking" && (
+                                <span className="mt-1 max-w-48 text-right text-xs text-muted-foreground" role="status" data-testid={`review-availability-${expense.id}`}>
+                                  {availability.message}
+                                </span>
+                              )}
+                            </div>
+                          )}
                           <Button 
                             variant="ghost" 
                             size="icon"
                             onClick={() => handleEdit(expense)}
+                            aria-label={`Edit expense ${expense.description}`}
                             data-testid={`button-edit-${expense.id}`}
                           >
                             <Edit2 className="h-4 w-4" />
@@ -440,6 +754,7 @@ export default function OwnerExpenses() {
                             size="icon"
                             onClick={() => deleteExpenseMutation.mutate(expense.id)}
                             disabled={deleteExpenseMutation.isPending}
+                            aria-label={`Delete expense ${expense.description}`}
                             data-testid={`button-delete-${expense.id}`}
                           >
                             <Trash2 className="h-4 w-4 text-red-500" />
@@ -476,6 +791,99 @@ export default function OwnerExpenses() {
           </CardContent>
         </Card>
       </main>
+      {selectedReviewExpenseId !== null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/55 p-2 sm:p-5" data-testid="founder-review-dialog">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="founder-review-dialog-title"
+            className="flex max-h-[96dvh] w-full max-w-6xl flex-col overflow-hidden rounded-xl border bg-background shadow-xl"
+          >
+            <header className="flex items-start justify-between gap-4 border-b p-4 sm:p-5">
+              <div className="min-w-0">
+                <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-primary">
+                  <ShieldCheck className="h-4 w-4" /> Founder-only troubleshooting
+                </p>
+                <h2 id="founder-review-dialog-title" className="mt-1 truncate text-xl font-semibold">
+                  {founderReview?.title || "Generation review"}
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">Private, temporary view of one saved generation. No content is added to query or browser storage.</p>
+              </div>
+              <Button variant="ghost" size="icon" onClick={closeReview} aria-label="Close troubleshooting viewer" data-testid="button-close-founder-review">
+                <X className="h-5 w-5" />
+              </Button>
+            </header>
+            <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5">
+              {reviewLoading && (
+                <div className="space-y-3" aria-label="Loading saved generation">
+                  <div className="h-5 w-2/5 animate-pulse rounded bg-muted" />
+                  <div className="h-24 animate-pulse rounded bg-muted" />
+                  <div className="h-64 animate-pulse rounded bg-muted" />
+                </div>
+              )}
+              {reviewError && <div className="mb-4 rounded-lg border border-destructive/50 bg-destructive/5 p-4 text-sm" role="alert" data-testid="founder-review-error">{reviewError}</div>}
+              {founderReview && (
+                <div className="space-y-4">
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="rounded-lg border p-3"><span className="text-xs text-muted-foreground">Saved type</span><p className="mt-1 font-medium capitalize">{founderReview.type}</p></div>
+                    <div className="rounded-lg border p-3"><span className="text-xs text-muted-foreground">Created</span><p className="mt-1 font-medium">{new Date(founderReview.createdAt).toLocaleString()}</p></div>
+                    <div className="rounded-lg border border-primary/30 bg-primary/5 p-3"><span className="text-xs text-muted-foreground">Review closes</span><p className="mt-1 font-medium">{new Date(founderReview.expiresAt).toLocaleString()}</p></div>
+                  </div>
+                  {founderReview.warnings?.length > 0 && (
+                    <aside className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-4" data-testid="founder-review-warnings">
+                      <h3 className="flex items-center gap-2 font-semibold"><AlertTriangle className="h-4 w-4" /> Recorded warnings</h3>
+                      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{founderReview.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>
+                    </aside>
+                  )}
+                  <details className="rounded-lg border" open>
+                    <summary className="cursor-pointer px-4 py-3 font-semibold">Recorded request and options</summary>
+                    <div className="space-y-4 border-t p-4">
+                      <div>
+                        <h3 className="mb-1 text-sm font-semibold">Saved prompt</h3>
+                        <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/60 p-3 text-sm font-sans">{founderReview.prompt}</pre>
+                      </div>
+                      <div>
+                        <h3 className="mb-1 text-sm font-semibold">Recorded options</h3>
+                        <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/60 p-3 text-xs">{JSON.stringify(founderReview.recordedOptions, null, 2)}</pre>
+                      </div>
+                    </div>
+                  </details>
+                  <section className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-4" aria-labelledby="diagnostic-warning-title">
+                    <h3 id="diagnostic-warning-title" className="flex items-center gap-2 font-semibold"><FileSearch className="h-4 w-4" /> Diagnostic download</h3>
+                    <p className="mt-2 text-sm">
+                      This structured file excludes account IDs, authentication material, and logo sources, but it is not guaranteed to remove all personal information. Inspect it locally and redact sensitive or learner information before sharing it with any external service. BrightBoard does not upload it automatically.
+                    </p>
+                    <label className="mt-3 flex items-start gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={diagnosticAcknowledged}
+                        onChange={(event) => setDiagnosticAcknowledged(event.target.checked)}
+                        className="mt-1 h-4 w-4 accent-primary"
+                        data-testid="checkbox-diagnostic-warning"
+                      />
+                      <span>I understand this diagnostic file may still contain personal information and must be inspected before external sharing.</span>
+                    </label>
+                    <Button className="mt-3" variant="outline" onClick={handleDiagnosticDownload} disabled={!diagnosticAcknowledged || diagnosticBusy} data-testid="button-download-diagnostic">
+                      {diagnosticBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                      Download diagnostic JSON
+                    </Button>
+                  </section>
+                  <GeneratedContentDisplay
+                    type={founderReview.type as ContentType}
+                    content={founderReview.content}
+                    isLoading={false}
+                    founderReview={{
+                      authorize: handleAuthorizeReviewExport,
+                      worksheetExport: handleWorksheetReviewExport,
+                      expiresAt: founderReview.expiresAt,
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

@@ -27,3 +27,15 @@ affected output to submit for troubleshooting.
 **How to apply:** Keep ordinary user isolation intact and add a separate audited
 founder boundary with transparent human-review disclosures. Preserve the existing
 retention limit rather than keeping customer output indefinitely.
+
+Do not treat the founder's troubleshooting request as permission for silent,
+retroactive human access to other accounts' creations. Keep review paused until
+the required notice/lawful-basis prerequisites are recorded, then require an
+explicit, revocable creator choice for each result.
+
+**Why:** This is a new processing purpose alongside an earlier concern about
+seeing the wrong output. Founder status alone does not establish permission or
+legal compliance, and a wrong-topic output alone does not prove an account breach.
+
+**How to apply:** Never remove these gates just to make an expense link work.
+Do not claim old records are available or extend their retention for debugging.

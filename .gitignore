@@ -14,6 +14,7 @@ vite.config.ts.*
 !/cloudflare/catalog/schema.sql
 /sharing-storage.config.json
 /catalog-storage.config.json
+/founder-review-policy.config.json
 attached_assets/Pasted-*.txt
 dist/public/demo-video.mp4
 /packages/brightboard-tv/dist/

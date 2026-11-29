@@ -23,10 +23,11 @@ export function LegalContact() {
   return <a href={`mailto:${legalContact}`} className="text-primary underline">{legalContact}</a>;
 }
 
-export function LegalDocument({ title, introduction, sections }: {
+export function LegalDocument({ title, introduction, sections, updatedAt = legalReviewDate }: {
   title: string;
   introduction: ReactNode;
   sections: LegalSection[];
+  updatedAt?: string;
 }) {
   return (
     <div className="min-h-screen page-shell flex flex-col">
@@ -39,7 +40,7 @@ export function LegalDocument({ title, introduction, sections }: {
         <Card>
           <CardHeader>
             <h1 className="text-3xl font-bold" data-testid="legal-document-title">{title}</h1>
-            <p className="text-muted-foreground">Last updated: {legalReviewDate}</p>
+            <p className="text-muted-foreground">Last updated: {updatedAt}</p>
           </CardHeader>
           <CardContent className="space-y-7 text-sm leading-relaxed">
             <aside className="rounded-md border bg-muted/30 p-4" data-testid="legal-policy-notice">

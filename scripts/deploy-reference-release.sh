@@ -34,6 +34,7 @@ cp -p package-lock.json "$BACKUP/package-lock.json"
 tar -czf "$BACKUP/previous-runtime.tgz" dist/index.cjs dist/public/index.html
 if test -f .release.json; then cp -p .release.json "$BACKUP/release.json"; fi
 if test -f catalog-storage.config.json; then cp -p catalog-storage.config.json "$BACKUP/catalog-storage.config.json"; fi
+if test -f founder-review-policy.config.json; then cp -p founder-review-policy.config.json "$BACKUP/founder-review-policy.config.json"; fi
 git reset --hard "$RELEASE"
 # Preserve repaired VPS download addresses while adding only the new bundled
 # libraries' lock records. No dependency install is needed.
