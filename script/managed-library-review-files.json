@@ -68,6 +68,12 @@
   "server/catalog-signature.ts",
   "server/catalog-store.ts",
   "server/catalog.test.ts",
+  "server/accuracy/calendar-sequence.ts",
+  "server/accuracy/calendar-sequence.test.ts",
+  "server/accuracy/engine.ts",
+  "server/accuracy/smoke.ts",
+  "server/educationalImageService.ts",
+  "server/exactLogoService.test.ts",
   "server/emailService.ts",
   "server/index.ts",
   "server/routes.ts",
@@ -92,5 +98,6 @@
   "scripts/workspace-layout.test.cjs",
   "docs/solid-blue-theme-audit.md",
   "docs/managed-flashcard-library.md",
-  "docs/founder-generation-review.md"
+  "docs/founder-generation-review.md",
+  "docs/classroom-accuracy.md"
 ]

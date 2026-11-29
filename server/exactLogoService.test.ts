@@ -117,7 +117,7 @@ test("creative-reference mode still forwards the unmodified attachment", async (
   const { base, reference } = await fixtures();
   const generate = async (prompt: string, attachment?: string) => {
     assert.equal(attachment, reference);
-    assert.match(prompt, /Use the attached image/);
+    assert.match(prompt, /Apply the user's requested reference purpose and changes/);
     return { data: [{ b64_json: base }] };
   };
   const result = await generateEducationalImage("Classroom", "", "Test", {}, reference, generate);
@@ -129,7 +129,11 @@ test("all four grid variations and complete PNG download include the finished co
   let calls = 0;
   const result = await generateEducationalImage("logo top right", "", "Grid", { logoMode: "exact", layout: "grid" }, reference, async () => {
     calls++;
-    return { data: [{ b64_json: base }] };
+    // The real generator rejects duplicate variations. Supply distinct fixtures
+    // while keeping dimensions/logo coordinates identical for pixel assertions.
+    const variant = await sharp({ create: { width: 200, height: 100, channels: 4,
+      background: ["#ffffff", "#bbbbbb", "#777777", "#333333"][calls - 1] } }).png().toBuffer();
+    return { data: [{ b64_json: variant.toString("base64") }] };
   });
   assert.equal(calls, 4);
   assert.equal(result.images?.length, 4);
@@ -166,11 +170,15 @@ test("saved single and grid edits start from original backgrounds and need no mo
   const { base, reference } = await fixtures();
   for (const layout of ["single", "grid"] as const) {
     let calls = 0;
+    const originals: string[] = [];
     const generated = await generateEducationalImage("logo", "", "Editable", { logoMode: "exact", layout }, reference, async () => {
       calls++;
-      return { data: [{ b64_json: base }] };
+      const variant = calls === 1 ? base : (await sharp({ create: { width: 200, height: 100, channels: 4,
+        background: ["#ffffff", "#bbbbbb", "#777777", "#333333"][calls - 1] } }).png().toBuffer()).toString("base64");
+      originals.push(variant);
+      return { data: [{ b64_json: variant }] };
     });
-    assert.deepEqual(generated.logoSources?.backgrounds, Array(layout === "grid" ? 4 : 1).fill(base));
+    assert.deepEqual(generated.logoSources?.backgrounds, originals);
     assert.equal(generated.logoSources?.logo, reference);
     const moved = await recomposeExactLogo(generated.logoSources!, {
       logoPosition: "bottom-left", logoWidthPercent: 20, logoMarginPercent: 0,

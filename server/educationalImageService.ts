@@ -2,6 +2,7 @@ import type { ImageOptions } from "../shared/schema";
 import { generateGeminiImage } from "./geminiImageService";
 import { compositeExactLogo, composeImageGrid, prepareExactLogo, resolveLogoPosition } from "./exactLogoService";
 import { verifyImageResult } from "./reference-input";
+import { renderCalendarSequence, sequenceSpecFromPrompt } from "./accuracy/calendar-sequence";
 
 export async function generateEducationalImage(
   prompt: string,
@@ -15,6 +16,25 @@ export async function generateEducationalImage(
   const exact = options.logoMode === "exact";
   const logo = exact ? await prepareExactLogo(referenceImage) : undefined;
   const position = resolveLogoPosition(prompt, options.logoPosition);
+  const sequence = sequenceSpecFromPrompt(prompt);
+  if (sequence && (!referenceImage || exact)) {
+    const backgrounds: string[] = [], images: string[] = [];
+    for (let i = 0; i < (layout === "grid" ? 4 : 1); i++) {
+      const figure = await renderCalendarSequence(sequence, i);
+      const background = figure.image.split(",")[1];
+      backgrounds.push(background);
+      images.push(logo ? await compositeExactLogo(background, logo, options, position) : background);
+    }
+    return {
+      title, description: prompt, b64_json: layout === "grid" ? await composeImageGrid(images) : images[0],
+      ...(layout === "grid" ? { images } : {}),
+      options: { ...options, style, quality, layout, ...(exact ? { resolvedLogoPosition: position } : {}) },
+      accuracyItems: [sequence], language: sequence.locale,
+      generationMethod: "local-calendar-sequence",
+      accuracyWarnings: ["Calendar names and order were typeset by software. This precision resource uses a clear diagram instead of AI-painted photorealistic lettering."],
+      ...(exact ? { logoSources: { backgrounds, logo: referenceImage! } } : {}),
+    };
+  }
   const styleDesc = style === "animation" ? "cartoon-like, animated style" : "realistic, photorealistic style";
   const qualityDesc = quality === "4k" ? "ultra high quality, 4K resolution"
     : quality === "hd" ? "high definition, crisp details"

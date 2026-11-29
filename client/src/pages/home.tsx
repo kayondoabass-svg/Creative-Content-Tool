@@ -1,10 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { acceptGenerationResult } from "@/lib/generation-result";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSearch, useLocation, Link } from "wouter";
+import { useSearch, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
-import { Image, Presentation, FileText, Film, ClipboardList, Network, MailCheck, X, AlertTriangle, GraduationCap } from "lucide-react";
-import { Card } from "@/components/ui/card";
+import { Image, Presentation, FileText, Film, ClipboardList, Network, MailCheck, X, AlertTriangle, GraduationCap, MonitorPlay, PanelsTopLeft, LayoutTemplate } from "lucide-react";
 import { ContentTypeCard } from "@/components/content-type-card";
 import { PromptInput } from "@/components/prompt-input";
 import { GeneratedContentDisplay } from "@/components/generated-content-display";
@@ -401,9 +400,8 @@ function HomeWorkspace() {
             </div>
           </div>
 
-          {/* Content Type Selection - Horizontal scroll on mobile */}
-          <div className="overflow-x-auto -mx-4 px-4 md:-mx-6 md:px-6 pb-2">
-            <div className="flex gap-3 min-w-max sm:grid sm:grid-cols-3 lg:grid-cols-5 sm:min-w-0">
+          {/* Content Type Selection */}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5" data-testid="content-type-selector">
               {contentTypes.map((ct) => (
                 <ContentTypeCard
                   key={ct.type}
@@ -425,40 +423,44 @@ function HomeWorkspace() {
                     : undefined}
                 />
               ))}
-              <Link href="/studio" data-testid="card-type-studio" className="block w-[140px] sm:w-auto flex-shrink-0 sm:flex-shrink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl">
-                <Card className="h-full p-3 hover-elevate transition-all duration-200 hover:border-primary/50">
-                  <div className="flex flex-col items-center text-center gap-2 sm:flex-row sm:items-start sm:text-left sm:gap-3">
-                    <div className="p-2 rounded-lg bg-primary text-primary-foreground"><GraduationCap className="h-4 w-4 sm:h-5 sm:w-5" /></div>
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-semibold text-xs sm:text-sm">{t("contentTypes.studio")}</h3>
-                      <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">{t("contentTypes.studioDesc")}</p>
-                    </div>
-                  </div>
-                </Card>
-              </Link>
-              <a href="/tv/" aria-label="Open BrightboardTV"><Card data-testid="card-type-tv" className="w-[140px] sm:w-auto flex-shrink-0 sm:flex-shrink p-3 cursor-pointer hover:border-primary">
-                <div className="flex flex-col items-center text-center gap-2 sm:flex-row sm:items-start sm:text-left sm:gap-3">
-                  <div className="p-2 rounded-lg bg-cyan-700" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" className="h-4 w-4 sm:h-5 sm:w-5 text-white" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="m7 2 5 3 5-3" />
-                      <rect x="2" y="5" width="20" height="15" rx="2" />
-                      <path d="M9 23h6" />
-                      <text x="12" y="16" textAnchor="middle" fill="currentColor" stroke="none" fontSize="10" fontWeight="800">B</text>
-                    </svg>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-semibold text-xs sm:text-sm">{t("contentTypes.tv")}</h3>
-                    <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">Present, draw, explore 3D and control your screen remotely.</p>
-                  </div>
-                </div>
-              </Card></a>
-              <Link href="/editor" aria-label="Open free BrightBoard Editor"><Card data-testid="card-type-media-studio" className="w-[140px] sm:w-auto flex-shrink-0 sm:flex-shrink p-3 cursor-pointer hover:border-primary">
-                <div className="flex flex-col items-center text-center gap-2 sm:flex-row sm:items-start sm:text-left sm:gap-3">
-                  <div className="p-2 rounded-lg bg-teal-800 text-white font-bold" aria-hidden="true">M</div>
-                  <div className="flex-1 min-w-0"><h3 className="font-semibold text-xs sm:text-sm">BrightBoard Editor</h3><p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">Free local image, video & audio creation. Open source.</p></div>
-                </div>
-              </Card></Link>
-            </div>
+              <ContentTypeCard
+                icon={GraduationCap}
+                title={t("contentTypes.studio")}
+                description={t("contentTypes.studioDesc")}
+                color="bg-primary"
+                isSelected={false}
+                onClick={() => setLocation("/studio")}
+                testId="card-type-studio"
+              />
+              <ContentTypeCard
+                icon={MonitorPlay}
+                title={t("contentTypes.tv")}
+                description="Present, draw, explore 3D and control your screen remotely."
+                color="bg-cyan-700"
+                isSelected={false}
+                onClick={() => window.location.assign("/tv/")}
+                testId="card-type-tv"
+              />
+              <ContentTypeCard
+                icon={PanelsTopLeft}
+                title="BrightBoard Editor"
+                description="Free local image, video & audio creation. Open source."
+                color="bg-teal-800"
+                isSelected={false}
+                onClick={() => setLocation("/editor")}
+                testId="card-type-media-studio"
+              />
+              <ContentTypeCard
+                icon={LayoutTemplate}
+                title="Templates"
+                description="PPT templates, worksheets, mind maps, and more."
+                color="bg-slate-500"
+                isSelected={false}
+                onClick={() => {}}
+                testId="card-type-templates"
+                disabled
+                status="Coming soon"
+              />
           </div>
 
           {/* Low-credit amber banner */}

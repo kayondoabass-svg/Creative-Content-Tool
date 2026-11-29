@@ -6,6 +6,10 @@ No account, document, tool or external service is removed or migrated.
 ## Try these requests
 
 - Educational Image: “Make a country map highlighting Uganda and Vietnam.”
+- Educational Image: “Make a days of the week wheel.” Seven complete names are
+  typeset in calendar order without an image-model call.
+- Educational Image: “Make an image about months of the year.” Twelve complete
+  names are typeset from calendar data, not painted by a model.
 - Educational Image: “Make a Gregorian calendar for February 2028, starting
   Monday. Mark 29 February as Class reading day.”
 - Lesson Slides: “Explain multiplying 7 by 8. Use the precision calculator for
@@ -43,6 +47,11 @@ or publish a document by itself.
 - Dictionary: local US English Hunspell snapshot. Other languages/variants
   are preserved and explicitly reported as unchecked. Warnings are suggestions;
   names and terms are not silently changed. Not a grammar or factual checker.
+- Calendar vocabulary: recognized days-of-week and month-name posters/wheels
+  use local Intl/CLDR names and deterministic text rendering, including when used
+  as slide or worksheet illustrations. Four-image layout and exact-logo
+  compositing remain supported. This produces a clear precision diagram, not a
+  promise of photorealistic AI art with flawless lettering.
 - Labels: requested headlines/captions on new labelled artwork are composited
   as text into the downloadable PNG. Generated background art is still AI output
   and cannot be guaranteed completely free of incidental malformed lettering.
@@ -69,6 +78,17 @@ libraries are bundled into the compiled server; no npm install runs on the VPS.
 Reference data is installed inside the project, not fetched per teacher request.
 The pre-restart production smoke check checks dictionary, map, arithmetic,
 calendar and rasterization without calling any model API.
+It checks those components and the deterministic weekday path, not every natural
+language interpretation or every pixel of an arbitrary image.
+
+## Known gaps: do not call these verified
+
+The dictionary sees structured text, not text inside a PNG. There is no general
+OCR-plus-layout validation of arbitrary generated images. Explicit reference
+image edits retain their existing editing path and do not become verified
+calendar diagrams automatically. Arbitrary regional languages, geography topics
+outside the country dataset and interpretation of word problems still need
+review. Existing saved inaccurate images are not rewritten or silently replaced.
 
 Existing BrightBoard private backups and release-verification safeguards apply.
 Only the named BrightBoard PM2 process restarts. Other websites, authentication,

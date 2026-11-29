@@ -82,20 +82,6 @@ class ContentErrorBoundary extends Component<{ children: ReactNode }, { hasError
   }
 }
 
-function FounderReviewNotice() {
-  return (
-    <aside className="mb-4 rounded-xl border border-primary/25 bg-primary/5 p-4 text-sm" data-testid="founder-review-notice">
-      <strong>Private troubleshooting</strong>
-      <p className="mt-1 text-muted-foreground">
-        BrightBoard’s founder can inspect and download saved requests and results to investigate errors.
-        Staff and other users cannot use this access. Saved creations still expire after 24 hours;
-        this does not publish your work or use it for model training.
-      </p>
-      <a href="/privacy#founder-review" className="mt-2 inline-block text-primary underline underline-offset-4">Read the privacy notice</a>
-    </aside>
-  );
-}
-
 export function GeneratedContentDisplay({
   type,
   content,
@@ -822,7 +808,6 @@ export function GeneratedContentDisplay({
           )}
         </div>
       </div>
-      {!founderReview && contentId && <FounderReviewNotice />}
       {showLogoEditor && canAdjustLogo && contentId && onLogoSaved && (
         <LogoAdjustmentEditor
           key={contentId}
@@ -906,6 +891,7 @@ function AccuracyDetails({ content, type }: { content: string; type: string }) {
     <details className="rounded-lg border p-3 text-sm">
       <summary className="cursor-pointer font-medium">Accuracy checks and review notes</summary>
       <p className="mt-2">{report.scope}</p>
+      {(Array.isArray(data.accuracyWarnings) ? data.accuracyWarnings : []).filter((s: unknown) => typeof s === "string").map((s: string, i: number) => <p className="mt-2" key={`render-${i}`}>{s}</p>)}
       {(report.spelling?.warnings || []).filter((s: unknown) => typeof s === "string").map((s: string, i: number) => <p className="mt-2" key={i}>{s}</p>)}
       {Array.isArray(report.spelling?.words) && report.spelling.words.length > 0 && <p className="mt-2">Words to review: {report.spelling.words.join(", ")}</p>}
       <p className="mt-2 text-muted-foreground">Checked with {report.version}. Names and teacher text were not silently corrected.</p>
