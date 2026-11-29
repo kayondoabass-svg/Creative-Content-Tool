@@ -54,3 +54,37 @@ test("history content stays bounded above the footer instead of stretching the p
   const history = fs.readFileSync("client/src/components/history-sidebar.tsx", "utf8");
   assert.match(history, /h-full overflow-y-auto/);
 });
+
+test("all library management navigation links require server-backed access", () => {
+  for (const path of ["client/src/App.tsx", "client/src/components/footer.tsx", "client/src/pages/flashcards.tsx"]) {
+    const file = ts.createSourceFile(path, fs.readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    let links = 0;
+    function check(node) {
+      if (ts.isJsxElement(node) && attribute(node, "href") === "/library/manage") {
+        links++;
+        let parent = node.parent;
+        while (parent && !(ts.isJsxExpression(parent) && parent.expression &&
+          ts.isBinaryExpression(parent.expression) &&
+          parent.expression.left.getText(file) === "canManage" &&
+          parent.expression.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken)) parent = parent.parent;
+        assert.ok(parent, `${path}: management link must be inside canManage &&`);
+      }
+      ts.forEachChild(node, check);
+    }
+    check(file);
+    assert.equal(links, 1, `${path}: expected one guarded management link`);
+  }
+});
+
+test("direct management navigation gates the editor and isolates account-local drafts", () => {
+  const manager = fs.readFileSync("client/src/pages/library-manage.tsx", "utf8");
+  const workspace = manager.indexOf("return <LibraryManageWorkspace");
+  for (const guard of ["if (accessLoading)", "if (accessError)", 'if (!canManage) return <Redirect to="/flashcards"']) {
+    assert.ok(manager.indexOf(guard) > 0 && manager.indexOf(guard) < workspace);
+  }
+  assert.match(manager, /LibraryManageWorkspace key=\{user\?\.id/);
+  const hook = fs.readFileSync("client/src/hooks/use-library-access.ts", "utf8");
+  assert.match(hook, /queryKey = \["\/api\/catalog\/access", user\?\.id/);
+  assert.match(hook, /enabled: !!user\?\.id/);
+  assert.match(hook, /!query\.isError/);
+});

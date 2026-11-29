@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useSearch } from "wouter";
+import { Link, Redirect, useLocation, useSearch } from "wouter";
 import { AlertTriangle, ArrowLeft, BookOpen, Check, Shield, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import type { CatalogAccess, FlashcardSet, ManagedSet } from "@shared/managed-flashcards";
 import { useAuth } from "@/hooks/use-auth";
-import { catalogRequest, loadCatalogAccess, loadManagedSets } from "@/lib/managed-catalog";
+import { catalogRequest, loadManagedSets } from "@/lib/managed-catalog";
+import { useLibraryAccess } from "@/hooks/use-library-access";
 import { SetEditor } from "@/components/library/set-editor";
 import { StaffPanel } from "@/components/library/staff-panel";
 import { JobsPanel } from "@/components/library/jobs-panel";
@@ -13,9 +14,17 @@ type Tab = "sets" | "staff" | "hiring";
 const orderedSets = (items: ManagedSet[]) => [...items].sort((a, b) => a.sortOrder - b.sortOrder || a.label.localeCompare(b.label));
 export default function LibraryManagePage() {
   const { isAuthenticated, user } = useAuth();
-  const search = useSearch();
+  const { access, canManage, isLoading: accessLoading, error: accessError, refreshAccess, setAccess } = useLibraryAccess();
   const [location] = useLocation();
-  const [access, setAccess] = useState<CatalogAccess | null>(null);
+  if (accessLoading) return <main className="bb-page grid min-h-[70dvh] place-items-center py-16"><p className="text-sm text-muted-foreground">Checking library access…</p></main>;
+  if (!isAuthenticated) return <main className="bb-page grid min-h-[70dvh] place-items-center py-16"><section className="max-w-lg rounded-3xl border border-blue-100 bg-card p-8 text-center shadow-sm"><BookOpen className="mx-auto h-9 w-9 text-primary" /><h1 className="bb-display mt-4 text-3xl font-bold">BrightBoard library desk</h1><p className="mt-2 text-muted-foreground">Sign in to accept an invitation or manage your classroom sets.</p><Link href={`/login?redirect=${encodeURIComponent(location + window.location.search)}`} className="mt-5 inline-flex rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground">Sign in to continue</Link></section></main>;
+  if (accessError) return <main className="bb-page grid min-h-[70dvh] place-items-center py-16"><section className="max-w-lg rounded-3xl border border-blue-100 bg-card p-8 text-center shadow-sm"><p role="alert" className="text-muted-foreground">Library access could not be checked.</p><button type="button" onClick={() => void refreshAccess()} className="mt-5 rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground">Retry access check</button></section></main>;
+  if (!canManage) return <Redirect to="/flashcards" />;
+  return <LibraryManageWorkspace key={user?.id ?? "account"} user={user} access={access} setAccess={setAccess} />;
+}
+
+function LibraryManageWorkspace({ user, access, setAccess }: { user: ReturnType<typeof useAuth>["user"]; access: CatalogAccess | null; setAccess: (value: CatalogAccess) => void }) {
+  const search = useSearch();
   const [sets, setSets] = useState<ManagedSet[]>([]);
   const [localDraft, setLocalDraft] = useState<FlashcardSet | null>(null);
   const [localDirty, setLocalDirty] = useState(false);
@@ -27,14 +36,8 @@ export default function LibraryManagePage() {
   const [setsLoading, setSetsLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [accessLoading, setAccessLoading] = useState(true);
   const [setLoadError, setSetLoadError] = useState("");
   const selected = sets.find(set => set.id === selectedId) || null;
-  const refreshAccess = async () => {
-    setAccessLoading(true);
-    try { setAccess(await loadCatalogAccess()); } catch (cause) { setError(cause instanceof Error ? cause.message : "Library access could not be checked."); }
-    finally { setAccessLoading(false); }
-  };
   const refreshSets = async () => {
     setSetLoadError(""); setSetsLoading(true);
     try {
@@ -44,7 +47,6 @@ export default function LibraryManagePage() {
     } catch (cause) { setSetLoadError(cause instanceof Error ? cause.message : "Managed sets are unavailable."); }
     finally { setSetsLoading(false); }
   };
-  useEffect(() => { void refreshAccess(); }, []);
   useEffect(() => { if (access?.permissions.edit) void refreshSets(); }, [access?.permissions.edit]);
   useEffect(() => {
     if (!localDirty) return;
@@ -120,7 +122,6 @@ export default function LibraryManagePage() {
     try { await navigator.clipboard.writeText(JSON.stringify(comparisonDraft, null, 2)); setNotice("Local comparison draft copied."); }
     catch { setError("Clipboard unavailable. Download the preserved local draft instead."); }
   };
-  if (!isAuthenticated) return <main className="bb-page grid min-h-[70dvh] place-items-center py-16"><section className="max-w-lg rounded-3xl border border-blue-100 bg-card p-8 text-center shadow-sm"><BookOpen className="mx-auto h-9 w-9 text-primary" /><h1 className="bb-display mt-4 text-3xl font-bold">BrightBoard library desk</h1><p className="mt-2 text-muted-foreground">Sign in to accept an invitation or manage your classroom sets.</p><Link href={`/login?redirect=${encodeURIComponent(location + window.location.search)}`} className="mt-5 inline-flex rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground">Sign in to continue</Link></section></main>;
   const founder = !!user?.isOwner;
   const canSeeCatalog = !!access?.permissions.edit;
   return <main className="bb-library-workspace min-h-[100dvh] bg-background">
@@ -131,9 +132,8 @@ export default function LibraryManagePage() {
       </div>
     </header>
     <div className="bb-page py-7">
-      {accessLoading && <div className="mb-5 flex items-center gap-3 rounded-xl border bg-card p-4"><div className="h-5 w-5 animate-pulse rounded bg-blue-200" /><span className="text-sm text-muted-foreground">Checking library permissions…</span></div>}
-      {!accessLoading && access?.pendingInvite && <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4"><div><h2 className="font-bold text-blue-950">Your library invitation is ready</h2><p className="text-sm text-blue-800">Accept to activate the permissions assigned by your BrightBoard founder.</p></div><button type="button" onClick={() => void catalogRequest<CatalogAccess>("/api/catalog/invitations/accept", { method: "POST", body: JSON.stringify({}) }).then(setAccess).then(() => setNotice("Invitation accepted.")).catch(cause => setError(cause.message))} className="rounded-lg bg-primary px-4 py-2.5 font-semibold text-primary-foreground">Accept invitation</button></div>}
-      {(!access || !access.storageReady) && !accessLoading && <div className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" /><div><strong>{!access ? "Library access could not be confirmed" : "Asset storage is not available yet"}</strong><p className="mt-1 text-sm">{!access ? error || "The access service is currently unavailable. Retry in a moment." : "Existing library access is preserved, but uploads and publishing are unavailable until storage is ready."}</p>{!access && <button type="button" onClick={() => void refreshAccess()} className="mt-2 text-sm font-bold underline">Retry access check</button>}</div></div>}
+      {access?.pendingInvite && <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4"><div><h2 className="font-bold text-blue-950">Your library invitation is ready</h2><p className="text-sm text-blue-800">Accept to activate the permissions assigned by your BrightBoard founder.</p></div><button type="button" onClick={() => void catalogRequest<CatalogAccess>("/api/catalog/invitations/accept", { method: "POST", body: JSON.stringify({}) }).then(result => { setAccess(result); setNotice("Invitation accepted."); }).catch(cause => setError(cause instanceof Error ? cause.message : "The invitation could not be accepted."))} className="rounded-lg bg-primary px-4 py-2.5 font-semibold text-primary-foreground">Accept invitation</button></div>}
+      {access && !access.storageReady && <div className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" /><div><strong>Asset storage is not available yet</strong><p className="mt-1 text-sm">Existing library access is preserved, but uploads and publishing are unavailable until storage is ready.</p></div></div>}
       {error && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}{/reload|newer revision/i.test(error) && <button type="button" onClick={() => void reloadLatest()} className="rounded-lg border border-red-300 px-3 py-1.5 font-semibold">Reload latest</button>}</div>}
       {notice && <p role="status" className="mb-5 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900"><Check className="h-4 w-4" />{notice}</p>}
       {comparisonDraft && <section className="mb-5 rounded-2xl border border-blue-200 bg-blue-50 p-4">
@@ -165,7 +165,7 @@ export default function LibraryManagePage() {
       </div>}
       {tab === "staff" && founder && <StaffPanel />}
       {tab === "hiring" && founder && <JobsPanel />}
-      <footer className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5 text-sm text-muted-foreground"><span>Revisioned drafts protect published classroom materials.</span><Link href="/owner-dashboard" onClick={event => { if (localDirty && !window.confirm("Leave this editor? Unsaved changes will be discarded.")) event.preventDefault(); }} className="font-semibold text-primary hover:underline">Owner dashboard</Link></footer>
+      <footer className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5 text-sm text-muted-foreground"><span>Revisioned drafts protect published classroom materials.</span>{founder && <Link href="/owner-dashboard" onClick={event => { if (localDirty && !window.confirm("Leave this editor? Unsaved changes will be discarded.")) event.preventDefault(); }} className="font-semibold text-primary hover:underline">Owner dashboard</Link>}</footer>
     </div>
   </main>;
 }

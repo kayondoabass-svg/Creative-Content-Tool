@@ -26,6 +26,7 @@
   "client/src/components/library/jobs-panel.tsx",
   "client/src/components/library/set-editor.tsx",
   "client/src/components/library/staff-panel.tsx",
+  "client/src/hooks/use-library-access.ts",
   "client/src/components/prompt-input.tsx",
   "client/src/components/slideshow-modal.tsx",
   "client/src/components/video-export-modal.tsx",

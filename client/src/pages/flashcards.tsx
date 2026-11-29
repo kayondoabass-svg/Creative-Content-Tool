@@ -8,10 +8,12 @@ import { Footer } from "@/components/footer";
 import { ShareDocumentButton } from "@/components/document-sharing";
 import { FlashcardView } from "@/components/flashcard-view";
 import { loadCatalogSets, catalogRequest } from "@/lib/managed-catalog";
+import { useLibraryAccess } from "@/hooks/use-library-access";
 
 type Layout = 1 | 2 | 4;
 type Orientation = "portrait" | "landscape";
 export default function FlashcardsPage() {
+  const { canManage } = useLibraryAccess();
   const [sets, setSets] = useState<FlashcardSet[]>([]);
   const [active, setActive] = useState<FlashcardSet | null>(null);
   const [layout, setLayout] = useState<Layout>(4);
@@ -100,7 +102,7 @@ export default function FlashcardsPage() {
       <main className="bb-page flex-1 py-10 md:py-14">
         <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
           <div><p className="bb-eyebrow">Pick up and teach</p><h2 className="bb-display mt-2 text-3xl font-bold">Topic sets</h2><p className="mt-1 text-sm text-muted-foreground">Choose a collection to preview, share or print.</p></div>
-          <Link href="/library/manage" className="inline-flex items-center gap-2 rounded-lg border border-primary/30 px-4 py-2.5 text-sm font-semibold text-primary hover:bg-primary/5"><PencilLine className="h-4 w-4" />Manage library</Link>
+          {canManage && <Link href="/library/manage" className="inline-flex items-center gap-2 rounded-lg border border-primary/30 px-4 py-2.5 text-sm font-semibold text-primary hover:bg-primary/5"><PencilLine className="h-4 w-4" />Manage library</Link>}
         </div>
         {error && <p role="alert" className="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{error}</p>}
         {catalogError && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"><span>The published library is temporarily unavailable. Private or unpublished sets will not be shown.</span><Button type="button" variant="outline" disabled={catalogLoading} onClick={() => void refreshCatalog()}>{catalogLoading ? "Checking…" : "Retry"}</Button></div>}
