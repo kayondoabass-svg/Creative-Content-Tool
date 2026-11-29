@@ -14,7 +14,14 @@ const release = (() => {
     const expectedWorker = manifest.files?.["dist/pdfExtractWorker.cjs"];
     const pdfWorkerSha256 = expectedWorker ? createHash("sha256").update(readFileSync("dist/pdfExtractWorker.cjs")).digest("hex") : undefined;
     if (expectedWorker && pdfWorkerSha256 !== expectedWorker) return null;
-    return Object.freeze({ schema: 1, revision: manifest.revision, serverSha256, ...(pdfWorkerSha256 ? { pdfWorkerSha256 } : {}) });
+    const accuracyData: Record<string, string> = {};
+    for (const file of ["server/accuracy/data/en.aff", "server/accuracy/data/en.dic", "server/accuracy/data/countries.geojson"]) {
+      if (manifest.files[file]) {
+        accuracyData[file] = createHash("sha256").update(readFileSync(file)).digest("hex");
+        if (accuracyData[file] !== manifest.files[file]) return null;
+      }
+    }
+    return Object.freeze({ schema: 1, revision: manifest.revision, serverSha256, ...(pdfWorkerSha256 ? { pdfWorkerSha256 } : {}), ...(Object.keys(accuracyData).length ? { accuracyData } : {}) });
   } catch {
     return null;
   }

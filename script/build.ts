@@ -33,6 +33,8 @@ const allowlist = [
   "xlsx",
   "zod",
   "zod-validation-error",
+  "nspell",
+  "d3-geo",
 ];
 
 async function buildAll() {
@@ -63,6 +65,10 @@ async function buildAll() {
     logLevel: "info",
   });
   await buildSharing();
+  await esbuild({
+    entryPoints: ["server/accuracy/smoke.ts"], platform: "node", bundle: true,
+    format: "cjs", outfile: "dist/accuracy-check.cjs", external: ["sharp"],
+  });
   await esbuild({
     entryPoints: ["server/workers/pdfExtractWorker.ts"],
     platform: "node", bundle: true, format: "cjs",

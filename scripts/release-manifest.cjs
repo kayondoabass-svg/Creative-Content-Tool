@@ -24,6 +24,9 @@ function createManifest(root, revision) {
     }
   }
   if (existsSync(path.join(root, "dist/pdfExtractWorker.cjs"))) files.push("dist/pdfExtractWorker.cjs");
+  for (const file of ["server/accuracy/data/en.aff", "server/accuracy/data/en.dic", "server/accuracy/data/countries.geojson"]) {
+    if (existsSync(path.join(root, file))) files.push(file);
+  }
   const hashes = Object.fromEntries([...new Set(files)].map(file => [
     file, digest(readFileSync(path.join(root, file))),
   ]));

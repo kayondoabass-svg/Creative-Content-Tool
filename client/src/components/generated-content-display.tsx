@@ -813,6 +813,7 @@ export function GeneratedContentDisplay({
         <p className="mt-2 text-xs text-muted-foreground">Review facts and answers before classroom use. AI review reduces errors but cannot guarantee factual accuracy. On iPhone, an opened PDF can be saved through Share → Save to Files.</p>
       </section>}
       <div className="overflow-auto max-h-[600px]">
+        <AccuracyDetails content={content} type={type} />
         <ContentErrorBoundary>
           {renderContent()}
         </ContentErrorBoundary>
@@ -854,6 +855,33 @@ export function GeneratedContentDisplay({
       )}
     </Card>
   );
+}
+
+function AccuracyDetails({ content, type }: { content: string; type: string }) {
+  let data: any;
+  try { data = JSON.parse(content); } catch { return null; }
+  const report = data.accuracyReport;
+  if (!report) return null;
+  const figures = Array.isArray(data.accuracyFigures) ? data.accuracyFigures.slice(0, 12) : [];
+  return <section className="mb-4 space-y-3" aria-label="Accuracy checks">
+    <details className="rounded-lg border p-3 text-sm">
+      <summary className="cursor-pointer font-medium">Accuracy checks and review notes</summary>
+      <p className="mt-2">{report.scope}</p>
+      {(report.spelling?.warnings || []).filter((s: unknown) => typeof s === "string").map((s: string, i: number) => <p className="mt-2" key={i}>{s}</p>)}
+      {Array.isArray(report.spelling?.words) && report.spelling.words.length > 0 && <p className="mt-2">Words to review: {report.spelling.words.join(", ")}</p>}
+      <p className="mt-2 text-muted-foreground">Checked with {report.version}. Names and teacher text were not silently corrected.</p>
+      {type === "worksheet" && figures.some((f: any) => f.computedAnswer) && <details className="mt-2">
+        <summary>Computed arithmetic answers for teacher review</summary>
+        {figures.filter((f: any) => f.computedAnswer).map((f: any, i: number) => <p key={i}>{f.spec?.expression} = {f.computedAnswer}</p>)}
+        <p>These answers are not printed on the student precision figures.</p>
+      </details>}
+    </details>
+    {type !== "image" && figures.map((f: any, i: number) => typeof f.image === "string" && /^data:image\/png;base64,/.test(f.image) ? <figure key={i} className="rounded-lg border p-3">
+      <img src={f.image} alt={String(f.title || "Computed classroom resource")} className="h-auto w-full" />
+      <figcaption className="mt-2 text-xs text-muted-foreground">{f.source}</figcaption>
+      {(f.lines || []).map((line: string, j: number) => <p className="text-sm" key={j}>{line}</p>)}
+    </figure> : null)}
+  </section>;
 }
 
 function ImageContent({ content }: { content: string }) {

@@ -15,6 +15,12 @@ Accuracy fixes must add to existing worksheet functionality, not silently replac
 
 **How to apply:** compare both available controls and exported output against the prior release; preserve established options and make any alternate simplified export an explicit choice.
 
+Use computed arithmetic/calendar values and reviewed geographic datasets as the source of precision content; treat dictionary results as language-specific review warnings, not universal truth.
+
+**Why:** The user reported incorrect maths, geography maps, spelling and calendar details and requested independent reference tools. Model-written explanations and valid output structure do not establish those facts.
+
+**How to apply:** Keep validation scope explicit, preserve legitimate false quiz statements and distractors, and carry the same computed resources through saved content, sharing and exports. Do not imply that word-problem interpretation, unsupported languages or disputed boundaries were certified.
+
 Puzzles published from Games should share the checked grid, not regenerate a random puzzle for each recipient.
 
 **Why:** The user asked to incorporate puzzles into generation and sharing, then requested a Puzzles entry under Games.
