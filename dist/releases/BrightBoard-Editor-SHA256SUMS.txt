@@ -1,2 +1,2 @@
-3a829e5473663f87a334437cbb0885937ef28ced3cbd6c985aeafe9a47dd10c3  BrightBoard-Editor-source-v1.0.0.zip
-9e1bbdb8676ad10f7a0e743b16e567793c6c9d3a01d0223e14796b9c29bdae44  BrightBoard-Editor-prebuilt-v1.0.0.zip
+b9f63f76bf9112d6c7969f8bfdd06776d0d79a2d34398002cb5458a83ef38237  BrightBoard-Editor-source-v1.0.0.zip
+f9f07a468db850a7067c52284ffba3bebbf0bc3aa837667ed8a84e7293ac4a24  BrightBoard-Editor-prebuilt-v1.0.0.zip
