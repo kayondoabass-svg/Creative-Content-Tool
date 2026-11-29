@@ -65,6 +65,8 @@ async function buildAll() {
     logLevel: "info",
   });
   await buildSharing();
+  const { buildCatalog } = await import("./build-catalog.mjs");
+  await buildCatalog();
   await esbuild({
     entryPoints: ["server/accuracy/smoke.ts"], platform: "node", bundle: true,
     format: "cjs", outfile: "dist/accuracy-check.cjs", external: ["sharp"],

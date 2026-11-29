@@ -13,6 +13,9 @@ import { WordSearchPreview } from "@/components/word-search-preview";
 import { SharedWordPreview } from "@/components/shared-word-preview";
 import { isPrivateShareKey, prepareShareSnapshot, sharingRequest, SharingError, stableShareUrl, type SharedDetail, type ShareOptions } from "@/lib/sharing";
 import { SharedEditorAdapter, SharedTVAdapter } from "@/components/shared-project-adapters";
+import { FlashcardView } from "@/components/flashcard-view";
+import { normalizeFlashcardSnapshot } from "@/lib/managed-catalog";
+import { downloadFlashcardPdf } from "@/lib/flashcard-pdf";
 
 function isImageKey(key: string) {
   const normalized = key.replace(/([a-z0-9])([A-Z])/g, "$1_$2").replace(/[^a-zA-Z0-9_]/g, "_").toLowerCase();
@@ -106,6 +109,16 @@ function SafeFilePreview({ content, title }: { content: any; title: string }) {
 }
 
 function SharedContent({ doc, content, editable, onChange, onError, setDraftValid }: { doc: SharedDetail; content: any; editable: boolean; onChange: (v: any) => void; onError: (message: string) => void; setDraftValid: (valid: boolean) => void }) {
+  const flashcards = normalizeFlashcardSnapshot(content);
+  if (flashcards) return <section className="space-y-5" aria-label="Shared flashcards">
+    <header className="rounded-2xl border border-blue-200 bg-blue-50 p-5">
+      <p className="text-xs font-bold uppercase tracking-[.16em] text-blue-700">Flashcard snapshot</p>
+      <h2 className="bb-display mt-1 flex items-center gap-3 text-2xl font-bold text-slate-900">{flashcards.iconImage && <img src={flashcards.iconImage} alt="" className="h-9 w-9 rounded-lg bg-white object-contain p-1" />}{flashcards.icon} {flashcards.setName}</h2>
+      {flashcards.description && <p className="mt-1 text-sm text-slate-600">{flashcards.description}</p>}
+      <p className="mt-2 text-xs font-medium text-slate-500">{flashcards.words.length} cards · {flashcards.style} · {flashcards.layout} per page · {flashcards.orientation}</p>
+    </header>
+    <FlashcardView snapshot={flashcards} layout={flashcards.layout} orientation={flashcards.orientation} />
+  </section>;
   if (doc.kind === "editor") return editable ? <SharedEditorAdapter key={`${doc.id}:${doc.revision}`} content={content} readOnly={false} onChange={onChange} allowExports={doc.role === "owner" || doc.allowDownload} /> : <SharedEditorAdapter key={`${doc.id}:${doc.revision}`} content={content} readOnly onChange={() => {}} />;
   if (doc.kind === "tv") return editable ? <SharedTVAdapter content={content} readOnly={false} onChange={onChange} /> : <SharedTVAdapter content={content} readOnly onChange={() => {}} />;
   if (doc.kind === "file") {
@@ -334,6 +347,15 @@ export default function SharedDocumentPage() {
     return () => { clearTimeout(timer); window.removeEventListener("beforeunload", leave); };
   }, [dirty, draft, title, draftBase, recoveryKey]);
   const isOwner = doc?.role === "owner";
+  const flashcardSnapshot = normalizeFlashcardSnapshot(draft);
+  const flashcardDownloadAllowed = !!doc && (doc.role === "owner" || doc.allowDownload);
+  const downloadSharedFlashcards = async () => {
+    if (!flashcardSnapshot || !flashcardDownloadAllowed) return;
+    setBusy(true); setError(""); setNotice("");
+    try { await downloadFlashcardPdf(flashcardSnapshot); setNotice("Flashcard PDF downloaded."); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Could not prepare the flashcard PDF."); }
+    finally { setBusy(false); }
+  };
   const currentRevisionUrl = doc ? stableShareUrl(doc.id, doc.revision) : "";
   const currentStableUrl = doc ? stableShareUrl(doc.id) : "";
   const act = async (fn: () => Promise<any>, message?: string) => {
@@ -422,7 +444,7 @@ export default function SharedDocumentPage() {
         <section className="min-w-0">
           <div className="mb-5 rounded-3xl border border-[#d8dfd4] bg-[#fbfaf5] p-5 md:p-7">
             <div className="flex flex-wrap items-start justify-between gap-4"><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-[#e8f1ec] px-3 py-1 text-xs font-bold capitalize text-[#2f7472]">{doc.kind}</span><span className="rounded-full bg-[#f1e7dc] px-3 py-1 text-xs font-semibold capitalize text-[#9c5c3e]">{doc.role}</span>{revision && <span className="rounded-full bg-[#e6e9df] px-3 py-1 text-xs">Version history</span>}</div>{editable ? <Input aria-label="Document title" value={title} onChange={e => setTitle(e.target.value)} maxLength={160} className="bb-display mt-4 border-0 bg-transparent px-0 text-3xl font-bold shadow-none focus-visible:ring-0 md:text-4xl" /> : <h1 className="bb-display mt-4 break-words text-3xl font-bold md:text-4xl">{doc.title}</h1>}<p className="mt-2 flex items-center gap-2 text-sm text-[#617574]"><Clock3 className="h-4 w-4" />Updated {new Date(doc.updatedAt).toLocaleString()}</p></div>
-              <div className="flex flex-wrap gap-2">{editable && <Button onClick={save} disabled={busy || !doc || !!revision || !draftValid}><Save className="mr-2 h-4 w-4" />Save version</Button>}{doc.kind === "file" && (doc.allowDownload || isOwner) && <Button variant="outline" onClick={downloadOriginal} disabled={busy}><Download className="mr-2 h-4 w-4" />Download original</Button>}{(doc.allowDownload || isOwner) && <Button variant="outline" onClick={download} disabled={busy}><Download className="mr-2 h-4 w-4" />Download backup</Button>}{(doc.allowDownload || isOwner) && <Button variant="outline" onClick={fork} disabled={busy}><GitFork className="mr-2 h-4 w-4" />Make a copy</Button>}</div>
+              <div className="flex flex-wrap gap-2">{editable && <Button onClick={save} disabled={busy || !doc || !!revision || !draftValid}><Save className="mr-2 h-4 w-4" />Save version</Button>}{flashcardSnapshot && flashcardDownloadAllowed && <Button variant="outline" onClick={downloadSharedFlashcards} disabled={busy}><Download className="mr-2 h-4 w-4" />Download flashcard PDF</Button>}{doc.kind === "file" && (doc.allowDownload || isOwner) && <Button variant="outline" onClick={downloadOriginal} disabled={busy}><Download className="mr-2 h-4 w-4" />Download original</Button>}{(doc.allowDownload || isOwner) && <Button variant="outline" onClick={download} disabled={busy}><Download className="mr-2 h-4 w-4" />Download backup</Button>}{(doc.allowDownload || isOwner) && <Button variant="outline" onClick={fork} disabled={busy}><GitFork className="mr-2 h-4 w-4" />Make a copy</Button>}</div>
             </div>
             {conflict && <div role="alert" className="mt-5 rounded-xl border border-[#dba17e] bg-[#fff0e9] p-4 text-sm"><strong>Someone saved a newer version.</strong><p className="mt-1">Your draft is still here. Reload the latest version and discard this draft, or copy your draft before continuing.</p><div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => void load()}><RefreshCw className="mr-2 h-4 w-4" />Reload latest (discard draft)</Button><Button size="sm" variant="outline" onClick={async () => { try { await navigator.clipboard.writeText(typeof draft === "string" ? draft : JSON.stringify(draft, null, 2)); setNotice("Draft copied to clipboard."); } catch { setError("Clipboard unavailable. Your draft remains in the editor."); } }}>Copy draft</Button></div></div>}
           </div>

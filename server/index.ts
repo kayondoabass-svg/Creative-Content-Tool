@@ -45,7 +45,7 @@ const defaultJsonParser = express.json({
 });
 const defaultFormParser = express.urlencoded({ extended: false, limit: "50mb" });
 const mediaJsonParser = express.json({ limit: "256kb" });
-const isLibraryRequest = (req: Request) => /^\/api\/(?:tv\/library|sharing\/documents)(?:\/|$)/.test(req.path);
+const isLibraryRequest = (req: Request) => /^\/api\/(?:tv\/library|sharing\/documents|catalog|owner\/(?:library|jobs))(?:\/|$)/.test(req.path);
 const isPdfReferenceRequest = (req: Request) => req.method === "POST" && /^\/api\/extract-pdf-text\/?$/.test(req.path);
 // Library uploads are authenticated and entitlement-checked before parsing,
 // with their own bounded 64 MB lesson limit.

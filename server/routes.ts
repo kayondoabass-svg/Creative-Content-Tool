@@ -34,6 +34,9 @@ import { registerTVDownloadRoutes } from "./tv-downloads";
 import { startContentCleanup } from "./content-retention";
 import { canSaveTVLibrary, tvPageLimit } from "./tv-library-access";
 import { registerTVLibraryRoutes } from "./tv-library-routes";
+import { registerManagedCatalog } from "./catalog-routes";
+import { CatalogStore } from "./catalog-store";
+import { CatalogAccountStore } from "./catalog-account-store";
 import { TVLibraryStore } from "./tv-library-store";
 
 // ── Rate limiters ────────────────────────────────────────────────────────────
@@ -1393,6 +1396,7 @@ ${pages.map(p => `  <url>
 
   registerTVDownloadRoutes(app, isOwnerMiddleware);
   registerTVLibraryRoutes(app, new TVLibraryStore(pool), customAuth.getUserById);
+  registerManagedCatalog(app, { accounts: new CatalogAccountStore(pool), store: new CatalogStore(), user: customAuth.getUserById });
   const stopContentCleanup = startContentCleanup(storage);
   app.get("/api/tv/library-access", async (req: any, res) => {
     res.setHeader("Cache-Control", "private, no-store");

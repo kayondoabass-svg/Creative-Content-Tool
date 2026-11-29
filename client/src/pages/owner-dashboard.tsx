@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Users, TrendingUp, Crown, Zap, BarChart3, Calendar, Mail, Clock, DollarSign, ArrowLeft, Video, Settings, UserCheck, UserX, Link2, Building2, Receipt, CreditCard, MapPin, FileText, Landmark, ShieldCheck, RefreshCw, Search, Activity, AlertTriangle, ChevronRight, ChevronDown, Send, Trophy, Eye, GraduationCap, Megaphone, UserPlus } from "lucide-react";
+import { Users, TrendingUp, Crown, Zap, BarChart3, Calendar, Mail, Clock, DollarSign, ArrowLeft, Video, Settings, UserCheck, UserX, Link2, Building2, Receipt, CreditCard, MapPin, FileText, Landmark, ShieldCheck, RefreshCw, Search, Activity, AlertTriangle, ChevronRight, ChevronDown, Send, Trophy, Eye, GraduationCap, Megaphone, UserPlus, BookOpen } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
@@ -759,6 +759,9 @@ export default function OwnerDashboard() {
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          <Button asChild variant="outline" className="gap-2" data-testid="link-owner-library">
+            <Link href="/library/manage"><BookOpen className="h-4 w-4" />Library & hiring</Link>
+          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button

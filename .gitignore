@@ -11,7 +11,9 @@ vite.config.ts.*
 *.tar.gz
 *.sql
 !/cloudflare/sharing/schema.sql
+!/cloudflare/catalog/schema.sql
 /sharing-storage.config.json
+/catalog-storage.config.json
 attached_assets/Pasted-*.txt
 dist/public/demo-video.mp4
 /packages/brightboard-tv/dist/

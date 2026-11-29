@@ -1,10 +1,11 @@
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
 import { Mail, Monitor } from "lucide-react";
-import { SiFacebook, SiInstagram } from "react-icons/si";
+import { SiFacebook, SiInstagram, SiYoutube } from "react-icons/si";
 
 const FACEBOOK_URL = "https://www.facebook.com/share/1Degjg2YnK/";
 const INSTAGRAM_URL = "https://www.instagram.com/brightboardapp/";
+const YOUTUBE_URL = "https://www.youtube.com/@brightboard-app";
 
 export function Footer() {
   const { t } = useTranslation();
@@ -48,6 +49,16 @@ export function Footer() {
                 aria-label="Follow BrightBoard on Instagram"
               >
                 <SiInstagram className="w-4 h-4" />
+              </a>
+              <a
+                href={YOUTUBE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="link-youtube-footer"
+                className="w-9 h-9 rounded-full bg-[#FF0000] flex items-center justify-center text-white hover:bg-[#CC0000] transition-colors shadow-sm"
+                aria-label="Subscribe to BrightBoard on YouTube"
+              >
+                <SiYoutube className="w-4 h-4" />
               </a>
               <a
                 href="mailto:support@brightboardapp.com"
@@ -101,6 +112,7 @@ export function Footer() {
                   Free Flashcards
                 </Link>
               </li>
+              <li><Link href="/library/manage" className="text-muted-foreground hover:text-primary transition-colors font-medium" data-testid="link-library-manage-footer">Manage Flashcards</Link></li>
               <li>
                 <Link href="/resources" className="text-muted-foreground hover:text-foreground transition-colors" data-testid="link-resources">
                   Free Resources
@@ -164,6 +176,7 @@ export function Footer() {
                   {t('footer.about')}
                 </Link>
               </li>
+              <li><Link href="/careers" className="text-muted-foreground hover:text-foreground transition-colors" data-testid="link-careers-footer">Careers</Link></li>
               <li><Link href="/developers" className="text-muted-foreground hover:text-foreground transition-colors" data-testid="link-developers-footer">Developers</Link></li>
               <li>
                 <Link href="/blog" className="text-muted-foreground hover:text-foreground transition-colors" data-testid="link-blog">
@@ -255,6 +268,17 @@ export function Footer() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-4">
+            <a
+              href={YOUTUBE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="link-youtube-bottom"
+              className="flex items-center gap-2 text-sm text-[#CC0000] dark:text-red-400 hover:underline transition-colors font-medium"
+              aria-label="Subscribe to BrightBoard on YouTube"
+            >
+              <SiYoutube className="w-4 h-4" />
+              Subscribe on YouTube
+            </a>
             <a
               href={FACEBOOK_URL}
               target="_blank"

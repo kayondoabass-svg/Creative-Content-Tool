@@ -1,4 +1,5 @@
 export type ShareKind = "editor" | "tv" | "image" | "text" | "presentation" | "worksheet" | "activity" | "storyboard" | "mindmap" | "studio" | "file";
+import { catalogImage } from "@shared/managed-flashcards";
 export type ShareOptions = { audience: "invited" | "link"; allowRequests: boolean; allowDownload: boolean; includePrivate: boolean; expiresAt: string | null };
 export function withShareRequests(options: ShareOptions, allowRequests: boolean): ShareOptions {
   // Asking to edit must never change who can view the document.
@@ -53,7 +54,7 @@ const SHAREABLE_FILE_MIME = /^(?:image\/(?!svg\+xml$)[a-z0-9.+-]+|application\/p
 const SHAREABLE_FILE_NAME = /\.(?:png|jpe?g|webp|gif|bmp|avif|tiff?|pdf|docx|xlsx|pptx|mp3|wav|m4a|aac|ogg|opus|flac|aiff|wma|mp4|webm|mov|m4v|avi|mkv|mpeg|mpg|3gp)$/i;
 function shareImageKey(key: string) {
   const normalized = key.replace(/([a-z0-9])([A-Z])/g, "$1_$2").replace(/[^a-zA-Z0-9_]/g, "_").toLowerCase();
-  return /^(?:image|images|image_url|image_urls|imageurl|image_data|image_base64|photo|photos|picture|pictures|thumbnail|thumbnails|src|background|b64_json)$/.test(normalized) ||
+  return /^(?:image|images|image_url|image_urls|imageurl|image_data|image_base64|photo|photos|picture|pictures|thumbnail|thumbnails|src|background|b64_json|icon_image|poster_url)$/.test(normalized) ||
     /^(?:cover|profile|slide|card|background|thumbnail)_image(?:_url)?$/.test(normalized);
 }
 function shareImagePayloadKey(key: string, parentIsImage: boolean) {
@@ -81,19 +82,27 @@ export async function prepareShareSnapshot(value: any, kind?: string, includePri
       throw new Error("This file exceeds the 16 MB per-document sharing limit.");
     }
   }
-  const visit = async (item: any, key = "", imageContext = false): Promise<any> => {
+  const isFlashcardRoot = (item: any) => !!item && typeof item === "object" &&
+    (item.type === "flashcards" || (Array.isArray(item.words) && (typeof item.setId === "string" || typeof item.setName === "string")));
+  const visit = async (item: any, key = "", imageContext = false, flashcardMode = false): Promise<any> => {
     if (preparationSignal.aborted) throw new Error("Preparing images took too long. Your work was not shared; save a backup and retry.");
-    if (Array.isArray(item)) return Promise.all(item.map(v => visit(v, key, imageContext)));
+    if (Array.isArray(item)) return Promise.all(item.map(v => visit(v, key, imageContext, flashcardMode)));
     if (item && typeof item === "object") {
       const result: Record<string, any> = {};
+      const isFlashcards = flashcardMode || isFlashcardRoot(item);
       for (const [k, v] of Object.entries(item)) {
         if (!includePrivate && isPrivateShareKey(k)) continue;
         const fieldIsImage = shareImagePayloadKey(k, imageContext);
-        result[k] = await visit(v, k, fieldIsImage);
+        result[k] = await visit(v, k, fieldIsImage, isFlashcards);
       }
       return result;
     }
     if (typeof item !== "string") return item;
+    if (flashcardMode && imageContext) {
+      if (/^data:image\/svg\+xml(?:[;,])/i.test(item)) throw new Error("SVG flashcard artwork cannot be shared. Use PNG, JPEG, WebP, or GIF.");
+      if (/^data:image\/(?:png|jpeg|webp|gif);base64,/i.test(item)) return bounded(item);
+      if (!catalogImage.safeParse(item).success) throw new Error("Flashcard artwork must use an embedded raster image or an allowlisted BrightBoard library asset. Remote images are not accepted.");
+    }
     if (kind === "tv" && key === "src" && /^\/tv-assets\/models\/[a-z0-9-]+\.glb$/.test(item)) {
       const response = await fetch(item, { credentials: "include", signal: AbortSignal.any([preparationSignal, AbortSignal.timeout(20_000)]) });
       if (!response.ok) throw new Error("The complete 3D model could not be embedded. Nothing was shared.");
@@ -112,7 +121,10 @@ export async function prepareShareSnapshot(value: any, kind?: string, includePri
     // shape expected by existing BrightBoard renderers.
     if (key === "body" && /^[\s]*(\{|\[)/.test(item)) {
       if (new Blob([item]).size > 16 * 1024 * 1024) throw new Error("This snapshot exceeds the 16 MB sharing limit. Download a backup and reduce large media before sharing.");
-      try { return JSON.stringify(await visit(JSON.parse(item), "", imageContext || kind === "image")); } catch (error) {
+      try {
+        const parsed = JSON.parse(item);
+        return JSON.stringify(await visit(parsed, "", imageContext || kind === "image", flashcardMode || isFlashcardRoot(parsed)));
+      } catch (error) {
         if (error instanceof Error && /image|embed|host|share/i.test(error.message)) throw error;
       }
     }
@@ -149,7 +161,12 @@ export async function prepareShareSnapshot(value: any, kind?: string, includePri
     }
     return bounded(item);
   };
-  return visit(value);
+  const prepared = await visit(value);
+  const serialized = JSON.stringify(prepared);
+  if (serialized !== undefined && new Blob([serialized]).size > 16 * 1024 * 1024) {
+    throw new Error("This complete shared snapshot exceeds the 16 MB limit after embedding its images. Remove or reduce artwork and try again.");
+  }
+  return prepared;
 }
 
 export function stableShareUrl(id: string, revision?: string) {

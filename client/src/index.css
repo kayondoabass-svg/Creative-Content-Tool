@@ -227,3 +227,45 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Library workspace surfaces use explicit classroom blues in light mode.
+   Re-map only those utilities inside the workspace for dark mode; public
+   flashcard artwork intentionally keeps its white paper surface. */
+.dark .bb-library-workspace [class*="bg-blue-50"] { background-color: hsl(var(--sidebar)); }
+.dark .bb-library-workspace [class*="bg-blue-100"] { background-color: hsl(var(--primary) / .16); }
+.dark .bb-library-workspace [class*="bg-blue-200"] { background-color: hsl(var(--primary) / .23); }
+.dark .bb-library-workspace [class*="bg-amber-50"] { background-color: hsl(42 48% 19%); }
+.dark .bb-library-workspace [class*="bg-red-50"] { background-color: hsl(0 38% 20%); }
+.dark .bb-library-workspace [class*="bg-emerald-50"] { background-color: hsl(150 32% 18%); }
+.dark .bb-library-workspace [class*="bg-emerald-100"] { background-color: hsl(150 34% 22%); }
+.dark .bb-library-workspace [class*="bg-slate-100"] { background-color: hsl(var(--muted)); }
+.dark .bb-library-workspace .bg-white,
+.dark .bb-library-workspace [class*="bg-white/"] { background-color: hsl(var(--card)); }
+.dark .bb-library-workspace .bb-art-paper { background-color: hsl(0 0% 100%) !important; }
+.dark .bb-library-workspace .text-blue-950,
+.dark .bb-library-workspace .text-blue-900,
+.dark .bb-library-workspace .text-blue-800,
+.dark .bb-library-workspace .text-blue-700,
+.dark .bb-library-workspace .text-slate-900,
+.dark .bb-library-workspace .text-slate-800,
+.dark .bb-library-workspace .text-slate-700 { color: hsl(var(--foreground)); }
+.dark .bb-library-workspace .text-slate-600,
+.dark .bb-library-workspace .text-slate-500,
+.dark .bb-library-workspace .text-slate-400 { color: hsl(var(--muted-foreground)); }
+.dark .bb-library-workspace .text-amber-950 { color: hsl(43 82% 82%); }
+.dark .bb-library-workspace .text-red-800,
+.dark .bb-library-workspace .text-red-700 { color: hsl(0 78% 80%); }
+.dark .bb-library-workspace .text-emerald-950,
+.dark .bb-library-workspace .text-emerald-900,
+.dark .bb-library-workspace .text-emerald-800,
+.dark .bb-library-workspace .text-emerald-700 { color: hsl(150 52% 78%); }
+.dark .bb-library-workspace [class*="border-blue-100"],
+.dark .bb-library-workspace [class*="border-blue-200"] { border-color: hsl(var(--border)); }
+.dark .bb-library-workspace input:not([type="checkbox"]):not([type="radio"]),
+.dark .bb-library-workspace select,
+.dark .bb-library-workspace textarea {
+  background-color: hsl(var(--card));
+  color: hsl(var(--foreground));
+}
+.dark .bb-library-workspace input::placeholder,
+.dark .bb-library-workspace textarea::placeholder { color: hsl(var(--muted-foreground)); }
