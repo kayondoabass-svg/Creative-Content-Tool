@@ -56,7 +56,7 @@ const featureSections = [
   },
   {
     icon: Video,
-    color: "from-purple-500 to-violet-500",
+    color: "from-blue-600 to-blue-600",
     titleKey: "features.videoTitle",
     descKey: "features.videoDesc",
     detailKey: "features.videoDetail",
@@ -101,7 +101,7 @@ export default function Features() {
         </Link>
 
         <div className="text-center mb-16">
-          <h1 className="text-4xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-primary via-purple-500 to-teal-500 bg-clip-text text-transparent" data-testid="text-features-title">
+          <h1 className="text-4xl md:text-5xl font-bold mb-4 text-primary" data-testid="text-features-title">
             {t("features.title")}
           </h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
@@ -133,13 +133,13 @@ export default function Features() {
             const isEven = index % 2 === 0;
             return (
               <Card key={index} className="overflow-hidden" data-testid={`feature-section-${index}`}>
-                <div className={`h-2 bg-gradient-to-r ${feature.color}`} />
+                <div className="h-2 bg-primary" />
                 <CardContent className="p-6 md:p-8">
                   <div className={`flex flex-col ${isEven ? "md:flex-row" : "md:flex-row-reverse"} gap-6`}>
                     <div className="flex-1">
                       <div className="flex items-center gap-3 mb-4">
-                        <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${feature.color} flex items-center justify-center`}>
-                          <IconComponent className="w-6 h-6 text-white" />
+                        <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center">
+                          <IconComponent className="w-6 h-6 text-primary-foreground" />
                         </div>
                         <h2 className="text-2xl font-bold">{t(feature.titleKey)}</h2>
                       </div>
@@ -191,7 +191,7 @@ export default function Features() {
         </section>
 
         <section>
-          <Card className="p-8 bg-gradient-to-br from-primary/10 to-purple-500/10 border-primary/20 text-center">
+          <Card className="p-8 bg-primary/10 border-primary/20 text-center">
             <GraduationCap className="w-10 h-10 text-primary mx-auto mb-4" />
             <h2 className="text-2xl font-bold mb-3">{t("features.ctaTitle")}</h2>
             <p className="text-muted-foreground mb-6 max-w-xl mx-auto">{t("features.ctaText")}</p>

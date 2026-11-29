@@ -88,7 +88,7 @@ export function TreasureChest({ chests, title }: TreasureChestProps) {
                 w-full h-full rounded-xl overflow-hidden
                 ${isOpened 
                   ? "bg-muted" 
-                  : "bg-gradient-to-br from-amber-600 to-amber-800"
+                  : "bg-amber-700"
                 }
               `}>
                 {!isOpened && (
@@ -162,7 +162,7 @@ export function TreasureChest({ chests, title }: TreasureChestProps) {
       )}
 
       {isGameComplete && (
-        <Card className="p-8 text-center bg-gradient-to-r from-amber-500/10 to-yellow-500/10 animate-in fade-in zoom-in">
+        <Card className="p-8 text-center bg-amber-500/10 animate-in fade-in zoom-in">
           <Trophy className="h-16 w-16 text-amber-500 mx-auto mb-4" />
           <h3 className="text-2xl font-bold mb-2">All Treasures Found!</h3>
           <p className="text-3xl font-bold text-primary mb-4">{score} points</p>

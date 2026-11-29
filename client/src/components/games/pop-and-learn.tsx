@@ -120,7 +120,7 @@ export function PopAndLearn({ questions, title }: PopAndLearnProps) {
             <h3 className="text-xl font-medium mt-2">{currentQuestion.question}</h3>
           </Card>
 
-          <div className="relative w-full max-w-2xl h-[300px] bg-gradient-to-b from-sky-100 to-sky-200 dark:from-sky-900/30 dark:to-sky-800/30 rounded-xl overflow-hidden">
+          <div className="relative w-full max-w-2xl h-[300px] bg-sky-100 dark:bg-sky-900/30 rounded-xl overflow-hidden">
             {balloons.map((balloon) => (
               <button
                 key={balloon.id}
@@ -175,7 +175,7 @@ export function PopAndLearn({ questions, title }: PopAndLearnProps) {
           )}
         </>
       ) : (
-        <Card className="p-8 text-center bg-gradient-to-r from-primary/10 to-accent/10 animate-in fade-in zoom-in">
+        <Card className="p-8 text-center bg-primary/10 animate-in fade-in zoom-in">
           <Trophy className="h-16 w-16 text-amber-500 mx-auto mb-4" />
           <h3 className="text-2xl font-bold mb-2">Game Complete!</h3>
           <p className="text-3xl font-bold text-primary mb-4">{score} points</p>

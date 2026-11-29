@@ -103,6 +103,37 @@ const sections: LegalSection[] = [
     </>,
   },
   {
+    id: "founder-review", title: "Versioned notice: private founder troubleshooting review",
+    content: <>
+      <p><strong>Notice version: troubleshooting-2026-11-v1.</strong> BrightBoard may provide a founder-only,
+        human troubleshooting view of a specific saved generation when its creator grants permission for
+        that individual record. Permission is off by default, expires after 24 hours, and is subject to
+        the service’s separate policy gate. A public policy or a creator’s permission does not turn that
+        gate on; required lawful-basis and notice prerequisites must first be recorded. If the gate is
+        disabled, review is unavailable.</p>
+      <p>Operational review is currently paused pending the required notice and lawful-basis approval
+        record. Any preview enablement is limited to synthetic test creators; real user content is not
+        authorised for preview testing. This description is not a claim that the workflow is enabled in
+        production or that any particular legal-compliance requirement has been satisfied.</p>
+      <p>Before granting permission, the creator must explicitly acknowledge the disclosure and authority
+        to share the record. The founder may inspect the full saved request and output and may create
+        native or structured diagnostic downloads for troubleshooting. This review is not used for model
+        training, public sharing, or extending the generation’s retention. The saved generation remains
+        subject to its existing retention and deletion rules. Revoking permission prevents future access
+        through this workflow but cannot recall copies already downloaded.</p>
+      <p>When enabled, access is intended for the founder alone; this workflow does not provide staff access.
+        Its minimal access audit is intended to record the event and related identifiers/timestamps for up
+        to 30 days, without request or output bodies in the audit record. Diagnostic files are downloaded to the
+        initiating device. A file can remain outside BrightBoard after the user or founder downloads it,
+        and BrightBoard does not automatically upload it to another provider. Structured diagnostics
+        exclude account IDs, authentication material, and logo sources, but are not guaranteed to remove
+        every item of personal information. Anyone sharing one externally must inspect and redact it first.</p>
+      <p>Do not grant review for learner or private material unless you have the necessary school authority,
+        notices, lawful basis, and agreements. This notice describes the intended workflow and does not
+        establish that a particular school or jurisdiction’s legal requirements have been met.</p>
+    </>,
+  },
+  {
     id: "recipients", title: "Service providers and other recipients",
     content: <>
       <p>Recipients receive data needed for their role. Depending on the activity, a provider may be a
@@ -110,8 +141,10 @@ const sections: LegalSection[] = [
       <List>
         <li><strong>DigitalOcean:</strong> hosting the application server and its existing account/database
           infrastructure, including network and operational data.</li>
-        <li><strong>Cloudflare:</strong> website delivery/security and private R2/D1/Worker infrastructure for
-          shared document snapshots, permissions and revisions; a separate private R2 bucket also holds
+        <li><strong>Cloudflare:</strong> website delivery/security; private R2/D1/Worker infrastructure for
+          shared document snapshots, permissions and revisions; private managed flashcard storage using
+          D1/R2; and a public catalog containing published flashcards only. Private managed flashcard
+          records are not placed in that public catalog. A separate private R2 bucket also holds
           diagnostic log archives.</li>
         <li><strong>AfroAI / Afro AI Group:</strong> authentication, verification/recovery, session services,
           transactional and marketing email delivery, and the optional support assistant.</li>
@@ -275,7 +308,7 @@ const sections: LegalSection[] = [
 ];
 
 export default function PrivacyPolicy() {
-  return <LegalDocument title="Privacy Policy" introduction={
+  return <LegalDocument title="Privacy Policy" updatedAt="29 November 2026" introduction={
     <p>This notice explains personal data handling across BrightBoard’s hosted services and distinguishes
       it from local/offline creation. It must be read alongside the choices you make in each tool.
       It does not replace a school’s own privacy notice or a required data processing agreement.</p>

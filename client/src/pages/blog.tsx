@@ -10,7 +10,7 @@ const articles = [
   {
     id: "ai-classroom",
     icon: Brain,
-    color: "from-purple-500 to-violet-500",
+    color: "from-blue-600 to-blue-600",
     category: "AI in Education",
     title: "How AI is Transforming Classroom Education in 2025",
     excerpt: "Artificial intelligence is no longer a futuristic concept — it is actively reshaping how teachers prepare lessons and how students experience learning. AI tools are collapsing preparation time from hours to minutes, freeing teachers to focus on what matters most: the human connection with students.",
@@ -55,7 +55,7 @@ const articles = [
   {
     id: "inclusive-education",
     icon: Users,
-    color: "from-blue-500 to-indigo-500",
+    color: "from-sky-600 to-sky-600",
     category: "Inclusion",
     title: "Creating Inclusive Classrooms with AI: A Practical Guide",
     excerpt: "Inclusive education means every student has access to learning that meets their needs. AI tools are making differentiation — previously one of the most time-consuming teaching skills — achievable for every teacher, in every classroom.",
@@ -64,7 +64,7 @@ const articles = [
   {
     id: "lesson-planning",
     icon: ClipboardList,
-    color: "from-violet-500 to-purple-500",
+    color: "from-cyan-600 to-cyan-600",
     category: "Teaching",
     title: "The Complete Guide to AI-Assisted Lesson Planning",
     excerpt: "A well-structured lesson plan is the foundation of effective teaching. AI tools are transforming lesson planning from a burden into a creative process — here is how to make the most of them, from objective setting to full resource packs.",
@@ -109,7 +109,7 @@ const articles = [
   {
     id: "storytelling-education",
     icon: BookOpen,
-    color: "from-fuchsia-500 to-pink-500",
+    color: "from-blue-600 to-blue-600",
     category: "Teaching Strategies",
     title: "The Art of Storytelling in Education: Making Every Lesson Memorable",
     excerpt: "Humans have learned through stories for 100,000 years. The brain is wired for narrative in a way it is simply not wired for bullet points. Here is how to use storytelling to make any lesson in any subject dramatically more memorable.",
@@ -154,7 +154,7 @@ const articles = [
   {
     id: "project-based-learning",
     icon: Target,
-    color: "from-violet-600 to-purple-600",
+    color: "from-blue-700 to-blue-700",
     category: "Teaching Strategies",
     title: "Project-Based Learning: A Complete Classroom Guide",
     excerpt: "Project-based learning develops the real-world skills students will actually need — collaboration, problem-solving, communication, and self-management — while covering curriculum content. Here is how to design and deliver it effectively.",
@@ -207,7 +207,7 @@ export default function Blog() {
         <div className="text-center mb-12">
           <div className="flex items-center justify-center gap-3 mb-4">
             <BookOpen className="w-8 h-8 text-primary" />
-            <h1 className="text-4xl font-bold bg-gradient-to-r from-primary via-purple-500 to-teal-500 bg-clip-text text-transparent" data-testid="text-blog-title">
+            <h1 className="text-4xl font-bold text-primary" data-testid="text-blog-title">
               Teaching Resources & Insights
             </h1>
           </div>
@@ -223,8 +223,8 @@ export default function Blog() {
               <Card key={article.id} className="overflow-hidden hover:shadow-md transition-shadow" data-testid={`blog-article-${article.id}`}>
                 <CardHeader>
                   <div className="flex items-start gap-4">
-                    <div className={`w-14 h-14 rounded-xl bg-gradient-to-br ${article.color} flex items-center justify-center flex-shrink-0`}>
-                      <IconComponent className="w-7 h-7 text-white" />
+                    <div className={`w-14 h-14 rounded-xl bg-primary flex items-center justify-center flex-shrink-0`}>
+                      <IconComponent className="w-7 h-7 text-primary-foreground" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-2">
@@ -253,7 +253,7 @@ export default function Blog() {
         </div>
 
         <div className="mt-12">
-          <Card className="p-8 bg-gradient-to-br from-primary/10 to-purple-500/10 border-primary/20 text-center">
+          <Card className="p-8 bg-primary/10 border-primary/20 text-center">
             <GraduationCap className="w-10 h-10 text-primary mx-auto mb-3" />
             <h2 className="text-2xl font-bold mb-3">Ready to Transform Your Teaching?</h2>
             <p className="text-muted-foreground mb-6 max-w-xl mx-auto">

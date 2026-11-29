@@ -34,6 +34,10 @@ import { registerTVDownloadRoutes } from "./tv-downloads";
 import { startContentCleanup } from "./content-retention";
 import { canSaveTVLibrary, tvPageLimit } from "./tv-library-access";
 import { registerTVLibraryRoutes } from "./tv-library-routes";
+import { registerManagedCatalog } from "./catalog-routes";
+import { registerFounderReview, ReviewStore } from "./founder-review";
+import { CatalogStore } from "./catalog-store";
+import { CatalogAccountStore } from "./catalog-account-store";
 import { TVLibraryStore } from "./tv-library-store";
 
 // ── Rate limiters ────────────────────────────────────────────────────────────
@@ -1393,6 +1397,15 @@ ${pages.map(p => `  <url>
 
   registerTVDownloadRoutes(app, isOwnerMiddleware);
   registerTVLibraryRoutes(app, new TVLibraryStore(pool), customAuth.getUserById);
+  registerManagedCatalog(app, { accounts: new CatalogAccountStore(pool), store: new CatalogStore(), user: customAuth.getUserById });
+  registerFounderReview(app, {
+    store: new ReviewStore(pool), user: customAuth.getUserById,
+    // Closures resolve after route registration, before the server accepts requests.
+    originalWorksheet: {
+      pdf: (req, res, next) => exportOriginalWorksheetPDF(req, res),
+      jpeg: (req, res, next) => exportOriginalWorksheetJPEG(req, res),
+    },
+  });
   const stopContentCleanup = startContentCleanup(storage);
   app.get("/api/tv/library-access", async (req: any, res) => {
     res.setHeader("Cache-Control", "private, no-store");
@@ -2821,7 +2834,7 @@ This should look like it was designed by a world-class branding agency. Make it 
   });
 
   // Worksheet to PDF
-  app.post("/api/worksheet-to-pdf", async (req, res) => {
+  const exportOriginalWorksheetPDF = async (req: any, res: any) => {
     try {
       const { content } = req.body;
       const data = JSON.parse(content);
@@ -2844,7 +2857,7 @@ This should look like it was designed by a world-class branding agency. Make it 
           y: minY - 14,
           size: 8,
           font,
-          color: rgb(0.49, 0.23, 0.93), // brand purple
+          color: rgb(0.145, 0.388, 0.922), // solid-blue branding
           opacity: 0.7,
         });
         p.drawLine({
@@ -3109,10 +3122,11 @@ This should look like it was designed by a world-class branding agency. Make it 
       console.error("Error creating worksheet PDF:", error);
       res.status(500).json({ error: "Failed to create PDF" });
     }
-  });
+  };
+  app.post("/api/worksheet-to-pdf", exportOriginalWorksheetPDF);
 
   // Worksheet to Image
-  app.post("/api/worksheet-to-image", async (req, res) => {
+  const exportOriginalWorksheetJPEG = async (req: any, res: any) => {
     try {
       const { content } = req.body;
       const data = JSON.parse(content);
@@ -3179,7 +3193,8 @@ This should look like it was designed by a world-class branding agency. Make it 
       console.error("Error creating worksheet image:", error);
       res.status(500).json({ error: "Failed to create image" });
     }
-  });
+  };
+  app.post("/api/worksheet-to-image", exportOriginalWorksheetJPEG);
 
   // Free tier limits
   const FREE_LIMITS = {
@@ -3534,7 +3549,21 @@ This should look like it was designed by a world-class branding agency. Make it 
         if (type === 'presentation') { const sn = slideCount || 5; estimatedCostCents = sn * 1 + 1; costDescription = `Presentation (${sn} slides): "${title?.substring(0, 50)}..."`; }
         if (type === 'storyboard') { const fc = ({ "30sec":3,"1min":6,"2min":10,"3min":12,"4min":15,"5min":18,"10min":25,"30min":50 } as any)[videoOptions?.length||"1min"]||6; estimatedCostCents = fc*1+1; costDescription = `Storyboard (${fc} frames): "${title?.substring(0,50)}..."`; }
         if (estimatedCostCents > 0) {
-          await logAutomaticExpense("gemini", costDescription, estimatedCostCents, { contentType: type, contentId: saved.id, userId, slideCount, videoOptions });
+          // Record safe request settings, not original reference bitmaps, credentials
+          // or extracted source text. Historical settings must never be invented.
+          const requestOptions = {
+            gradeLevel, subject, includeLogo, referencePurpose: validatedData.referencePurpose,
+            hasReference: !!validatedData.referenceImage || !!validatedData.mindmapOptions?.referenceImages?.length,
+            presentationOptions: recordedSettings(presentationOptions),
+            worksheetOptions: recordedSettings(worksheetOptions),
+            textOptions: recordedSettings(textOptions),
+            activityOptions: recordedSettings(activityOptions),
+            imageOptions: recordedSettings(imageOptions),
+          };
+          await logAutomaticExpense("gemini", costDescription, estimatedCostCents, {
+            contentType: type, contentId: saved.id, userId, slideCount,
+            videoOptions: recordedSettings(videoOptions), requestOptions,
+          });
         }
 
         return { data: saved };
@@ -3549,6 +3578,14 @@ This should look like it was designed by a world-class branding agency. Make it 
   // ========== OWNER EXPENSES ENDPOINTS ==========
   
   // Helper to log automatic expenses (OpenAI, AfroAI)
+  function recordedSettings(options: any) {
+    const keys = new Set(["style", "layout", "orientation", "aspectRatio", "size", "quality", "imageCount",
+      "imageStyle", "logoMode", "language", "tone", "length", "duration", "transition", "delay",
+      "tapToReveal", "colorMode", "fontFamily", "slideType", "numQuestions", "difficulty", "fontSize", "theme"]);
+    return Object.fromEntries(Object.entries(options || {}).filter(([key, value]) =>
+      keys.has(key) && ["string", "number", "boolean"].includes(typeof value) &&
+      (typeof value !== "string" || value.length <= 160)));
+  }
   async function logAutomaticExpense(
     category: string,
     description: string,

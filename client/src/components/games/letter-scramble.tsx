@@ -107,7 +107,7 @@ export function LetterScramble({ words, title }: LetterScrambleProps) {
             {scrambled.split("").map((letter, index) => (
               <div
                 key={index}
-                className="w-12 h-12 md:w-14 md:h-14 bg-gradient-to-br from-primary to-accent rounded-lg flex items-center justify-center text-white text-xl md:text-2xl font-bold shadow-lg"
+                className="w-12 h-12 md:w-14 md:h-14 bg-primary text-primary-foreground rounded-lg flex items-center justify-center text-xl md:text-2xl font-bold shadow-lg"
               >
                 {letter}
               </div>
@@ -176,7 +176,7 @@ export function LetterScramble({ words, title }: LetterScrambleProps) {
           )}
         </Card>
       ) : (
-        <Card className="p-8 text-center bg-gradient-to-r from-primary/10 to-accent/10 animate-in fade-in zoom-in">
+        <Card className="p-8 text-center bg-primary/10 animate-in fade-in zoom-in">
           <Trophy className="h-16 w-16 text-amber-500 mx-auto mb-4" />
           <h3 className="text-2xl font-bold mb-2">Game Complete!</h3>
           <p className="text-3xl font-bold text-primary mb-2">{score} points</p>

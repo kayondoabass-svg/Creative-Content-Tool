@@ -427,7 +427,7 @@ function HomeWorkspace() {
               <Link href="/studio" data-testid="card-type-studio" className="block w-[140px] sm:w-auto flex-shrink-0 sm:flex-shrink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl">
                 <Card className="h-full p-3 hover-elevate transition-all duration-200 hover:border-primary/50">
                   <div className="flex flex-col items-center text-center gap-2 sm:flex-row sm:items-start sm:text-left sm:gap-3">
-                    <div className="p-2 rounded-lg bg-violet-600"><GraduationCap className="h-4 w-4 sm:h-5 sm:w-5 text-white" /></div>
+                    <div className="p-2 rounded-lg bg-primary text-primary-foreground"><GraduationCap className="h-4 w-4 sm:h-5 sm:w-5" /></div>
                     <div className="flex-1 min-w-0">
                       <h3 className="font-semibold text-xs sm:text-sm">{t("contentTypes.studio")}</h3>
                       <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">{t("contentTypes.studioDesc")}</p>

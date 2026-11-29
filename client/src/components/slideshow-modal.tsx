@@ -144,7 +144,7 @@ function TrueFalse({ gameData, revealed, onReveal }: { gameData: any; revealed: 
 function MemoryPair({ gameData }: { gameData: any }) {
   return (
     <div className="grid md:grid-cols-2 gap-4 mt-2">
-      <div className="bg-purple-600 text-white rounded-2xl p-6 flex flex-col items-center justify-center min-h-[180px] shadow-xl">
+      <div className="bg-primary text-primary-foreground rounded-2xl p-6 flex flex-col items-center justify-center min-h-[180px] shadow-xl">
         <div className="text-4xl mb-3">{gameData?.emoji || "🃏"}</div>
         <p className="text-2xl md:text-3xl font-extrabold text-center">{gameData?.word}</p>
         <p className="text-xs uppercase tracking-widest mt-3 opacity-70">WORD CARD</p>
@@ -162,9 +162,9 @@ function MemoryOverview({ gameData }: { gameData: any }) {
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2">
       {pairs.map((p: any, i: number) => (
-        <div key={i} className="bg-purple-100 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 rounded-xl px-3 py-3 text-center">
+        <div key={i} className="bg-blue-100 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-xl px-3 py-3 text-center">
           <div className="text-2xl mb-1">{p.emoji || "🃏"}</div>
-          <p className="font-bold text-sm text-purple-800 dark:text-purple-200">{p.word}</p>
+          <p className="font-bold text-sm text-blue-800 dark:text-blue-200">{p.word}</p>
         </div>
       ))}
     </div>
@@ -203,7 +203,7 @@ function OddOneOut({ gameData, revealed, onReveal }: { gameData: any; revealed: 
         {items.map((item: string, i: number) => {
           const isOdd = i === oddIdx;
           const bgClass = !revealed
-            ? "bg-indigo-100 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-700 text-foreground"
+            ? "bg-blue-100 dark:bg-blue-950/40 border-blue-200 dark:border-blue-700 text-foreground"
             : isOdd
               ? "bg-red-500 text-white border-red-400 scale-105"
               : "bg-gray-100 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-muted-foreground";
@@ -253,8 +253,8 @@ function WheelCategory({ gameData }: { gameData: any }) {
       </div>
       <div className="grid gap-3">
         {words.map((w: any, i: number) => (
-          <div key={i} className="bg-purple-50 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-800 rounded-xl px-4 py-3 flex gap-3">
-            <span className="font-extrabold text-purple-600 dark:text-purple-300 shrink-0">{w.word}</span>
+          <div key={i} className="bg-blue-50 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-800 rounded-xl px-4 py-3 flex gap-3">
+            <span className="font-extrabold text-blue-600 dark:text-blue-300 shrink-0">{w.word}</span>
             <span className="text-muted-foreground text-sm">{w.definition}</span>
           </div>
         ))}
@@ -281,12 +281,12 @@ function HiddenPictureSlide({ gameData, revealed, onReveal, isIntro, isFinal }: 
             <img src={imageB64} alt="Hidden" className="w-full h-full object-cover blur-xl opacity-30" />
             <div className="absolute inset-0 grid grid-cols-3 grid-rows-3 gap-1 p-1">
               {Array.from({ length: 9 }).map((_, i) => (
-                <div key={i} className="bg-purple-600 rounded-md opacity-95" />
+                <div key={i} className="bg-primary rounded-md opacity-95" />
               ))}
             </div>
           </div>
         ) : (
-          <div className="w-full max-w-sm aspect-square bg-purple-100 dark:bg-purple-950/30 rounded-2xl flex items-center justify-center">
+          <div className="w-full max-w-sm aspect-square bg-blue-100 dark:bg-blue-950/30 rounded-2xl flex items-center justify-center">
             <span className="text-6xl">🖼️</span>
           </div>
         )}
@@ -432,7 +432,7 @@ export function SlideshowModal({ slides, title, isOpen, onClose, transition, tra
     slideType === "jeopardyBoard" || slideType === "jeopardyClue" ? "bg-blue-900 text-white" :
     slideType === "quizQuestion" ? "bg-white dark:bg-card" :
     slideType === "trueFalse" ? "bg-slate-800 text-white" :
-    slideType === "hiddenPictureReveal" ? "bg-gradient-to-b from-green-50 to-emerald-100 dark:from-green-950 dark:to-emerald-950" :
+    slideType === "hiddenPictureReveal" ? "bg-green-100 dark:bg-green-950" :
     "bg-white dark:bg-card";
 
   const renderGameSlide = () => {
@@ -468,7 +468,7 @@ export function SlideshowModal({ slides, title, isOpen, onClose, transition, tra
         return (
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mt-2">
             {(gd?.categories || []).map((c: any, i: number) => (
-              <div key={i} className="bg-purple-100 dark:bg-purple-950/40 rounded-2xl p-4 text-center font-bold text-base">
+              <div key={i} className="bg-blue-100 dark:bg-blue-950/40 rounded-2xl p-4 text-center font-bold text-base">
                 <div className="text-3xl mb-1">{c.emoji}</div>
                 {c.name}
               </div>
@@ -504,7 +504,7 @@ export function SlideshowModal({ slides, title, isOpen, onClose, transition, tra
       `}</style>
 
       <div
-        className="fixed inset-0 z-50 bg-gradient-to-br from-primary/95 via-background to-accent/95 flex flex-col"
+        className="fixed inset-0 z-50 bg-background flex flex-col"
         data-testid="slideshow-modal"
       >
         <div className="flex items-center justify-between p-3 md:p-4 bg-black/30 sticky top-0 z-10">
@@ -599,7 +599,7 @@ export function SlideshowModal({ slides, title, isOpen, onClose, transition, tra
 
         {nextSlideHint && (
           <div className="absolute bottom-20 left-1/2 -translate-x-1/2 z-10 pointer-events-none">
-            <div className="flex items-center gap-2 bg-primary/80 text-white px-4 py-2 rounded-full text-sm animate-pulse">
+            <div className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-full text-sm animate-pulse">
               <ChevronRight className="w-4 h-4" /> Tap to go to next slide
             </div>
           </div>

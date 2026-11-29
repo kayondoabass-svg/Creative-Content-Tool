@@ -326,7 +326,7 @@ export default function PricingPage() {
         <>
           {/* Launch Offer Banner */}
           <div className="flex items-center justify-center gap-2 mb-4">
-            <div className="bg-gradient-to-r from-purple-600 to-teal-500 text-white text-sm font-semibold px-5 py-2 rounded-full flex items-center gap-2 shadow-md">
+            <div className="bg-primary text-primary-foreground text-sm font-semibold px-5 py-2 rounded-full flex items-center gap-2 shadow-md">
               <Tag className="w-4 h-4" />
               Launch Offer — Limited Time Discounts on All Plans
             </div>
@@ -363,7 +363,7 @@ export default function PricingPage() {
                 >
                   {plan.badge && (
                     <div className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap">
-                      <span className="bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-semibold px-3 py-1 rounded-full whitespace-nowrap">
+                      <span className="bg-amber-500 text-white text-xs font-semibold px-3 py-1 rounded-full whitespace-nowrap">
                         {plan.badge}
                       </span>
                     </div>

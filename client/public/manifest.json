@@ -4,8 +4,8 @@
   "description": "Create educational images, presentations, games, and animated video storyboards instantly with AI. Perfect for busy teachers.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#7c3aed",
+  "background_color": "#f2f6fa",
+  "theme_color": "#1769c2",
   "orientation": "any",
   "categories": ["education", "productivity"],
   "icons": [

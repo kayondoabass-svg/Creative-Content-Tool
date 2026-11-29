@@ -141,7 +141,7 @@ export default function BillingPage() {
             <div className="text-center py-4">
               {usageData?.isPremium ? (
                 <>
-                  <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0 text-lg px-4 py-1 mb-3">
+                  <Badge className="bg-amber-500 text-white border-0 text-lg px-4 py-1 mb-3">
                     {usageData.tier?.toUpperCase()} PLAN
                   </Badge>
                   <p className="text-sm text-muted-foreground">You have unlimited generations and premium features.</p>

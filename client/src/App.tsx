@@ -55,6 +55,8 @@ import AdsLanding from "@/pages/ads-landing";
 import Resources from "@/pages/resources";
 import TeachingTips from "@/pages/teaching-tips";
 import FlashcardsPage from "@/pages/flashcards";
+import LibraryManagePage from "@/pages/library-manage";
+import CareersPage from "@/pages/careers";
 import { useOrganizationSettings } from "@/hooks/use-organization-settings";
 
 function PageTracker() {
@@ -129,6 +131,8 @@ function Router() {
       <Route path="/resources" component={Resources} />
       <Route path="/teaching-tips" component={TeachingTips} />
       <Route path="/flashcards" component={FlashcardsPage} />
+      <Route path="/library/manage" component={LibraryManagePage} />
+      <Route path="/careers" component={CareersPage} />
       
       {/* Owner pages - owner only */}
       <Route path="/owner-dashboard" component={OwnerDashboard} />
@@ -179,7 +183,7 @@ function UserMenu() {
             <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>
           {isPremium && (
-            <span className="absolute -top-1 -right-1 bg-gradient-to-r from-amber-500 to-orange-500 rounded-full p-0.5">
+            <span className="absolute -top-1 -right-1 bg-amber-500 rounded-full p-0.5">
               <Crown className="w-3 h-3 text-white" />
             </span>
           )}
@@ -201,6 +205,12 @@ function UserMenu() {
           <Link href="/account/settings" className="flex items-center gap-2" data-testid="link-account-settings">
             <User className="w-4 h-4" />
             <span>Account settings</span>
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem className="cursor-pointer" asChild>
+          <Link href="/library/manage" className="flex items-center gap-2" data-testid="link-library-manage">
+            <Files className="w-4 h-4" />
+            <span>Flashcard library</span>
           </Link>
         </DropdownMenuItem>
         {user.isOwner && (

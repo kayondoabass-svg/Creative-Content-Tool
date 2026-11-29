@@ -157,7 +157,7 @@ export function QuickCatch({ correctItems, incorrectItems, title, instruction }:
       {isPlaying && (
         <div 
           ref={containerRef}
-          className="relative w-full max-w-2xl h-[400px] bg-gradient-to-b from-sky-100 to-emerald-100 dark:from-sky-900/30 dark:to-emerald-900/30 rounded-xl overflow-hidden"
+          className="relative w-full max-w-2xl h-[400px] bg-sky-100 dark:bg-sky-900/30 rounded-xl overflow-hidden"
         >
           {activeItems.map(item => (
             <button
@@ -171,8 +171,8 @@ export function QuickCatch({ correctItems, incorrectItems, title, instruction }:
                   : "hover:scale-110 cursor-pointer animate-pulse"
                 }
                 ${item.isCorrect 
-                  ? "bg-gradient-to-r from-emerald-400 to-emerald-600 text-white shadow-lg" 
-                  : "bg-gradient-to-r from-rose-400 to-rose-600 text-white shadow-lg"
+                  ? "bg-emerald-500 text-white shadow-lg"
+                  : "bg-rose-500 text-white shadow-lg"
                 }
               `}
               style={{
@@ -188,7 +188,7 @@ export function QuickCatch({ correctItems, incorrectItems, title, instruction }:
       )}
 
       {gameOver && (
-        <Card className="p-8 text-center bg-gradient-to-r from-primary/10 to-accent/10 animate-in fade-in zoom-in">
+        <Card className="p-8 text-center bg-primary/10 animate-in fade-in zoom-in">
           <Trophy className="h-16 w-16 text-amber-500 mx-auto mb-4" />
           <h3 className="text-2xl font-bold mb-2">Time's Up!</h3>
           <p className="text-3xl font-bold text-primary mb-2">{score} points</p>

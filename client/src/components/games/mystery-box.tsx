@@ -141,7 +141,7 @@ export function MysteryBox({ boxes, title }: MysteryBoxProps) {
       )}
 
       {openedBoxes.size === boxes.length && boxes.length > 0 && (
-        <Card className="p-6 text-center bg-gradient-to-r from-primary/10 to-accent/10">
+        <Card className="p-6 text-center bg-primary/10">
           <h3 className="text-2xl font-bold mb-2">Game Complete!</h3>
           <p className="text-lg">Final Score: <span className="text-primary font-bold">{score}</span> points</p>
           <Button onClick={resetGame} className="mt-4" data-testid="button-play-again">

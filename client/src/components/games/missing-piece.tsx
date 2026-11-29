@@ -144,7 +144,7 @@ export function MissingPiece({ blanks, title }: MissingPieceProps) {
           )}
         </Card>
       ) : (
-        <Card className="p-8 text-center bg-gradient-to-r from-primary/10 to-accent/10 animate-in fade-in zoom-in">
+        <Card className="p-8 text-center bg-primary/10 animate-in fade-in zoom-in">
           <Trophy className="h-16 w-16 text-amber-500 mx-auto mb-4" />
           <h3 className="text-2xl font-bold mb-2">Game Complete!</h3>
           <p className="text-xl mb-4">

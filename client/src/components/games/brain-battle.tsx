@@ -60,7 +60,7 @@ export function BrainBattle({ questions, title }: BrainBattleProps) {
   };
 
   const isCorrect = selectedOption === currentQuestion?.correctIndex;
-  const optionColors = ["bg-purple-500", "bg-cyan-500", "bg-emerald-500", "bg-amber-500"];
+  const optionColors = ["bg-blue-600", "bg-cyan-500", "bg-emerald-500", "bg-amber-500"];
 
   return (
     <div className="flex flex-col items-center gap-6 p-4 min-h-[500px]">
@@ -79,7 +79,7 @@ export function BrainBattle({ questions, title }: BrainBattleProps) {
       </div>
 
       {streak >= 3 && !isGameComplete && (
-        <div className="px-4 py-2 bg-gradient-to-r from-amber-500/20 to-yellow-500/20 rounded-full animate-pulse">
+        <div className="px-4 py-2 bg-amber-500/20 rounded-full animate-pulse">
           <span className="text-sm font-medium text-amber-600 dark:text-amber-400">
             Streak Bonus Active! +50% points
           </span>
@@ -157,7 +157,7 @@ export function BrainBattle({ questions, title }: BrainBattleProps) {
           )}
         </Card>
       ) : (
-        <Card className="p-8 text-center bg-gradient-to-r from-primary/10 to-accent/10 animate-in fade-in zoom-in">
+        <Card className="p-8 text-center bg-primary/10 animate-in fade-in zoom-in">
           <Trophy className="h-16 w-16 text-amber-500 mx-auto mb-4" />
           <h3 className="text-2xl font-bold mb-2">Brain Battle Complete!</h3>
           <p className="text-3xl font-bold text-primary mb-4">{score} points</p>

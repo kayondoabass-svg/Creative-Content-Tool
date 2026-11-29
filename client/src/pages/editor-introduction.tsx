@@ -46,7 +46,7 @@ export default function EditorIntroduction() {
       title: t("editorIntro.imageTitle", { defaultValue: "Procedural, by design." }),
       text: t("editorIntro.imageText", { defaultValue: "Build original images from shapes, colour, patterns and motion-ready scenes. Every image is generated locally by the editor—no external generation API, account quota or hidden model call." }),
       detail: t("editorIntro.imageDetail", { defaultValue: "Export stills as PNG, JPEG or SVG." }),
-      className: "from-fuchsia-500 to-violet-500",
+      className: "from-blue-600 to-blue-600",
       number: "01",
     },
     {
@@ -55,7 +55,7 @@ export default function EditorIntroduction() {
       title: t("editorIntro.videoTitle", { defaultValue: "Give the scene a pulse." }),
       text: t("editorIntro.videoText", { defaultValue: "Animate your composition, then record it in real time from the browser. WebM or MP4 availability depends on browser support; recording resolution depends on the device and its performance." }),
       detail: t("editorIntro.videoDetail", { defaultValue: "What you see is recorded as it plays." }),
-      className: "from-violet-500 to-teal-500",
+      className: "from-sky-600 to-sky-600",
       number: "02",
     },
     {
@@ -86,8 +86,8 @@ export default function EditorIntroduction() {
           </Button>
         </Link>
 
-        <section className="relative isolate overflow-hidden rounded-[2rem] border border-primary/15 bg-gradient-to-br from-primary/[0.09] via-card to-teal-500/[0.08] px-6 py-12 md:px-12 md:py-16">
-          <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-16 h-72 w-72 rounded-full border-[42px] border-purple-500/10" />
+        <section className="relative isolate overflow-hidden rounded-[2rem] border border-primary/15 bg-primary/5 px-6 py-12 md:px-12 md:py-16">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-16 h-72 w-72 rounded-full border-[42px] border-primary/10" />
           <div aria-hidden="true" className="pointer-events-none absolute right-24 top-20 h-32 w-32 rounded-full bg-teal-400/10 blur-2xl" />
           <div className="relative grid items-center gap-12 lg:grid-cols-[1.05fr_.95fr]">
             <div>
@@ -121,11 +121,11 @@ export default function EditorIntroduction() {
             </div>
 
             <div className="relative mx-auto w-full max-w-lg">
-              <div className="absolute -inset-4 rounded-[2rem] bg-gradient-to-br from-purple-500/15 to-teal-400/15 blur-xl" />
+              <div className="absolute -inset-4 rounded-[2rem] bg-primary/10 blur-xl" />
               <div className="relative overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xl shadow-primary/10">
                 <div className="flex items-center justify-between border-b bg-muted/40 px-4 py-3">
                   <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-fuchsia-400" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-primary" />
                     <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
                     <span className="h-2.5 w-2.5 rounded-full bg-teal-400" />
                     <span className="ml-2 text-xs font-medium text-muted-foreground">Untitled scene</span>
@@ -133,12 +133,11 @@ export default function EditorIntroduction() {
                   <span className="rounded-md bg-primary/10 px-2 py-1 text-[10px] font-semibold text-primary">LOCAL PROJECT</span>
                 </div>
                 <div className="grid grid-cols-[1fr_112px] gap-3 p-4">
-                  <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-[#49318e] via-[#a65eae] to-[#58b8aa]">
-                    <div className="absolute inset-0 opacity-40" style={{ backgroundImage: "radial-gradient(circle at 20% 25%, #fce9b5 0 2px, transparent 3px), radial-gradient(circle at 78% 24%, #d8f2de 0 2px, transparent 3px), radial-gradient(circle at 65% 76%, #f6d3e6 0 2px, transparent 3px)", backgroundSize: "42px 42px" }} />
+                  <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl bg-primary">
                     <div className="relative flex h-36 w-36 items-center justify-center rounded-full border border-white/40 bg-white/20 shadow-2xl backdrop-blur-sm">
-                      <div className="h-20 w-20 rounded-[40%] bg-gradient-to-br from-amber-200 to-pink-300 shadow-lg" />
+                      <div className="h-20 w-20 rounded-[40%] bg-amber-200 shadow-lg" />
                       <div className="absolute -right-4 top-5 h-9 w-9 rounded-full bg-teal-200/90" />
-                      <div className="absolute -bottom-2 left-2 h-6 w-6 rounded-full bg-fuchsia-200/90" />
+                      <div className="absolute -bottom-2 left-2 h-6 w-6 rounded-full bg-sky-200/90" />
                     </div>
                     <span className="absolute bottom-3 left-3 rounded-md bg-black/25 px-2 py-1 text-[10px] font-medium text-white backdrop-blur">Scene preview</span>
                   </div>
@@ -153,7 +152,7 @@ export default function EditorIntroduction() {
                     </div>
                     <div className="rounded-lg border bg-background p-2.5">
                       <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Timeline</p>
-                      <div className="h-2 rounded-full bg-muted"><div className="h-full w-2/3 rounded-full bg-gradient-to-r from-purple-500 to-teal-400" /></div>
+                      <div className="h-2 rounded-full bg-muted"><div className="h-full w-2/3 rounded-full bg-primary" /></div>
                       <div className="mt-2 flex justify-between font-mono text-[9px] text-muted-foreground"><span>00:00</span><span>00:08</span></div>
                     </div>
                   </div>
@@ -178,7 +177,7 @@ export default function EditorIntroduction() {
           <div className="grid gap-5 lg:grid-cols-3">
             {features.map(({ icon: Icon, eyebrow, title, text, detail, className, number }) => (
               <Card key={number} className="group overflow-hidden transition-transform duration-300 hover:-translate-y-1">
-                <div className={`h-1.5 bg-gradient-to-r ${className}`} />
+                <div className="h-1.5 bg-primary" />
                 <CardContent className="p-6 md:p-7">
                   <div className="mb-7 flex items-center justify-between">
                     <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground">{eyebrow}</span>
@@ -194,7 +193,7 @@ export default function EditorIntroduction() {
         </section>
 
         <section className="mb-16 grid gap-6 lg:grid-cols-[.9fr_1.1fr]">
-          <Card className="overflow-hidden border-primary/20 bg-gradient-to-br from-primary/[0.08] to-teal-500/[0.06]">
+          <Card className="overflow-hidden border-primary/20 bg-primary/5">
             <CardContent className="p-7 md:p-9">
               <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Layers3 className="h-6 w-6" /></div>
               <h2 className="text-2xl font-bold">{t("editorIntro.projectTitle", { defaultValue: "Not a one-way export." })}</h2>
@@ -256,7 +255,7 @@ export default function EditorIntroduction() {
         </section>
 
         <section className="mb-10">
-          <Card className="overflow-hidden border-primary/20 bg-gradient-to-r from-primary/10 via-purple-500/[0.07] to-teal-500/10">
+          <Card className="overflow-hidden border-primary/20 bg-primary/10">
             <CardContent className="flex flex-col items-start justify-between gap-6 p-7 md:flex-row md:items-center md:p-10">
               <div>
                 <p className="bb-eyebrow">{t("editorIntro.finalEyebrow", { defaultValue: "Your next project starts here" })}</p>

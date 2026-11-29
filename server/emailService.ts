@@ -92,16 +92,16 @@ async function logEmailExpense(emailType: string, recipient: string): Promise<vo
 export async function sendVerificationEmail(email: string, code: string, verifyUrl?: string): Promise<boolean> {
   try {
     const buttonBlock = verifyUrl ? `
-      <a href="${verifyUrl}" style="display:inline-block;background:linear-gradient(135deg,#7c3aed,#06b6d4);color:white;text-decoration:none;padding:14px 32px;border-radius:8px;font-weight:600;font-size:16px;margin-bottom:16px;">
+      <a href="${verifyUrl}" style="display:inline-block;background:#1769c2;color:white;text-decoration:none;padding:14px 32px;border-radius:8px;font-weight:600;font-size:16px;margin-bottom:16px;">
         Verify Email &amp; Sign In
       </a>
       <p style="color:#6b7280;font-size:13px;margin:16px 0 0 0;">
         Or paste this link in your browser: <br>
-        <span style="color:#7c3aed;word-break:break-all;font-size:11px;">${verifyUrl}</span>
+        <span style="color:#1769c2;word-break:break-all;font-size:11px;">${verifyUrl}</span>
       </p>
       <p style="color:#9ca3af;font-size:12px;margin-top:24px;">Backup code if the button doesn't work: <strong style="color:#1f2937;">${code}</strong></p>
     ` : `
-      <div style="background:linear-gradient(135deg,#7c3aed,#06b6d4);border-radius:8px;padding:24px;text-align:center;margin-bottom:24px;">
+      <div style="background:#1769c2;border-radius:8px;padding:24px;text-align:center;margin-bottom:24px;">
         <span style="font-size:32px;font-weight:bold;color:white;letter-spacing:8px;">${code}</span>
       </div>
     `;
@@ -111,7 +111,7 @@ export async function sendVerificationEmail(email: string, code: string, verifyU
       'Verify your BrightBoard account',
       `<!DOCTYPE html><html><body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f5f5f5;margin:0;padding:40px 20px;">
         <div style="max-width:480px;margin:0 auto;background:white;border-radius:12px;padding:40px;text-align:center;box-shadow:0 4px 6px rgba(0,0,0,0.1);">
-          <h1 style="color:#7c3aed;margin:0;font-size:28px;">BrightBoard</h1>
+          <h1 style="color:#1769c2;margin:0;font-size:28px;">BrightBoard</h1>
           <p style="color:#6b7280;margin:8px 0 24px 0;">AI Content for Teachers</p>
           <h2 style="color:#1f2937;margin:0 0 16px 0;font-size:20px;">Welcome! Verify your email</h2>
           <p style="color:#4b5563;line-height:1.6;margin:0 0 24px 0;">Click the button below to verify your account and sign in.</p>
@@ -145,7 +145,7 @@ export async function sendPasswordResetEmail(email: string, code: string): Promi
         <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f5f5f5; margin: 0; padding: 40px 20px;">
           <div style="max-width: 480px; margin: 0 auto; background: white; border-radius: 12px; padding: 40px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
             <div style="text-align: center; margin-bottom: 32px;">
-              <h1 style="color: #7c3aed; margin: 0; font-size: 28px;">BrightBoard</h1>
+              <h1 style="color: #1769c2; margin: 0; font-size: 28px;">BrightBoard</h1>
               <p style="color: #6b7280; margin: 8px 0 0 0;">AI Content for Teachers</p>
             </div>
             
@@ -154,7 +154,7 @@ export async function sendPasswordResetEmail(email: string, code: string): Promi
               Enter this code to reset your password:
             </p>
             
-            <div style="background: linear-gradient(135deg, #7c3aed, #06b6d4); border-radius: 8px; padding: 24px; text-align: center; margin-bottom: 24px;">
+            <div style="background: #1769c2; border-radius: 8px; padding: 24px; text-align: center; margin-bottom: 24px;">
               <span style="font-size: 32px; font-weight: bold; color: white; letter-spacing: 8px;">${code}</span>
             </div>
             
@@ -197,10 +197,10 @@ export async function sendContactNotification(name: string, email: string, subje
         <html>
         <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f5f5f5; margin: 0; padding: 40px 20px;">
           <div style="max-width: 560px; margin: 0 auto; background: white; border-radius: 12px; padding: 32px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-            <h1 style="color: #7c3aed; margin: 0 0 24px 0; font-size: 24px;">New Contact Form Submission</h1>
+            <h1 style="color: #1769c2; margin: 0 0 24px 0; font-size: 24px;">New Contact Form Submission</h1>
             <table style="width: 100%; border-collapse: collapse;">
               <tr><td style="padding: 8px 0; color: #6b7280; width: 100px;">Name:</td><td style="padding: 8px 0; font-weight: 600;">${name}</td></tr>
-              <tr><td style="padding: 8px 0; color: #6b7280;">Email:</td><td style="padding: 8px 0;"><a href="mailto:${email}" style="color: #7c3aed;">${email}</a></td></tr>
+              <tr><td style="padding: 8px 0; color: #6b7280;">Email:</td><td style="padding: 8px 0;"><a href="mailto:${email}" style="color: #1769c2;">${email}</a></td></tr>
               <tr><td style="padding: 8px 0; color: #6b7280;">Subject:</td><td style="padding: 8px 0;">${subjectLabels[subject] || subject}</td></tr>
             </table>
             <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 20px 0;" />
@@ -240,18 +240,18 @@ export async function sendAffiliateStatusEmail(name: string, email: string, stat
         <html>
         <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f5f5f5; margin: 0; padding: 40px 20px;">
           <div style="max-width: 560px; margin: 0 auto; background: white; border-radius: 12px; padding: 32px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-            <h1 style="color: #7c3aed; margin: 0 0 8px 0; font-size: 24px;">BrightBoard Affiliate Program</h1>
+            <h1 style="color: #1769c2; margin: 0 0 8px 0; font-size: 24px;">BrightBoard Affiliate Program</h1>
             <p style="color: #4b5563;">Hi ${name},</p>
             ${isApproved ? `
               <p style="color: #4b5563;">Great news! Your affiliate application has been <strong style="color: #16a34a;">approved</strong>!</p>
               <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 20px; margin: 20px 0;">
                 <p style="margin: 0 0 8px 0; font-weight: 600;">Your Referral Code:</p>
-                <p style="margin: 0 0 16px 0; font-size: 24px; font-weight: bold; color: #7c3aed; letter-spacing: 2px;">${referralCode}</p>
+                <p style="margin: 0 0 16px 0; font-size: 24px; font-weight: bold; color: #1769c2; letter-spacing: 2px;">${referralCode}</p>
                 <p style="margin: 0 0 8px 0; font-weight: 600;">Your Referral Link:</p>
-                <a href="${referralLink}" style="color: #7c3aed; word-break: break-all;">${referralLink}</a>
+                <a href="${referralLink}" style="color: #1769c2; word-break: break-all;">${referralLink}</a>
               </div>
               <p style="color: #4b5563;">Share this link with teachers. When they sign up and subscribe through your link, you earn commissions!</p>
-              <p style="color: #4b5563;">You can check your referrals and earnings anytime at <a href="https://www.brightboardapp.com/affiliate" style="color: #7c3aed;">brightboardapp.com/affiliate</a>.</p>
+              <p style="color: #4b5563;">You can check your referrals and earnings anytime at <a href="https://www.brightboardapp.com/affiliate" style="color: #1769c2;">brightboardapp.com/affiliate</a>.</p>
             ` : `
               <p style="color: #4b5563;">Thank you for your interest in our affiliate program. Unfortunately, we're unable to approve your application at this time.</p>
               ${rejectedReason ? `<p style="color: #4b5563;"><strong>Reason:</strong> ${rejectedReason}</p>` : ''}
@@ -286,7 +286,7 @@ export async function sendNewsletterWelcomeEmail(email: string, name?: string): 
         <html>
         <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f5f5f5; margin: 0; padding: 40px 20px;">
           <div style="max-width: 560px; margin: 0 auto; background: white; border-radius: 12px; padding: 32px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-            <h1 style="color: #7c3aed; margin: 0 0 8px 0; font-size: 24px;">Welcome to BrightBoard!</h1>
+            <h1 style="color: #1769c2; margin: 0 0 8px 0; font-size: 24px;">Welcome to BrightBoard!</h1>
             <p style="color: #4b5563;">${greeting},</p>
             <p style="color: #4b5563;">Thank you for subscribing to our weekly teaching tips newsletter! You'll receive:</p>
             <ul style="color: #4b5563; line-height: 1.8;">
@@ -295,13 +295,13 @@ export async function sendNewsletterWelcomeEmail(email: string, name?: string): 
               <li>Creative content ideas for your classroom</li>
               <li>Exclusive tips from experienced educators</li>
             </ul>
-            <div style="background: linear-gradient(135deg, #7c3aed20, #0d948820); border-radius: 8px; padding: 20px; margin: 20px 0; text-align: center;">
-              <p style="margin: 0 0 12px 0; font-weight: 600; color: #7c3aed;">Start creating amazing content today!</p>
-              <a href="https://www.brightboardapp.com/signup" style="display: inline-block; background: #7c3aed; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600;">Try BrightBoard Free</a>
+            <div style="background: #eaf3fc; border-radius: 8px; padding: 20px; margin: 20px 0; text-align: center;">
+              <p style="margin: 0 0 12px 0; font-weight: 600; color: #1769c2;">Start creating amazing content today!</p>
+              <a href="https://www.brightboardapp.com/signup" style="display: inline-block; background: #1769c2; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600;">Try BrightBoard Free</a>
             </div>
             <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 20px 0;" />
             <p style="color: #9ca3af; font-size: 12px;">BrightBoard - AI Content for Teachers</p>
-            <p style="color: #9ca3af; font-size: 11px;">You can unsubscribe at any time by visiting <a href="https://www.brightboardapp.com" style="color: #7c3aed;">brightboardapp.com</a></p>
+            <p style="color: #9ca3af; font-size: 11px;">You can unsubscribe at any time by visiting <a href="https://www.brightboardapp.com" style="color: #1769c2;">brightboardapp.com</a></p>
           </div>
         </body>
         </html>
@@ -341,7 +341,7 @@ export async function sendPaymentReceiptEmail(email: string, data: PaymentReceip
         <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 0; background-color: #f3f4f6;">
           <div style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
             <div style="background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-              <div style="background: linear-gradient(135deg, #7c3aed, #0d9488); padding: 30px; text-align: center;">
+              <div style="background: #1769c2; padding: 30px; text-align: center;">
                 <h1 style="color: white; margin: 0; font-size: 24px;">Payment Receipt</h1>
                 <p style="color: rgba(255,255,255,0.9); margin: 8px 0 0 0; font-size: 14px;">Thank you for your purchase!</p>
               </div>
@@ -357,7 +357,7 @@ export async function sendPaymentReceiptEmail(email: string, data: PaymentReceip
                     </tr>
                     <tr>
                       <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Plan</td>
-                      <td style="padding: 8px 0; color: #7c3aed; font-size: 14px; text-align: right; font-weight: 600;">${data.planName}</td>
+                      <td style="padding: 8px 0; color: #1769c2; font-size: 14px; text-align: right; font-weight: 600;">${data.planName}</td>
                     </tr>
                     <tr>
                       <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Amount</td>
@@ -382,8 +382,8 @@ export async function sendPaymentReceiptEmail(email: string, data: PaymentReceip
                   </table>
                 </div>
 
-                <div style="background: linear-gradient(135deg, #7c3aed10, #0d948810); border-radius: 8px; padding: 16px; margin: 20px 0;">
-                  <p style="margin: 0; color: #7c3aed; font-weight: 600; font-size: 14px;">🎉 Premium Features Activated!</p>
+                <div style="background: #eaf3fc; border-radius: 8px; padding: 16px; margin: 20px 0;">
+                  <p style="margin: 0; color: #1769c2; font-weight: 600; font-size: 14px;">🎉 Premium Features Activated!</p>
                   <p style="margin: 8px 0 0 0; color: #6b7280; font-size: 13px;">Unlimited generations, HD/4K quality, premium transitions, and more.</p>
                 </div>
 
@@ -393,8 +393,8 @@ export async function sendPaymentReceiptEmail(email: string, data: PaymentReceip
                   <p style="margin: 4px 0;"><strong>Keyo Technologies</strong></p>
                   <p style="margin: 4px 0;">Registration: 80030812159711 | TIN: 1008176770</p>
                   <p style="margin: 4px 0;">Kampala, Uganda</p>
-                  <p style="margin: 8px 0;">For support: <a href="mailto:support@brightboardapp.com" style="color: #7c3aed;">support@brightboardapp.com</a></p>
-                  <p style="margin: 4px 0;">BrightBoard - AI Content for Teachers | <a href="https://www.brightboardapp.com" style="color: #7c3aed;">brightboardapp.com</a></p>
+                  <p style="margin: 8px 0;">For support: <a href="mailto:support@brightboardapp.com" style="color: #1769c2;">support@brightboardapp.com</a></p>
+                  <p style="margin: 4px 0;">BrightBoard - AI Content for Teachers | <a href="https://www.brightboardapp.com" style="color: #1769c2;">brightboardapp.com</a></p>
                 </div>
               </div>
             </div>
@@ -446,10 +446,10 @@ export async function sendMarketingBlastEmail(email: string, firstName: string, 
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
           <title>BrightBoard Features</title>
         </head>
-        <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f0f0ff; margin: 0; padding: 40px 20px;">
+        <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f2f6fa; margin: 0; padding: 40px 20px;">
           <div style="max-width: 600px; margin: 0 auto;">
 
-            <div style="background: linear-gradient(135deg, #7c3aed 0%, #06b6d4 100%); border-radius: 16px 16px 0 0; padding: 40px 40px 32px; text-align: center;">
+            <div style="background: #1769c2; border-radius: 16px 16px 0 0; padding: 40px 40px 32px; text-align: center;">
               <h1 style="color: white; margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.5px;">BrightBoard</h1>
               <p style="color: rgba(255,255,255,0.85); margin: 8px 0 0; font-size: 15px;">AI-Powered Teaching Tools</p>
             </div>
@@ -472,7 +472,7 @@ export async function sendMarketingBlastEmail(email: string, firstName: string, 
                 { icon: '📄', title: 'Lesson Plan Generator', desc: 'Produce complete lesson plans with learning objectives, materials, step-by-step instructions, and assessment criteria in one click.' },
                 { icon: '🌍', title: 'Multi-Language Support', desc: 'Works in English, Tagalog, Bahasa Indonesia, Vietnamese, Thai, Arabic, and many more. Teach in any language.' },
               ].map(f => `
-                <div style="display: flex; gap: 16px; margin-bottom: 20px; padding: 16px; background: #f9fafb; border-radius: 10px; border-left: 4px solid #7c3aed;">
+                <div style="display: flex; gap: 16px; margin-bottom: 20px; padding: 16px; background: #f2f6fa; border-radius: 10px; border-left: 4px solid #1769c2;">
                   <div style="font-size: 28px; flex-shrink: 0; line-height: 1;">${f.icon}</div>
                   <div>
                     <div style="font-weight: 700; color: #1f2937; font-size: 15px; margin-bottom: 4px;">${f.title}</div>
@@ -481,7 +481,7 @@ export async function sendMarketingBlastEmail(email: string, firstName: string, 
                 </div>
               `).join('')}
 
-              <div style="background: linear-gradient(135deg, #fef3c7, #fde68a); border-radius: 10px; padding: 20px; margin: 24px 0;">
+              <div style="background: #fef3c7; border-radius: 10px; padding: 20px; margin: 24px 0;">
                 <p style="margin: 0; color: #92400e; font-size: 14px; font-weight: 600;">✨ Premium also includes:</p>
                 <ul style="margin: 8px 0 0; padding-left: 20px; color: #78350f; font-size: 14px; line-height: 1.8;">
                   <li>Unlimited daily generations across ALL tools</li>
@@ -494,7 +494,7 @@ export async function sendMarketingBlastEmail(email: string, firstName: string, 
               </div>
 
               <div style="text-align: center; margin: 32px 0 24px;">
-                <a href="https://brightboardapp.com/pricing" style="display: inline-block; background: linear-gradient(135deg, #7c3aed, #06b6d4); color: white; text-decoration: none; font-weight: 700; font-size: 16px; padding: 16px 40px; border-radius: 50px; box-shadow: 0 4px 14px rgba(124,58,237,0.4);">
+                <a href="https://brightboardapp.com/pricing" style="display: inline-block; background: #1769c2; color: white; text-decoration: none; font-weight: 700; font-size: 16px; padding: 16px 40px; border-radius: 50px; box-shadow: 0 4px 14px rgba(23,105,194,0.24);">
                   Unlock All Features — Upgrade Now
                 </a>
                 <p style="color: #9ca3af; font-size: 13px; margin: 12px 0 0;">From just ${weeklyPrice}/week &nbsp;·&nbsp; ${monthlyPrice}/month</p>
@@ -502,7 +502,7 @@ export async function sendMarketingBlastEmail(email: string, firstName: string, 
 
               <p style="color: #6b7280; font-size: 14px; line-height: 1.6; margin: 0; text-align: center;">
                 Still exploring? Your free account resets every day. Come back and try something new!<br>
-                <a href="https://brightboardapp.com" style="color: #7c3aed; font-weight: 600;">Visit BrightBoard →</a>
+                <a href="https://brightboardapp.com" style="color: #1769c2; font-weight: 600;">Visit BrightBoard →</a>
               </p>
             </div>
 
@@ -546,7 +546,7 @@ export async function sendActivationEmail(email: string, firstName: string): Pro
         <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f5f5f5; margin: 0; padding: 40px 20px;">
           <div style="max-width: 520px; margin: 0 auto; background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 
-            <div style="background: linear-gradient(135deg, #7c3aed, #0d9488); padding: 32px; text-align: center;">
+            <div style="background: #1769c2; padding: 32px; text-align: center;">
               <h1 style="color: white; margin: 0; font-size: 26px; font-weight: 700;">BrightBoard</h1>
               <p style="color: rgba(255,255,255,0.85); margin: 6px 0 0 0; font-size: 14px;">AI Content for Teachers</p>
             </div>
@@ -558,11 +558,11 @@ export async function sendActivationEmail(email: string, firstName: string): Pro
                 It only takes 30 seconds to generate a complete worksheet, mind map, or slide deck!
               </p>
 
-              <div style="background: #faf5ff; border-radius: 10px; padding: 20px; margin-bottom: 24px; border: 1px solid #e9d5ff;">
-                <p style="margin: 0 0 12px; color: #6d28d9; font-weight: 600; font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em;">Start with one of these →</p>
+              <div style="background: #eaf3fc; border-radius: 10px; padding: 20px; margin-bottom: 24px; border: 1px solid #c9ddf2;">
+                <p style="margin: 0 0 12px; color: #1769c2; font-weight: 600; font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em;">Start with one of these →</p>
                 ${exampleLinks.map(ex => `
                   <div style="margin-bottom: 8px;">
-                    <a href="${ex.url}" style="display: inline-block; background: white; color: #7c3aed; border: 1px solid #ddd6fe; border-radius: 8px; padding: 10px 16px; text-decoration: none; font-size: 14px; font-weight: 500;">
+                    <a href="${ex.url}" style="display: inline-block; background: white; color: #1769c2; border: 1px solid #c9ddf2; border-radius: 8px; padding: 10px 16px; text-decoration: none; font-size: 14px; font-weight: 500;">
                       ✦ ${ex.label}
                     </a>
                   </div>
@@ -570,7 +570,7 @@ export async function sendActivationEmail(email: string, firstName: string): Pro
               </div>
 
               <div style="text-align: center; margin: 0 0 24px;">
-                <a href="https://www.brightboardapp.com/" style="display: inline-block; background: linear-gradient(135deg, #7c3aed, #0d9488); color: white; padding: 14px 32px; border-radius: 10px; text-decoration: none; font-weight: 700; font-size: 16px;">
+                <a href="https://www.brightboardapp.com/" style="display: inline-block; background: #1769c2; color: white; padding: 14px 32px; border-radius: 10px; text-decoration: none; font-weight: 700; font-size: 16px;">
                   Create my first lesson →
                 </a>
               </div>
@@ -618,9 +618,9 @@ export async function sendPaymentCongratulationsEmail(email: string, name: strin
       `<!DOCTYPE html>
 <html>
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
-<body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f0f0ff;margin:0;padding:40px 20px;">
+<body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f2f6fa;margin:0;padding:40px 20px;">
 <div style="max-width:600px;margin:0 auto;">
-  <div style="background:linear-gradient(135deg,#7c3aed 0%,#06b6d4 100%);border-radius:16px 16px 0 0;padding:40px;text-align:center;">
+  <div style="background:#1769c2;border-radius:16px 16px 0 0;padding:40px;text-align:center;">
     <div style="font-size:56px;margin-bottom:12px;">🎉</div>
     <h1 style="color:white;margin:0;font-size:28px;font-weight:800;">Payment Confirmed!</h1>
     <p style="color:rgba(255,255,255,0.85);margin:8px 0 0;font-size:15px;">BrightBoard ${tierLabel} Plan</p>
@@ -631,7 +631,7 @@ export async function sendPaymentCongratulationsEmail(email: string, name: strin
       Congratulations — your <strong>BrightBoard ${tierLabel} subscription</strong> is now active. Your classroom is about to level up! 🚀
     </p>
 
-    <div style="background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1px solid #86efac;border-radius:12px;padding:20px;margin:0 0 24px;">
+    <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:12px;padding:20px;margin:0 0 24px;">
       <p style="margin:0;color:#166534;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;">✅ Payment Summary</p>
       <table style="width:100%;margin-top:12px;border-collapse:collapse;">
         <tr><td style="color:#4b5563;font-size:14px;padding:4px 0;">Plan</td><td style="color:#1f2937;font-weight:700;font-size:14px;text-align:right;">${tierLabel}</td></tr>
@@ -655,13 +655,13 @@ export async function sendPaymentCongratulationsEmail(email: string, name: strin
     `).join('')}
 
     <div style="text-align:center;margin:32px 0 24px;">
-      <a href="https://brightboardapp.com" style="display:inline-block;background:linear-gradient(135deg,#7c3aed,#06b6d4);color:white;text-decoration:none;padding:14px 36px;border-radius:10px;font-weight:700;font-size:16px;">
+      <a href="https://brightboardapp.com" style="display:inline-block;background:#1769c2;color:white;text-decoration:none;padding:14px 36px;border-radius:10px;font-weight:700;font-size:16px;">
         Start Creating Now →
       </a>
     </div>
 
     <p style="color:#9ca3af;font-size:13px;text-align:center;margin:0;">
-      Questions? Reply to this email or visit <a href="https://brightboardapp.com" style="color:#7c3aed;">brightboardapp.com</a>
+      Questions? Reply to this email or visit <a href="https://brightboardapp.com" style="color:#1769c2;">brightboardapp.com</a>
     </p>
   </div>
 </div>
@@ -689,9 +689,9 @@ export async function sendPaymentNudgeEmail(email: string, name: string, tier: s
       `<!DOCTYPE html>
 <html>
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
-<body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f0f0ff;margin:0;padding:40px 20px;">
+<body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f2f6fa;margin:0;padding:40px 20px;">
 <div style="max-width:600px;margin:0 auto;">
-  <div style="background:linear-gradient(135deg,#7c3aed 0%,#06b6d4 100%);border-radius:16px 16px 0 0;padding:40px;text-align:center;">
+  <div style="background:#1769c2;border-radius:16px 16px 0 0;padding:40px;text-align:center;">
     <div style="font-size:56px;margin-bottom:12px;">⏳</div>
     <h1 style="color:white;margin:0;font-size:28px;font-weight:800;">Almost There!</h1>
     <p style="color:rgba(255,255,255,0.85);margin:8px 0 0;font-size:15px;">Your Premium journey is one step away</p>
@@ -717,7 +717,7 @@ export async function sendPaymentNudgeEmail(email: string, name: string, tier: s
     </p>
 
     <div style="text-align:center;margin:32px 0 24px;">
-      <a href="https://brightboardapp.com/pricing" style="display:inline-block;background:linear-gradient(135deg,#7c3aed,#06b6d4);color:white;text-decoration:none;padding:14px 36px;border-radius:10px;font-weight:700;font-size:16px;">
+      <a href="https://brightboardapp.com/pricing" style="display:inline-block;background:#1769c2;color:white;text-decoration:none;padding:14px 36px;border-radius:10px;font-weight:700;font-size:16px;">
         Try Again — Get ${tierLabel} →
       </a>
     </div>
@@ -726,7 +726,7 @@ export async function sendPaymentNudgeEmail(email: string, name: string, tier: s
       Need help? Just reply to this email — we're here for you. 💜
     </p>
     <p style="color:#9ca3af;font-size:13px;text-align:center;margin:0;">
-      <a href="https://brightboardapp.com" style="color:#7c3aed;">brightboardapp.com</a>
+      <a href="https://brightboardapp.com" style="color:#1769c2;">brightboardapp.com</a>
     </p>
   </div>
 </div>

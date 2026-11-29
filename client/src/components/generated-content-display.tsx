@@ -20,21 +20,21 @@ import { openInBrightboardTV } from "@/lib/brightboard-tv";
 import { LogoAdjustmentEditor } from "@/components/logo-adjustment-editor";
 import type { GeneratedContent } from "@shared/schema";
 import { ShareButton } from "@/components/document-sharing";
+import { FOUNDER_REVIEW_NOTICE, type ReviewPermission } from "@shared/founder-review";
 
 interface QuickStartChip {
   label: string;
   prompt: string;
   type: ContentType;
-  emoji: string;
 }
 
 const QUICK_START_CHIPS: QuickStartChip[] = [
-  { label: "Fractions Worksheet (Grade 4)", prompt: "Fractions for Grade 4", type: "worksheet", emoji: "📝" },
-  { label: "Animal Habitats Lesson Slides", prompt: "Animal habitats for Grade 3", type: "presentation", emoji: "🦁" },
-  { label: "Multiplication Mind Map", prompt: "Multiplication concepts for Grade 3", type: "mindmap", emoji: "🗺️" },
-  { label: "Solar System Image", prompt: "Solar system planets diagram", type: "image", emoji: "🪐" },
-  { label: "Photosynthesis Activity", prompt: "Photosynthesis quiz game for Grade 5", type: "activity", emoji: "🎮" },
-  { label: "Story Writing Tips", prompt: "Creative story writing tips for Grade 6", type: "text", emoji: "✍️" },
+  { label: "Fractions Worksheet (Grade 4)", prompt: "Fractions for Grade 4", type: "worksheet" },
+  { label: "Animal Habitats Lesson Slides", prompt: "Animal habitats for Grade 3", type: "presentation" },
+  { label: "Multiplication Mind Map", prompt: "Multiplication concepts for Grade 3", type: "mindmap" },
+  { label: "Solar System Image", prompt: "Solar system planets diagram", type: "image" },
+  { label: "Photosynthesis Activity", prompt: "Photosynthesis quiz game for Grade 5", type: "activity" },
+  { label: "Story Writing Tips", prompt: "Creative story writing tips for Grade 6", type: "text" },
 ];
 
 interface GeneratedContentDisplayProps {
@@ -46,6 +46,11 @@ interface GeneratedContentDisplayProps {
   onPromptSelect?: (prompt: string, type: ContentType) => void;
   contentId?: number | null;
   onLogoSaved?: (record: GeneratedContent) => void;
+  founderReview?: {
+    authorize: (format: string) => Promise<boolean>;
+    worksheetExport: (format: "pdf" | "jpeg", originalLayout: boolean) => Promise<any>;
+    expiresAt: string;
+  };
 }
 
 class ContentErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean; error: string }> {
@@ -78,6 +83,142 @@ class ContentErrorBoundary extends Component<{ children: ReactNode }, { hasError
   }
 }
 
+function CreatorReviewPermission({ contentId }: { contentId: number }) {
+  const [permission, setPermission] = useState<ReviewPermission | null>(null);
+  const [loadedContentId, setLoadedContentId] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [acknowledged, setAcknowledged] = useState(false);
+  const [error, setError] = useState("");
+  const currentContentIdRef = useRef(contentId);
+  const saveControllerRef = useRef<AbortController | null>(null);
+  currentContentIdRef.current = contentId;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoadedContentId(null);
+    setPermission(null);
+    setAcknowledged(false);
+    setSaving(false);
+    setLoading(true);
+    setError("");
+    fetch(`/api/founder-review-permissions/${contentId}`, { credentials: "include", signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(response.status === 403 ? "Only the creator can manage this permission." : "Could not load review permission.");
+        return response.json() as Promise<ReviewPermission>;
+      })
+      .then((result) => {
+        if (!controller.signal.aborted) setPermission(result);
+      })
+      .catch((cause) => {
+        if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Could not load review permission.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoadedContentId(contentId);
+          setLoading(false);
+        }
+      });
+    return () => {
+      controller.abort();
+      saveControllerRef.current?.abort();
+      saveControllerRef.current = null;
+    };
+  }, [contentId]);
+
+  const savePermission = async (allowed: boolean) => {
+    const requestedContentId = contentId;
+    saveControllerRef.current?.abort();
+    const controller = new AbortController();
+    saveControllerRef.current = controller;
+    setSaving(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/founder-review-permissions/${requestedContentId}`, {
+        method: "PUT",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          allowed,
+          ...(allowed ? { noticeVersion: FOUNDER_REVIEW_NOTICE, acknowledgeAuthority: true } : {}),
+        }),
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted || currentContentIdRef.current !== requestedContentId) return;
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.message || body.error || "Could not update review permission.");
+      if (controller.signal.aborted || currentContentIdRef.current !== requestedContentId) return;
+      setPermission(body as ReviewPermission);
+      setAcknowledged(false);
+    } catch (cause) {
+      if (!controller.signal.aborted && currentContentIdRef.current === requestedContentId) {
+        setError(cause instanceof Error ? cause.message : "Could not update review permission.");
+      }
+    } finally {
+      if (currentContentIdRef.current === requestedContentId && saveControllerRef.current === controller) setSaving(false);
+      if (saveControllerRef.current === controller) saveControllerRef.current = null;
+    }
+  };
+
+  const currentPermission = loadedContentId === contentId ? permission : null;
+  const currentLoading = loadedContentId !== contentId || loading;
+  return (
+    <section className="mb-4 rounded-xl border border-primary/25 bg-primary/5 p-4" aria-labelledby="founder-review-permission-title" data-testid="founder-review-permission">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="max-w-3xl">
+          <h3 id="founder-review-permission-title" className="font-semibold">Private troubleshooting access</h3>
+          {currentLoading ? (
+            <p className="mt-1 text-sm text-muted-foreground">Checking this creation’s permission…</p>
+          ) : (
+            <>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {currentPermission?.allowed
+                  ? `Founder review is allowed for this saved creation until ${currentPermission.expiresAt ? new Date(currentPermission.expiresAt).toLocaleString() : "its 24-hour limit"}.`
+                  : "Off by default. This setting applies only to this saved creation and expires after 24 hours if granted."}
+              </p>
+              {!currentPermission?.enabled && (
+                <p className="mt-2 rounded-md border border-border bg-background/70 p-2 text-sm" role="status">
+                  {currentPermission?.message || "Founder review is currently unavailable. Required policy prerequisites have not been recorded."}
+                </p>
+              )}
+              {currentPermission?.enabled && !currentPermission.allowed && (
+                <div className="mt-3 space-y-3">
+                  <p className="text-sm">
+                    If enabled, only the founder may inspect the full saved request and output for human troubleshooting and make native or diagnostic downloads. This is not used for training or public sharing and does not extend retention. Revoking stops future access but cannot recall downloaded copies. Remove learner or private material first, and confirm you have the necessary school authority and agreements.
+                  </p>
+                  <label className="flex items-start gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={acknowledged}
+                      onChange={(event) => setAcknowledged(event.target.checked)}
+                      className="mt-1 h-4 w-4 accent-primary"
+                      data-testid="checkbox-review-consent"
+                    />
+                    <span>I have reviewed this disclosure and confirm I have authority to grant this permission.</span>
+                  </label>
+                  <a href="/privacy#founder-review" className="text-sm text-primary underline underline-offset-4">Read the versioned privacy notice</a>
+                </div>
+              )}
+              {error && <p className="mt-2 text-sm text-destructive" role="alert">{error}</p>}
+            </>
+          )}
+        </div>
+        {!currentLoading && currentPermission?.enabled && (
+          currentPermission.allowed ? (
+            <Button size="sm" variant="outline" onClick={() => savePermission(false)} disabled={saving} data-testid="button-revoke-review">
+              {saving ? "Saving…" : "Revoke access"}
+            </Button>
+          ) : (
+            <Button size="sm" onClick={() => savePermission(true)} disabled={saving || !acknowledged} data-testid="button-grant-review">
+              {saving ? "Saving…" : "Allow founder review"}
+            </Button>
+          )
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function GeneratedContentDisplay({
   type,
   content,
@@ -87,6 +228,7 @@ export function GeneratedContentDisplay({
   onPromptSelect,
   contentId,
   onLogoSaved,
+  founderReview,
 }: GeneratedContentDisplayProps) {
   const [copied, setCopied] = useState(false);
   const [showSlideshow, setShowSlideshow] = useState(false);
@@ -146,8 +288,8 @@ export function GeneratedContentDisplay({
     return (
       <Card className="p-8 flex flex-col items-center justify-center min-h-[400px] animate-pulse-glow">
         <div className="relative">
-          <div className="w-20 h-20 rounded-full bg-gradient-to-r from-primary via-accent to-chart-4 animate-gradient" />
-          <Loader2 className="h-10 w-10 text-white absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-spin" />
+          <div className="w-20 h-20 rounded-full bg-primary" />
+          <Loader2 className="h-10 w-10 text-primary-foreground absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-spin" />
         </div>
         <p className="mt-6 text-lg font-medium">Creating your content...</p>
         <p className="mt-2 text-sm text-muted-foreground">This may take a moment</p>
@@ -158,8 +300,8 @@ export function GeneratedContentDisplay({
   if (!content) {
     if (isFirstTimeUser && onPromptSelect) {
       return (
-        <Card className="p-6 flex flex-col items-center justify-center min-h-[400px] bg-gradient-to-b from-muted/10 to-muted/30">
-          <div className="w-16 h-16 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center mb-4">
+        <Card className="p-6 flex flex-col items-center justify-center min-h-[400px] bg-muted/20">
+          <div className="w-16 h-16 rounded-full bg-primary/15 flex items-center justify-center mb-4">
             <Sparkles className="h-8 w-8 text-primary" />
           </div>
           <p className="text-xl font-semibold text-foreground">Welcome to BrightBoard!</p>
@@ -174,7 +316,6 @@ export function GeneratedContentDisplay({
                 data-testid={`chip-${chip.type}`}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-full border border-border bg-background hover:bg-primary hover:text-primary-foreground hover:border-primary transition-colors text-sm font-medium shadow-sm"
               >
-                <span>{chip.emoji}</span>
                 <span>{chip.label}</span>
               </button>
             ))}
@@ -187,12 +328,18 @@ export function GeneratedContentDisplay({
   }
 
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(content);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      if (founderReview && !(await founderReview.authorize("copy"))) return;
+      await navigator.clipboard.writeText(content);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (error) {
+      toast({ title: "Copy failed", description: error instanceof Error ? error.message : "Could not copy this content.", variant: "destructive" });
+    }
   };
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
+    if (founderReview && !(await founderReview.authorize(type === "image" ? "png" : type === "mindmap" ? "mindmap" : "txt"))) return;
     if (type === "mindmap") {
       const container = document.getElementById("mindmap-svg-root");
       const svg = container?.querySelector("svg");
@@ -297,6 +444,7 @@ export function GeneratedContentDisplay({
   };
 
   const handleDownloadPPT = async () => {
+    if (founderReview && !(await founderReview.authorize("pptx"))) return;
     try {
       const data = JSON.parse(content);
       const slides: Slide[] = data.slides || [];
@@ -399,7 +547,7 @@ export function GeneratedContentDisplay({
               x: CX, y: 1.0, w: CW, h: 2.4,
               fontSize: 28, bold: true, color: "FFFFFF", align: "center", valign: "middle", wrap: true,
             });
-            pptSlide.addText(`✅ ${gd?.answer || ""}`, {
+            pptSlide.addText(`Answer: ${gd?.answer || ""}`, {
               x: CX, y: 3.6, w: CW, h: 0.7,
               fontSize: 20, bold: true, color: "FFD700", align: "center",
               fill: { color: "002288" },
@@ -423,7 +571,7 @@ export function GeneratedContentDisplay({
               pptSlide.addText([
                 { text: `${labels[i]}  `, options: { bold: true, fontSize: 20, color: "FFFFFF" } },
                 { text: val, options: { fontSize: 16, color: "FFFFFF" } },
-                ...(isCorrect ? [{ text: " ✅", options: { fontSize: 16, color: "FFFFFF" } }] : []),
+                ...(isCorrect ? [{ text: "  (correct)", options: { fontSize: 16, color: "FFFFFF" } }] : []),
               ], {
                 x: bx, y: by, w: CW / 2 - 0.1, h: 0.95,
                 fill: { color: isCorrect ? "16A34A" : boxColors[i] },
@@ -443,12 +591,12 @@ export function GeneratedContentDisplay({
               fontSize: 26, bold: true, color: "FFFFFF", align: "center", valign: "middle", wrap: true,
             });
             const isTrue = !!gd?.answer;
-            pptSlide.addText("✅  TRUE", {
+            pptSlide.addText("TRUE", {
               x: CX, y: 2.7, w: CW / 2 - 0.15, h: 0.85,
               fontSize: 24, bold: true, color: "FFFFFF", align: "center",
               fill: { color: isTrue ? "16A34A" : "4B5563" },
             });
-            pptSlide.addText("❌  FALSE", {
+            pptSlide.addText("FALSE", {
               x: CX + CW / 2 + 0.05, y: 2.7, w: CW / 2 - 0.1, h: 0.85,
               fontSize: 24, bold: true, color: "FFFFFF", align: "center",
               fill: { color: !isTrue ? "DC2626" : "4B5563" },
@@ -463,7 +611,7 @@ export function GeneratedContentDisplay({
             pptSlide.addText(gd?.word || slide.title, {
               x: CX, y: 0.5, w: CW / 2 - 0.15, h: 3.5,
               fontSize: 36, bold: true, color: "FFFFFF", align: "center", valign: "middle",
-              fill: { color: "7C3AED" },
+              fill: { color: "1769C2" },
             });
             pptSlide.addText(gd?.definition || "", {
               x: CX + CW / 2 + 0.05, y: 0.5, w: CW / 2 - 0.1, h: 3.5,
@@ -660,7 +808,7 @@ export function GeneratedContentDisplay({
       case "image":
         return <ImageContent content={content} />;
       case "presentation":
-        return <PresentationContent content={content} />;
+        return <PresentationContent content={content} founderReview={!!founderReview} />;
       case "text":
         return <TextContent content={content} />;
       case "activity":
@@ -668,9 +816,9 @@ export function GeneratedContentDisplay({
       case "storyboard":
         return <StoryboardContent content={content} />;
       case "worksheet":
-        return <WorksheetContent content={content} />;
+        return <WorksheetContent content={content} founderReview={!!founderReview} />;
       case "mindmap":
-        return <MindmapContent content={content} />;
+        return <MindmapContent content={content} founderReview={founderReview} />;
       default:
         return <TextContent content={content} />;
     }
@@ -684,8 +832,8 @@ export function GeneratedContentDisplay({
       imageMetadata = null;
     }
   }
-  const canAdjustLogo = !!contentId && imageMetadata?.logoEditable === true;
-  const exactLogoUnavailable = !!contentId && imageMetadata?.options?.logoMode === "exact" && !imageMetadata?.logoEditable;
+  const canAdjustLogo = !founderReview && !!contentId && imageMetadata?.logoEditable === true;
+  const exactLogoUnavailable = !founderReview && !!contentId && imageMetadata?.options?.logoMode === "exact" && !imageMetadata?.logoEditable;
 
   return (
     <Card className="p-5 overflow-hidden">
@@ -694,14 +842,14 @@ export function GeneratedContentDisplay({
           {type}
         </Badge>
         <div className="flex items-center gap-2 flex-wrap">
-          {["image", "text", "presentation", "worksheet", "activity", "storyboard", "mindmap"].includes(type) && (
+          {!founderReview && ["image", "text", "presentation", "worksheet", "activity", "storyboard", "mindmap"].includes(type) && (
             <ShareButton
               kind={type as "image" | "text" | "presentation" | "worksheet" | "activity" | "storyboard" | "mindmap"}
               title={`${type.charAt(0).toUpperCase()}${type.slice(1)}`}
               content={{ type, body: content }}
             />
           )}
-          {["image", "presentation", "mindmap", "worksheet", "text", "storyboard", "activity"].includes(type) && <><Button variant="outline" size="sm" data-testid="button-open-brightboardtv" onClick={async () => {
+          {!founderReview && ["image", "presentation", "mindmap", "worksheet", "text", "storyboard", "activity"].includes(type) && <><Button variant="outline" size="sm" data-testid="button-open-brightboardtv" onClick={async () => {
             try { await openInBrightboardTV(type, content); }
             catch (error) { toast({ title: "Could not open BrightboardTV", description: error instanceof Error ? error.message : "Import failed.", variant: "destructive" }); }
           }}>Export to BrightboardTV</Button>
@@ -709,7 +857,7 @@ export function GeneratedContentDisplay({
             try { await openInBrightboardTV(type, content, true); }
             catch (error) { toast({ title: "Could not merge in BrightboardTV", description: error instanceof Error ? error.message : "Import failed.", variant: "destructive" }); }
           }}>Merge with file from device</Button></>}
-          {onRegenerate && (
+          {!founderReview && onRegenerate && (
             <Button variant="outline" size="sm" onClick={onRegenerate} data-testid="button-regenerate">
               <RefreshCw className="h-4 w-4 mr-1.5" />
               Regenerate
@@ -749,6 +897,12 @@ export function GeneratedContentDisplay({
             </>
           )}
           {type === "storyboard" ? (
+            founderReview ? (
+              <Button variant="outline" size="sm" onClick={handleDownload} data-testid="button-download">
+                <Download className="h-4 w-4 mr-1.5" />
+                Save Script
+              </Button>
+            ) : (
             <>
               <Button 
                 variant="default" 
@@ -764,6 +918,7 @@ export function GeneratedContentDisplay({
                 Save Script
               </Button>
             </>
+            )
           ) : type === "worksheet" ? (
             null
           ) : type === "activity" ? (
@@ -790,6 +945,7 @@ export function GeneratedContentDisplay({
           )}
         </div>
       </div>
+      {!founderReview && contentId && <CreatorReviewPermission contentId={contentId} />}
       {showLogoEditor && canAdjustLogo && contentId && onLogoSaved && (
         <LogoAdjustmentEditor
           key={contentId}
@@ -807,9 +963,15 @@ export function GeneratedContentDisplay({
           Logo adjustment is unavailable because original sources were not retained, expired, or reached the private storage limit. Sources are kept for up to 24 hours after creation, within 128MB per account. Your finished design is unchanged.
         </p>
       )}
+      {founderReview && (
+        <aside className="mb-4 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm" data-testid="founder-review-expiry">
+          <strong>Private troubleshooting review</strong>
+          <p className="text-muted-foreground">This view closes automatically at {new Date(founderReview.expiresAt).toLocaleString()}.</p>
+        </aside>
+      )}
       {type === "worksheet" && <section className="mb-4 rounded-xl border bg-muted/30 p-3" aria-label="Worksheet downloads">
         <h3 className="mb-2 font-semibold">Download your worksheet</h3>
-        <WorksheetDownloadButtons key={contentId || content.slice(0, 160)} content={content} toast={toast} isPremium={isPremium} />
+        <WorksheetDownloadButtons key={founderReview ? `review-${founderReview.expiresAt}` : contentId || content.slice(0, 160)} content={content} toast={toast} isPremium={isPremium} founderReview={founderReview} />
         <p className="mt-2 text-xs text-muted-foreground">Review facts and answers before classroom use. AI review reduces errors but cannot guarantee factual accuracy. On iPhone, an opened PDF can be saved through Share → Save to Files.</p>
       </section>}
       <div className="overflow-auto max-h-[600px]">
@@ -835,7 +997,7 @@ export function GeneratedContentDisplay({
         );
       })()}
       
-      {type === "storyboard" && (
+      {type === "storyboard" && !founderReview && (
         <VideoExportModal
           isOpen={showVideoExport}
           onClose={() => setShowVideoExport(false)}
@@ -941,7 +1103,7 @@ function ImageContent({ content }: { content: string }) {
   return <TextContent content={content} />;
 }
 
-function PresentationContent({ content }: { content: string }) {
+function PresentationContent({ content, founderReview = false }: { content: string; founderReview?: boolean }) {
   try {
     const data = JSON.parse(content);
     const slides: (Slide & { images?: string[] })[] = data.slides || [];
@@ -987,25 +1149,25 @@ function PresentationContent({ content }: { content: string }) {
                 </Badge>
               )}
               {transition && transition !== "none" && (
-                <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0" data-testid="badge-presentation-transition">
+                <Badge className="bg-amber-500 text-white border-0" data-testid="badge-presentation-transition">
                   {transition.charAt(0).toUpperCase() + transition.slice(1)} Transition
                 </Badge>
               )}
               {transition && transition !== "none" && data.transitionDelay > 0 && (
-                <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0" data-testid="badge-transition-delay">
+                <Badge className="bg-amber-500 text-white border-0" data-testid="badge-transition-delay">
                   {data.transitionDelay}s Delay
                 </Badge>
               )}
               {tapToReveal && (
-                <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0" data-testid="badge-tap-to-reveal">
+                <Badge className="bg-amber-500 text-white border-0" data-testid="badge-tap-to-reveal">
                   Tap to Reveal
                 </Badge>
               )}
             </div>
           </div>
           <div className="grid gap-4">
-            {data.slideLimitReached && (
-              <div className="bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/30 rounded-xl p-4 flex items-center gap-3" data-testid="banner-slide-limit">
+            {data.slideLimitReached && !founderReview && (
+              <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 flex items-center gap-3" data-testid="banner-slide-limit">
                 <div className="flex-shrink-0 w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center">
                   <Crown className="w-5 h-5 text-amber-500" />
                 </div>
@@ -1013,7 +1175,7 @@ function PresentationContent({ content }: { content: string }) {
                   <p className="font-semibold text-sm">You requested {data.requestedSlides} slides, but free accounts are limited to {data.maxFreeSlides} slides.</p>
                   <p className="text-xs text-muted-foreground">Upgrade to Premium for up to 20 slides per presentation, HD/4K images, and more.</p>
                 </div>
-                <a href="/pricing" className="flex-shrink-0 bg-gradient-to-r from-amber-500 to-orange-500 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:opacity-90 transition-opacity" data-testid="link-upgrade-slides">
+                <a href="/pricing" className="flex-shrink-0 bg-amber-500 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:opacity-90 transition-opacity" data-testid="link-upgrade-slides">
                   Upgrade
                 </a>
               </div>
@@ -1228,7 +1390,7 @@ function ActivityContent({ content }: { content: string }) {
           return game.wheelSegments?.map((seg: any, i: number) => (
             <Card key={i} className="p-3 bg-muted/30">
               <div className="flex items-start gap-3">
-                <div className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs text-white" style={{ backgroundColor: seg.color || "#8B5CF6" }}>
+                <div className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs text-white" style={{ backgroundColor: seg.color || "#1769C2" }}>
                   {i + 1}
                 </div>
                 <div className="flex-1">
@@ -1246,7 +1408,7 @@ function ActivityContent({ content }: { content: string }) {
           return (
             <div className="grid grid-cols-4 gap-2">
               {boxes.map((box: any, i: number) => (
-                <Card key={i} className="p-2 text-center bg-gradient-to-br from-primary/20 to-accent/20 hover-elevate cursor-pointer">
+                <Card key={i} className="p-2 text-center bg-primary/10 hover-elevate cursor-pointer">
                   <div className="font-bold text-lg">{box.number || i + 1}</div>
                   <p className="text-xs text-muted-foreground truncate">{box.question || box.content}</p>
                   <p className="text-xs text-accent mt-1">{box.points || box.reward}</p>
@@ -1463,7 +1625,7 @@ function StoryboardContent({ content }: { content: string }) {
         
         <div className="grid gap-4">
           {frames.map((frame, index) => (
-            <Card key={index} className="p-4 bg-gradient-to-r from-muted/50 to-muted/20">
+            <Card key={index} className="p-4 bg-muted/30">
               <div className="flex flex-col sm:flex-row items-start gap-4">
                 <div className="flex-shrink-0 w-full sm:w-32 relative">
                   {frame.image ? (
@@ -1512,7 +1674,12 @@ function StoryboardContent({ content }: { content: string }) {
 }
 
 // Worksheet download buttons component
-function WorksheetDownloadButtons({ content, toast, isPremium }: { content: string; toast: any; isPremium?: boolean }) {
+function WorksheetDownloadButtons({ content, toast, isPremium, founderReview }: {
+  content: string;
+  toast: any;
+  isPremium?: boolean;
+  founderReview?: GeneratedContentDisplayProps["founderReview"];
+}) {
   const [downloading, setDownloading] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [imagePages, setImagePages] = useState<{ file: string; fileName: string }[]>([]);
@@ -1530,6 +1697,7 @@ function WorksheetDownloadButtons({ content, toast, isPremium }: { content: stri
     try {
       const data = JSON.parse(content);
       const text = worksheetLines(data, true).join("\n");
+      if (founderReview && !(await founderReview.authorize("copy"))) return;
       await navigator.clipboard.writeText(text);
       setCopied(true);
       toast({ title: "Copied!", description: "Worksheet text copied to clipboard. Paste into Google Docs or Word." });
@@ -1542,9 +1710,15 @@ function WorksheetDownloadButtons({ content, toast, isPremium }: { content: stri
   const downloadAsPDF = async (originalLayout = false) => {
     setDownloading("pdf");
     try {
-      const res = await apiRequest("POST", originalLayout ? "/api/worksheet-to-pdf" : "/api/worksheets/export", { content, format: "pdf" });
-      const data = await res.json();
-      setPdfFile(data);
+      let data: any;
+      if (founderReview) {
+        if (!(await founderReview.authorize("pdf"))) return;
+        data = await founderReview.worksheetExport("pdf", originalLayout);
+      } else {
+        const res = await apiRequest("POST", originalLayout ? "/api/worksheet-to-pdf" : "/api/worksheets/export", { content, format: "pdf" });
+        data = await res.json();
+      }
+      if (!founderReview) setPdfFile(data);
       
       const link = document.createElement("a");
       link.href = data.file;
@@ -1553,7 +1727,10 @@ function WorksheetDownloadButtons({ content, toast, isPremium }: { content: stri
       link.click();
       document.body.removeChild(link);
       
-      toast({ title: "PDF ready", description: "If your browser did not save it, use the Save PDF link below." });
+      toast({
+        title: "PDF ready",
+        description: founderReview ? "The reviewed worksheet PDF was downloaded." : "If your browser did not save it, use the Save PDF link below.",
+      });
     } catch (error) {
       toast({ title: "Download failed", description: originalLayout ? "The original PDF renderer could not export this worksheet. Try Download PDF for Unicode and multi-page support." : "Could not create PDF.", variant: "destructive" });
     } finally {
@@ -1564,11 +1741,47 @@ function WorksheetDownloadButtons({ content, toast, isPremium }: { content: stri
   const downloadAsImage = async (originalLayout = false) => {
     setDownloading("jpeg");
     try {
-      const res = await apiRequest("POST", originalLayout ? "/api/worksheet-to-image" : "/api/worksheets/export", { content, format: "jpeg" });
-      const data = await res.json();
-      const files = originalLayout ? [{ file: data.file, fileName: data.fileName }] : data.files;
+      let data: any;
+      if (founderReview) {
+        if (!(await founderReview.authorize("jpeg"))) return;
+        data = await founderReview.worksheetExport("jpeg", originalLayout);
+      } else {
+        const res = await apiRequest("POST", originalLayout ? "/api/worksheet-to-image" : "/api/worksheets/export", { content, format: "jpeg" });
+        data = await res.json();
+      }
+      const files = data.files || [{ file: data.file, fileName: data.fileName }];
+      if (founderReview && !files.length) throw new Error("No worksheet pages were returned for export.");
       // Multiple pages must remain selectable on mobile, not silently cropped.
-      setImagePages(files);
+      if (!founderReview) setImagePages(files);
+      if (founderReview && files.length > 1) {
+        const zip = new JSZip();
+        for (const [index, page] of files.entries()) {
+          if (Date.now() >= new Date(founderReview.expiresAt).getTime()) {
+            throw new Error("This troubleshooting review has expired.");
+          }
+          const response = await fetch(page.file, { credentials: "same-origin" });
+          if (!response.ok) throw new Error("Could not prepare a worksheet page for the ZIP download.");
+          const safeName = String(page.fileName || `worksheet-page-${index + 1}.jpeg`)
+            .replace(/[\\/:*?"<>|]/g, "-")
+            .replace(/^\.+/, "")
+            .slice(0, 120) || `worksheet-page-${index + 1}.jpeg`;
+          zip.file(`${String(index + 1).padStart(2, "0")}-${safeName}`, await response.blob());
+        }
+        if (Date.now() >= new Date(founderReview.expiresAt).getTime()) {
+          throw new Error("This troubleshooting review has expired.");
+        }
+        const archive = await zip.generateAsync({ type: "blob" });
+        const archiveUrl = URL.createObjectURL(archive);
+        const archiveLink = document.createElement("a");
+        archiveLink.href = archiveUrl;
+        archiveLink.download = `brightboard-worksheet-pages-${Date.now()}.zip`;
+        document.body.appendChild(archiveLink);
+        archiveLink.click();
+        archiveLink.remove();
+        window.setTimeout(() => URL.revokeObjectURL(archiveUrl), 30_000);
+        toast({ title: "JPEG pages downloaded", description: "All worksheet pages were saved together in one ZIP file." });
+        return;
+      }
       if (files.length === 1) {
         const link = document.createElement("a");
         link.href = files[0].file;
@@ -1576,18 +1789,26 @@ function WorksheetDownloadButtons({ content, toast, isPremium }: { content: stri
         document.body.appendChild(link); link.click(); link.remove();
       }
       
-      toast({ title: "JPEG ready", description: "Use the page links below to save each worksheet page." });
+      toast({
+        title: founderReview ? "JPEG downloaded" : "JPEG ready",
+        description: founderReview ? "The reviewed worksheet page was downloaded." : "Use the page links below to save each worksheet page.",
+      });
     } catch (error) {
-      toast({ title: "Download failed", description: "Could not create image.", variant: "destructive" });
+      toast({
+        title: "Download failed",
+        description: founderReview && error instanceof Error ? error.message : "Could not create image.",
+        variant: "destructive",
+      });
     } finally {
       setDownloading(null);
     }
   };
 
-  const downloadAsText = () => {
+  const downloadAsText = async () => {
     try {
       const data = JSON.parse(content);
       const text = worksheetLines(data).join("\n");
+      if (founderReview && !(await founderReview.authorize("txt"))) return;
       
       const blob = new Blob([text], { type: "text/plain" });
       const url = URL.createObjectURL(blob);
@@ -1626,15 +1847,16 @@ function WorksheetDownloadButtons({ content, toast, isPremium }: { content: stri
           <Button variant="outline" size="sm" onClick={() => downloadAsImage(true)} disabled={!!downloading || !supportsOriginalJPEG} data-testid="button-original-worksheet-jpeg">Original layout JPEG</Button>
         </div>
       </details>
-      {pdfFile && <a href={pdfFile.file} download={pdfFile.fileName} className="text-sm underline p-2">Save PDF</a>}
-      {imagePages.map((page, i) => <a key={page.fileName} href={page.file} download={page.fileName} className="text-sm underline p-2">Save JPEG page {i + 1}</a>)}
+      {!founderReview && pdfFile && <a href={pdfFile.file} download={pdfFile.fileName} className="text-sm underline p-2">Save PDF</a>}
+      {!founderReview && imagePages.map((page, i) => <a key={page.fileName} href={page.file} download={page.fileName} className="text-sm underline p-2">Save JPEG page {i + 1}</a>)}
     </div>
   );
 }
 
 // Worksheet content display
-function WorksheetContent({ content }: { content: string }) {
+function WorksheetContent({ content, founderReview = false }: { content: string; founderReview?: boolean }) {
   const { isPremium } = useSubscription();
+  const allowSavedRecordControls = isPremium || founderReview;
   const [showLogo, setShowLogo] = useState(true);
   const [showAnswers, setShowAnswers] = useState(false);
 
@@ -1657,13 +1879,13 @@ function WorksheetContent({ content }: { content: string }) {
         )}
         {showLogo && (
           <div className="flex items-center gap-1 justify-center mt-2" data-testid="logo-badge-worksheet">
-            <div className={`flex items-center gap-1 rounded-full px-2.5 py-0.5 border ${bw("bg-purple-50 dark:bg-purple-950/30 border-purple-200 dark:border-purple-800", "border-black bg-white")}`}>
+            <div className={`flex items-center gap-1 rounded-full px-2.5 py-0.5 border ${bw("bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800", "border-black bg-white")}`}>
               <img src="/logo.png" alt="" className="w-4 h-4 rounded bg-white p-0.5 object-contain" />
-              <span className={`text-[10px] font-semibold ${bw("text-purple-700 dark:text-purple-300", "text-black")}`}>brightboardapp.com</span>
+              <span className={`text-[10px] font-semibold ${bw("text-blue-700 dark:text-blue-300", "text-black")}`}>brightboardapp.com</span>
             </div>
           </div>
         )}
-        {isPremium && (
+        {allowSavedRecordControls && !founderReview && (
           <button onClick={() => setShowLogo(v => !v)}
             className="absolute top-0 right-0 text-[10px] text-muted-foreground hover:text-foreground underline"
             data-testid="button-toggle-logo">
@@ -1702,7 +1924,7 @@ function WorksheetContent({ content }: { content: string }) {
                     <img src={q.imageUrl} alt={`clue ${idx + 1}`} className="max-h-20 max-w-full object-contain" />
                   ) : (
                     <div className={`w-full h-16 rounded border-2 border-dashed flex items-center justify-center ${bw("border-slate-300 text-slate-300", "border-gray-400 text-gray-400")}`}>
-                      <span className="text-2xl">🖼️</span>
+                      <ImageIcon className="h-6 w-6" aria-hidden="true" />
                     </div>
                   )}
                 </div>
@@ -1888,7 +2110,7 @@ function WorksheetContent({ content }: { content: string }) {
         <div className="space-y-6">
           {sections.map((section: any, idx: number) => (
             <Card key={idx}
-              className={`p-4 ${isBlackWhite ? "bg-white border-2 border-black" : "bg-gradient-to-r from-muted/50 to-muted/20"}`}
+              className={`p-4 ${isBlackWhite ? "bg-white border-2 border-black" : "bg-muted/30"}`}
               data-testid={`worksheet-section-${idx}`}>
               <div className={`flex gap-3 ${section.imageUrl ? "items-start" : ""}`}>
                 {section.imageUrl && (
@@ -1960,7 +2182,10 @@ function AnswerKeyToggle({ questions, show, setShow }: { questions: any[]; show:
   );
 }
 
-function MindmapContent({ content }: { content: string }) {
+function MindmapContent({ content, founderReview }: {
+  content: string;
+  founderReview?: GeneratedContentDisplayProps["founderReview"];
+}) {
   const [editableData, setEditableData] = useState<MindmapData | null>(null);
   const [editingNode, setEditingNode] = useState<{ id: string; label: string } | null>(null);
   const [editValue, setEditValue] = useState("");
@@ -1980,8 +2205,12 @@ function MindmapContent({ content }: { content: string }) {
   };
 
   useEffect(() => {
-    try { setEditableData(JSON.parse(content)); } catch {}
-  }, [content]);
+    try {
+      setEditableData(JSON.parse(content));
+      setEditingNode(null);
+      setColorPicker(null);
+    } catch {}
+  }, [content, founderReview]);
 
   if (!editableData) {
     try { return <TextContent content={content} />; } catch { return null; }
@@ -2047,6 +2276,12 @@ function MindmapContent({ content }: { content: string }) {
   };
 
   const downloadPDF = async () => {
+    if (founderReview) {
+      if (!(await founderReview.authorize("pdf"))) return;
+    } else if (!isPremium) {
+      requirePremium();
+      return;
+    }
     setPdfLoading(true);
     try {
       const container = document.getElementById("mindmap-svg-root");
@@ -2108,27 +2343,29 @@ function MindmapContent({ content }: { content: string }) {
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5 text-xs text-muted-foreground bg-muted/40 rounded-lg px-3 py-2">
-        <Pencil className="h-3 w-3 shrink-0" />
-        <span>
-          {t("contentTypes.mindmapEditHint")}{" "}
-          {isPremium
-            ? t("contentTypes.mindmapColorHint")
-            : <span>{t("contentTypes.mindmapPremiumHint")} <a href="/pricing" className="underline text-primary">Premium</a>.</span>
-          }
-        </span>
-      </div>
+      {!founderReview && (
+        <div className="flex items-center gap-1.5 text-xs text-muted-foreground bg-muted/40 rounded-lg px-3 py-2">
+          <Pencil className="h-3 w-3 shrink-0" />
+          <span>
+            {t("contentTypes.mindmapEditHint")}{" "}
+            {isPremium
+              ? t("contentTypes.mindmapColorHint")
+              : <span>{t("contentTypes.mindmapPremiumHint")} <a href="/pricing" className="underline text-primary">Premium</a>.</span>
+            }
+          </span>
+        </div>
+      )}
 
       <div className="rounded-xl border overflow-hidden shadow-sm relative" onClick={e => e.stopPropagation()}>
         <MindmapCanvas
           data={editableData}
-          onNodeClick={handleNodeClick}
-          onBranchColorClick={handleBranchColorClick}
-          editable={true}
+          onNodeClick={founderReview ? undefined : handleNodeClick}
+          onBranchColorClick={founderReview ? undefined : handleBranchColorClick}
+          editable={!founderReview}
         />
       </div>
 
-      {colorPicker !== null && (
+      {!founderReview && colorPicker !== null && (
         <div className="border rounded-xl p-3 bg-background shadow-md" onClick={e => e.stopPropagation()}>
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-semibold flex items-center gap-1.5"><Palette className="h-3.5 w-3.5" /> {t("contentTypes.mindmapBranchColor")}</p>
@@ -2148,7 +2385,7 @@ function MindmapContent({ content }: { content: string }) {
         </div>
       )}
 
-      {editingNode && (
+      {!founderReview && editingNode && (
         <div className="border rounded-xl p-3 bg-background shadow-md">
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-semibold flex items-center gap-1.5"><Pencil className="h-3.5 w-3.5" /> {t("contentTypes.mindmapEditLabel")}</p>
@@ -2171,7 +2408,7 @@ function MindmapContent({ content }: { content: string }) {
       )}
 
       <div className="flex items-center gap-2 flex-wrap pt-1">
-        <Button
+        {!founderReview && <Button
           size="sm"
           variant="outline"
           onClick={isPremium ? addBranch : requirePremium}
@@ -2180,8 +2417,8 @@ function MindmapContent({ content }: { content: string }) {
         >
           {isPremium ? <Plus className="h-4 w-4 mr-1.5" /> : <Crown className="h-4 w-4 mr-1.5 text-yellow-500" />}
           {t("contentTypes.mindmapAddBranch")}
-        </Button>
-        {editableData.branches.length > 2 && (
+        </Button>}
+        {!founderReview && editableData.branches.length > 2 && (
           <Button
             size="sm"
             variant="outline"
@@ -2195,14 +2432,14 @@ function MindmapContent({ content }: { content: string }) {
         <Button
           size="sm"
           variant="outline"
-          onClick={isPremium ? downloadPDF : requirePremium}
+          onClick={downloadPDF}
           disabled={pdfLoading}
           data-testid="button-mindmap-download-pdf"
-          title={isPremium ? t("contentTypes.mindmapDownloadPdfTooltip") : t("contentTypes.mindmapPremiumPdfTooltip")}
+          title={founderReview ? "Export the reviewed snapshot as PDF" : isPremium ? t("contentTypes.mindmapDownloadPdfTooltip") : t("contentTypes.mindmapPremiumPdfTooltip")}
         >
           {pdfLoading ? (
             <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
-          ) : isPremium ? (
+          ) : isPremium || founderReview ? (
             <FileText className="h-4 w-4 mr-1.5" />
           ) : (
             <Crown className="h-4 w-4 mr-1.5 text-yellow-500" />
@@ -2210,7 +2447,7 @@ function MindmapContent({ content }: { content: string }) {
           {t("contentTypes.mindmapDownloadPdf")}
         </Button>
       </div>
-      {!isPremium && (
+      {!founderReview && !isPremium && (
         <p className="text-xs text-muted-foreground flex items-center gap-1.5">
           <Crown className="h-3 w-3 text-yellow-500" />
           <span>{t("contentTypes.mindmapPremiumNote")} <a href="/pricing" className="underline text-primary">{t("contentTypes.mindmapUpgradeHere")}</a></span>
