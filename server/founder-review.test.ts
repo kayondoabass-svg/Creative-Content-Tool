@@ -2,25 +2,22 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import express from "express";
 import { registerFounderReview, ReviewStore, sanitizeReview, expenseReference } from "./founder-review";
-import { FOUNDER_REVIEW_NOTICE, REVIEW_TYPES } from "../shared/founder-review";
+import { REVIEW_TYPES } from "../shared/founder-review";
 
 const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9N0AAAAASUVORK5CYII=";
 class MemoryStore extends ReviewStore {
   expenseRow: any = { id: 7, category: "gemini", isAutomatic: true, metadata: JSON.stringify({ contentId: 8, userId: "teacher", contentType: "image" }) };
   headerRow: any = { id: 8, userId: "teacher", type: "image", createdAt: new Date(), bytes: 1000 };
   row = { title: "Saved output", prompt: "FULL ORIGINAL REQUEST", content: JSON.stringify({ imageUrl: png, exactLogoSources: { logo: "PRIVATE ORIGINAL" }, apiKey: "private-key", referenceWarnings: ["Recorded reference warning"] }) };
-  allowed = false;
   readCount = 0;
   audits: any[] = [];
   constructor() { super({ query: async () => ({}) }); }
   async prepare() {}
   async expense(id: number) { return id === 7 ? this.expenseRow : undefined; }
   async header(id: number) { return id === 8 ? this.headerRow : undefined; }
-  async permission(_id: number, _user: string) { return this.allowed; }
-  async setPermission(_id: number, _user: string, allowed: boolean) { this.allowed = allowed; }
   async read(ref: any) {
     this.readCount++;
-    return this.allowed && ref.userId === this.headerRow?.userId && this.headerRow.type === ref.contentType &&
+    return ref.userId === this.headerRow?.userId && this.headerRow.type === ref.contentType &&
       new Date(this.headerRow.createdAt).getTime() > Date.now() - 86_400_000 ? this.row : undefined;
   }
   async audit(actor: string, expenseId: number, action: string, outcome: string) { this.audits.push({ actor, expenseId, action, outcome }); }
@@ -30,10 +27,9 @@ async function fixture(t: any) {
     founder: { isOwner: true }, staff: { isOwner: false, canUpload: true, canPublish: true },
     teacher: { isOwner: false }, stranger: { isOwner: false },
   };
-  let enabled = true;
   const app = express();
   app.use(express.json(), (req: any, _res, next) => { req.session = { userId: req.get("x-test-user") }; next(); });
-  registerFounderReview(app, { store, user: async id => users[id], policy: async () => ({ enabled }) });
+  registerFounderReview(app, { store, user: async id => users[id] });
   const server = app.listen(0, "127.0.0.1");
   await new Promise<void>(resolve => server.once("listening", resolve));
   t.after(() => new Promise<void>(resolve => server.close(() => resolve())));
@@ -41,7 +37,7 @@ async function fixture(t: any) {
   const call = (path: string, user = "founder", body?: unknown, method = body === undefined ? "GET" : "POST") => fetch(base + path, {
     method, headers: { ...(user ? { "x-test-user": user } : {}), "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body),
   });
-  return { store, users, call, disable: () => { enabled = false; } };
+  return { store, users, call };
 }
 const route = "/api/owner/expenses/7/generation", permission = "/api/founder-review-permissions/8";
 test("all privileged entry points reject anonymous, teacher and every staff claim", async t => {
@@ -55,24 +51,20 @@ test("all privileged entry points reject anonymous, teacher and every staff clai
     }
   }
 });
-test("policy and explicit creator consent fail closed without reading output", async t => {
-  const { call, store, disable } = await fixture(t);
-  assert.equal((await call(route)).status, 409);
-  assert.equal(store.readCount, 0);
-  assert.equal((await call(permission, "stranger")).status, 404);
-  assert.equal((await call(permission, "founder", { allowed: true, noticeVersion: FOUNDER_REVIEW_NOTICE, acknowledgeAuthority: true }, "PUT")).status, 404);
-  for (const body of [{ allowed: true }, { allowed: true, noticeVersion: "obsolete", acknowledgeAuthority: true }])
-    assert.equal((await call(permission, "teacher", body, "PUT")).status, 400);
-  disable();
-  assert.equal((await call(permission, "teacher", { allowed: true, noticeVersion: FOUNDER_REVIEW_NOTICE, acknowledgeAuthority: true }, "PUT")).status, 409);
-  assert.equal((await call(route)).status, 409);
-  assert.equal(store.readCount, 0);
-});
-test("creator can grant and revoke only its own unexpired result; founder reads saved request and sanitized output", async t => {
+test("founder access works without policy configuration or per-result permission; obsolete controls are retired", async t => {
   const { call, store } = await fixture(t);
-  const consent = await call(permission, "teacher", { allowed: true, noticeVersion: FOUNDER_REVIEW_NOTICE, acknowledgeAuthority: true }, "PUT");
-  assert.equal(consent.status, 200);
-  assert.equal((await consent.json()).allowed, true);
+  const states = await (await call("/api/owner/expense-generation-availability", "founder", { expenseIds: [7] })).json();
+  assert.equal(states.items[0].status, "available");
+  assert.equal(store.readCount, 0);
+  assert.equal((await call(route)).status, 200);
+  for (const method of ["GET", "PUT"]) {
+    const response = await call(permission, "teacher", method === "PUT" ? { allowed: false } : undefined, method);
+    assert.equal(response.status, 410);
+    assert.match((await response.json()).error, /Refresh BrightBoard/);
+  }
+});
+test("founder reads the saved request and sanitized output with a minimal audit", async t => {
+  const { call, store } = await fixture(t);
   const response = await call(route), data = await response.json();
   assert.equal(response.status, 200);
   assert.equal(data.prompt, "FULL ORIGINAL REQUEST");
@@ -81,12 +73,9 @@ test("creator can grant and revoke only its own unexpired result; founder reads 
   assert.match(data.contentHash, /^[a-f0-9]{64}$/);
   assert.ok(store.audits.some(a => a.action === "view"));
   assert.doesNotMatch(JSON.stringify(store.audits), /FULL ORIGINAL|imageUrl|PRIVATE ORIGINAL/);
-  assert.equal((await call(permission, "teacher", { allowed: false }, "PUT")).status, 200);
-  assert.equal((await call(route + "/authorize-download", "founder", { contentHash: data.contentHash, format: "png" })).status, 409);
 });
-test("native authorizations and diagnostics recheck founder, consent, expiry and snapshot hash", async t => {
+test("native authorizations and diagnostics recheck founder, expiry and snapshot hash", async t => {
   const { call, store, users } = await fixture(t);
-  store.allowed = true;
   const data = await (await call(route)).json();
   const body = { contentHash: data.contentHash, format: "png" };
   assert.equal((await call(route + "/authorize-download", "founder", body)).status, 200);
@@ -105,7 +94,6 @@ test("native authorizations and diagnostics recheck founder, consent, expiry and
 });
 test("missing/deleted, malformed, cross-account, wrong-type, expired and oversized references never return another output", async t => {
   const { call, store } = await fixture(t);
-  store.allowed = true;
   for (const metadata of ["{", JSON.stringify({ contentId: "8", userId: "teacher", contentType: "image" }), JSON.stringify({ contentId: 8, userId: "stranger", contentType: "image" }), JSON.stringify({ contentId: 8, userId: "teacher", contentType: "presentation" })]) {
     store.expenseRow.metadata = metadata;
     assert.equal((await call(route)).status, 409);
@@ -122,7 +110,6 @@ test("missing/deleted, malformed, cross-account, wrong-type, expired and oversiz
 });
 test("all seven existing formats use their actual saved output without regeneration", async t => {
   const { call, store } = await fixture(t);
-  store.allowed = true;
   for (const type of REVIEW_TYPES) {
     store.expenseRow.metadata = JSON.stringify({ contentId: 8, userId: "teacher", contentType: type });
     store.headerRow.type = type;
@@ -134,7 +121,7 @@ test("all seven existing formats use their actual saved output without regenerat
 });
 test("worksheet native PDF/JPEG exports use saved data and reject stale/foreign formats", async t => {
   const { call, store } = await fixture(t);
-  store.allowed = true; store.headerRow.type = "worksheet";
+  store.headerRow.type = "worksheet";
   store.expenseRow.metadata = JSON.stringify({ contentId: 8, userId: "teacher", contentType: "worksheet" });
   store.row.content = JSON.stringify({ title: "Actual worksheet", layout: "trueOrFalse", statements: [{ text: "2 + 2 = 4", answer: true }] });
   const data = await (await call(route)).json();
@@ -163,4 +150,16 @@ test("sanitization blocks executable/remote/relative media, exact source origina
   assert.doesNotMatch(JSON.stringify(safe), /PRIVATE|https:|\/api\/private|OTHER|abcdefghijklmnopqrstuvwxyz/);
   assert.ok(safe.warnings.length);
   assert.equal(expenseReference({ isAutomatic: false, category: "gemini", metadata: '{"contentId":8,"userId":"teacher","contentType":"image"}' }), null);
+});
+test("database reads retain exact ownership, type, retention and size predicates without a permission join", async () => {
+  const queries: Array<{sql: string; args?: any[]}> = [];
+  const store = new ReviewStore({ query: async (sql, args) => { queries.push({sql, args}); return {rows: []}; } });
+  store.prepare = async () => {};
+  await store.read({contentId: 8, userId: "teacher", contentType: "image"});
+  const {sql, args} = queries[0];
+  assert.match(sql, /c\.id=\$1 AND c\.user_id=\$2 AND c\.type=\$3/);
+  assert.match(sql, /interval '24 hours'/);
+  assert.match(sql, /octet_length\(c\.content\)<=\$4/);
+  assert.doesNotMatch(sql, /founder_review_permissions|JOIN/);
+  assert.deepEqual(args, [8, "teacher", "image", 24 * 1024 * 1024]);
 });

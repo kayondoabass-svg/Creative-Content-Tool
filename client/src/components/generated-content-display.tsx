@@ -20,7 +20,6 @@ import { openInBrightboardTV } from "@/lib/brightboard-tv";
 import { LogoAdjustmentEditor } from "@/components/logo-adjustment-editor";
 import type { GeneratedContent } from "@shared/schema";
 import { ShareButton } from "@/components/document-sharing";
-import { FOUNDER_REVIEW_NOTICE, type ReviewPermission } from "@shared/founder-review";
 
 interface QuickStartChip {
   label: string;
@@ -83,139 +82,17 @@ class ContentErrorBoundary extends Component<{ children: ReactNode }, { hasError
   }
 }
 
-function CreatorReviewPermission({ contentId }: { contentId: number }) {
-  const [permission, setPermission] = useState<ReviewPermission | null>(null);
-  const [loadedContentId, setLoadedContentId] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [acknowledged, setAcknowledged] = useState(false);
-  const [error, setError] = useState("");
-  const currentContentIdRef = useRef(contentId);
-  const saveControllerRef = useRef<AbortController | null>(null);
-  currentContentIdRef.current = contentId;
-
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoadedContentId(null);
-    setPermission(null);
-    setAcknowledged(false);
-    setSaving(false);
-    setLoading(true);
-    setError("");
-    fetch(`/api/founder-review-permissions/${contentId}`, { credentials: "include", signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(response.status === 403 ? "Only the creator can manage this permission." : "Could not load review permission.");
-        return response.json() as Promise<ReviewPermission>;
-      })
-      .then((result) => {
-        if (!controller.signal.aborted) setPermission(result);
-      })
-      .catch((cause) => {
-        if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Could not load review permission.");
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) {
-          setLoadedContentId(contentId);
-          setLoading(false);
-        }
-      });
-    return () => {
-      controller.abort();
-      saveControllerRef.current?.abort();
-      saveControllerRef.current = null;
-    };
-  }, [contentId]);
-
-  const savePermission = async (allowed: boolean) => {
-    const requestedContentId = contentId;
-    saveControllerRef.current?.abort();
-    const controller = new AbortController();
-    saveControllerRef.current = controller;
-    setSaving(true);
-    setError("");
-    try {
-      const response = await fetch(`/api/founder-review-permissions/${requestedContentId}`, {
-        method: "PUT",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          allowed,
-          ...(allowed ? { noticeVersion: FOUNDER_REVIEW_NOTICE, acknowledgeAuthority: true } : {}),
-        }),
-        signal: controller.signal,
-      });
-      if (controller.signal.aborted || currentContentIdRef.current !== requestedContentId) return;
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.message || body.error || "Could not update review permission.");
-      if (controller.signal.aborted || currentContentIdRef.current !== requestedContentId) return;
-      setPermission(body as ReviewPermission);
-      setAcknowledged(false);
-    } catch (cause) {
-      if (!controller.signal.aborted && currentContentIdRef.current === requestedContentId) {
-        setError(cause instanceof Error ? cause.message : "Could not update review permission.");
-      }
-    } finally {
-      if (currentContentIdRef.current === requestedContentId && saveControllerRef.current === controller) setSaving(false);
-      if (saveControllerRef.current === controller) saveControllerRef.current = null;
-    }
-  };
-
-  const currentPermission = loadedContentId === contentId ? permission : null;
-  const currentLoading = loadedContentId !== contentId || loading;
+function FounderReviewNotice() {
   return (
-    <section className="mb-4 rounded-xl border border-primary/25 bg-primary/5 p-4" aria-labelledby="founder-review-permission-title" data-testid="founder-review-permission">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="max-w-3xl">
-          <h3 id="founder-review-permission-title" className="font-semibold">Private troubleshooting access</h3>
-          {currentLoading ? (
-            <p className="mt-1 text-sm text-muted-foreground">Checking this creation’s permission…</p>
-          ) : (
-            <>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {currentPermission?.allowed
-                  ? `Founder review is allowed for this saved creation until ${currentPermission.expiresAt ? new Date(currentPermission.expiresAt).toLocaleString() : "its 24-hour limit"}.`
-                  : "Off by default. This setting applies only to this saved creation and expires after 24 hours if granted."}
-              </p>
-              {!currentPermission?.enabled && (
-                <p className="mt-2 rounded-md border border-border bg-background/70 p-2 text-sm" role="status">
-                  {currentPermission?.message || "Founder review is currently unavailable. Required policy prerequisites have not been recorded."}
-                </p>
-              )}
-              {currentPermission?.enabled && !currentPermission.allowed && (
-                <div className="mt-3 space-y-3">
-                  <p className="text-sm">
-                    If enabled, only the founder may inspect the full saved request and output for human troubleshooting and make native or diagnostic downloads. This is not used for training or public sharing and does not extend retention. Revoking stops future access but cannot recall downloaded copies. Remove learner or private material first, and confirm you have the necessary school authority and agreements.
-                  </p>
-                  <label className="flex items-start gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={acknowledged}
-                      onChange={(event) => setAcknowledged(event.target.checked)}
-                      className="mt-1 h-4 w-4 accent-primary"
-                      data-testid="checkbox-review-consent"
-                    />
-                    <span>I have reviewed this disclosure and confirm I have authority to grant this permission.</span>
-                  </label>
-                  <a href="/privacy#founder-review" className="text-sm text-primary underline underline-offset-4">Read the versioned privacy notice</a>
-                </div>
-              )}
-              {error && <p className="mt-2 text-sm text-destructive" role="alert">{error}</p>}
-            </>
-          )}
-        </div>
-        {!currentLoading && currentPermission?.enabled && (
-          currentPermission.allowed ? (
-            <Button size="sm" variant="outline" onClick={() => savePermission(false)} disabled={saving} data-testid="button-revoke-review">
-              {saving ? "Saving…" : "Revoke access"}
-            </Button>
-          ) : (
-            <Button size="sm" onClick={() => savePermission(true)} disabled={saving || !acknowledged} data-testid="button-grant-review">
-              {saving ? "Saving…" : "Allow founder review"}
-            </Button>
-          )
-        )}
-      </div>
-    </section>
+    <aside className="mb-4 rounded-xl border border-primary/25 bg-primary/5 p-4 text-sm" data-testid="founder-review-notice">
+      <strong>Private troubleshooting</strong>
+      <p className="mt-1 text-muted-foreground">
+        BrightBoard’s founder can inspect and download saved requests and results to investigate errors.
+        Staff and other users cannot use this access. Saved creations still expire after 24 hours;
+        this does not publish your work or use it for model training.
+      </p>
+      <a href="/privacy#founder-review" className="mt-2 inline-block text-primary underline underline-offset-4">Read the privacy notice</a>
+    </aside>
   );
 }
 
@@ -945,7 +822,7 @@ export function GeneratedContentDisplay({
           )}
         </div>
       </div>
-      {!founderReview && contentId && <CreatorReviewPermission contentId={contentId} />}
+      {!founderReview && contentId && <FounderReviewNotice />}
       {showLogoEditor && canAdjustLogo && contentId && onLogoSaved && (
         <LogoAdjustmentEditor
           key={contentId}
