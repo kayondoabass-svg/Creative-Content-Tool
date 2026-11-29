@@ -351,9 +351,10 @@ function HomeWorkspace() {
   };
 
   return (
-    <div className="flex h-full bg-background page-shell">
-      {/* Main Content — this is the single scroll container */}
-      <div className="flex-1 min-w-0 overflow-y-auto">
+    <div className="flex min-h-full flex-col bg-background page-shell" data-testid="home-workspace">
+      <div className="flex flex-1 items-stretch" data-testid="home-workspace-columns">
+      {/* Main Content */}
+      <div className="flex-1 min-w-0" data-testid="home-workspace-main">
         <div className="max-w-5xl mx-auto px-4 md:px-8 py-7 md:py-10 space-y-8">
           <div className="lg:hidden">
             <Button variant="outline" onClick={() => setMobileHistoryOpen(true)} data-testid="button-mobile-history">Recent creations ({history.length})</Button>
@@ -531,23 +532,28 @@ function HomeWorkspace() {
             />
           )}
         </div>
-        <Footer />
       </div>
 
       {/* History Sidebar */}
-      <div className="w-72 border-l bg-card/50 hidden lg:flex flex-col h-full overflow-hidden">
-        <div className="p-4 border-b shrink-0">
-          <h2 className="font-semibold text-sm">{t("home.recentCreations")}</h2>
-          <p className="text-xs text-muted-foreground mt-1">Recent creations are saved for 24 hours. Download or export to BrightboardTV to keep a copy.</p>
+      <div className="relative w-72 shrink-0 border-l bg-card/50 hidden lg:block overflow-hidden" data-testid="home-workspace-history">
+        <div className="absolute inset-0 flex flex-col" data-testid="home-workspace-history-panel">
+          <div className="p-4 border-b shrink-0">
+            <h2 className="font-semibold text-sm">{t("home.recentCreations")}</h2>
+            <p className="text-xs text-muted-foreground mt-1">Recent creations are saved for 24 hours. Download or export to BrightboardTV to keep a copy.</p>
+          </div>
+          <div className="flex-1 min-h-0">
+            <HistorySidebar
+              history={history}
+              onSelect={handleSelectHistory}
+              onDelete={handleDelete}
+              selectedId={selectedHistoryItem?.id}
+            />
+          </div>
         </div>
-        <div className="flex-1 min-h-0">
-          <HistorySidebar
-            history={history}
-            onSelect={handleSelectHistory}
-            onDelete={handleDelete}
-            selectedId={selectedHistoryItem?.id}
-          />
-        </div>
+      </div>
+      </div>
+      <div data-testid="home-workspace-footer">
+        <Footer />
       </div>
     </div>
   );
