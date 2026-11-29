@@ -14,16 +14,28 @@ const fileToolsRelease = process.argv.includes("--file-tools");
 const pdfPowerPointRelease = process.argv.includes("--pdf-powerpoint");
 const privacyRelease = process.argv.includes("--font-privacy");
 const isolationRelease = process.argv.includes("--generation-isolation");
+const accuracyRelease = process.argv.includes("--classroom-accuracy");
 const prepareOnly = process.argv.includes("--prepare-only");
-const output = path.join(root, isolationRelease ? "generated-artifacts/generation-isolation-release" : privacyRelease ? "generated-artifacts/font-privacy-release" : pdfPowerPointRelease ? "generated-artifacts/pdf-powerpoint-release" : fileToolsRelease ? "generated-artifacts/file-tools-release" : referenceRelease ? "generated-artifacts/reference-sharing-release" : worksheetOnly
+const output = path.join(root, accuracyRelease ? "generated-artifacts/classroom-accuracy-release" : isolationRelease ? "generated-artifacts/generation-isolation-release" : privacyRelease ? "generated-artifacts/font-privacy-release" : pdfPowerPointRelease ? "generated-artifacts/pdf-powerpoint-release" : fileToolsRelease ? "generated-artifacts/file-tools-release" : referenceRelease ? "generated-artifacts/reference-sharing-release" : worksheetOnly
   ? "generated-artifacts/worksheet-correction-release"
   : "generated-artifacts/complete-fix-release");
 const repo = path.join(output, "repository");
 const remote = "https://github.com/kayondoabass-svg/Creative-Content-Tool.git";
-const baseline = isolationRelease ? "ac61cbe6460424a1c41b2408627184fe011ef86a" : privacyRelease ? "01ad1a0be25af6bbc837c4d8c19765e8eae9de9f" : pdfPowerPointRelease ? "7c722002db6ba1d699ce3362ca5c17ab5dbed35c" : fileToolsRelease ? "92df80664eb3cfb7fbd61e5e31d769f272ef1b5f" : referenceRelease ? "cdd8aef01d3bffaa388d2a113b70bb21cb596376" : worksheetOnly
+const baseline = accuracyRelease ? "a315b132dae213cfdd7e5273fd3f2125a78360d2" : isolationRelease ? "ac61cbe6460424a1c41b2408627184fe011ef86a" : privacyRelease ? "01ad1a0be25af6bbc837c4d8c19765e8eae9de9f" : pdfPowerPointRelease ? "7c722002db6ba1d699ce3362ca5c17ab5dbed35c" : fileToolsRelease ? "92df80664eb3cfb7fbd61e5e31d769f272ef1b5f" : referenceRelease ? "cdd8aef01d3bffaa388d2a113b70bb21cb596376" : worksheetOnly
   ? "66010cdcb611786cac07a83b6c0e7001049a8cdf"
   : "7054aeb581a2d92e67abccf9d89081b9f1aea48b";
-const sources = isolationRelease ? [
+const sources = accuracyRelease ? [
+  "server/accuracy/maths.ts", "server/accuracy/calendar.ts", "server/accuracy/geography.ts",
+  "server/accuracy/spelling.ts", "server/accuracy/engine.ts", "server/accuracy/labels.ts",
+  "server/accuracy/accuracy.test.ts", "server/accuracy/smoke.ts",
+  "server/accuracy/data/en.aff", "server/accuracy/data/en.dic",
+  "server/accuracy/data/countries.geojson", "server/accuracy/data/DICTIONARY-LICENSE", "server/accuracy/data/README.md",
+  "server/routes.ts", "server/worksheet-export.ts", "server/release.ts",
+  "client/src/components/generated-content-display.tsx", "package.json", "package-lock.json", "tsconfig.json",
+  "script/build.ts", "script/build-accuracy-release.ts", "script/push-complete-fix-release.mjs",
+  "scripts/deploy-reference-release.sh", "scripts/release-manifest.cjs", "scripts/verify-release.cjs",
+  "docs/classroom-accuracy.md",
+] : isolationRelease ? [
   "client/src/components/prompt-input.tsx",
   "client/src/hooks/use-pdf-reference.ts",
   "client/src/lib/device-response.ts",
@@ -152,6 +164,7 @@ for (const key of Object.keys(env)) {
 }
 const cleanEnv = { PATH: process.env.PATH, HOME: process.env.HOME };
 const binaries = ["dist/index.cjs", "dist/public/index.html",
+  ...(accuracyRelease ? ["dist/accuracy-check.cjs"] : []),
   ...(isolationRelease ? ["dist/pdfExtractWorker.cjs"] : []),
   ...(referenceRelease ? ["dist/sharing-worker.mjs", "dist/sharing-update.mjs"] : [])];
 const removedFiles = privacyRelease ? ["client/public/ads.txt", "dist/public/ads.txt"] : [];
@@ -240,7 +253,7 @@ printf 'username=x-access-token\\npassword=%s\\n\\n' "$GITHUB_PAT"
   }
   step = "check staged source and release integrity";
   // Preserve upstream licence text verbatim, including its original line endings.
-  await git(["diff", "--cached", "--check", "--", ...sources.filter(file => !file.includes("/fonts/licenses/"))]);
+  await git(["diff", "--cached", "--check", "--", ...sources.filter(file => !file.includes("/fonts/licenses/") && !file.includes("/accuracy/data/"))]);
   await run(process.execPath, ["--check", "dist/index.cjs"], { cwd: repo, env: cleanEnv });
   for (const test of ["scripts/release.test.cjs", "script/legal-policies.test.mjs"]) {
     const result = await run(process.execPath, ["--test", test], { cwd: repo, env: cleanEnv });
@@ -254,7 +267,11 @@ printf 'username=x-access-token\\npassword=%s\\n\\n' "$GITHUB_PAT"
     const edits = authDiff.split("\n").filter(line => /^[+-]/.test(line) && !/^(---|\+\+\+)/.test(line));
     if (edits.some(line => !/ads\.txt|Content-Type|text\/plain|pub-8935590092792147|Advertising is not enabled/.test(line))) throw new Error("Unexpected route change outside advertising removal");
   }
-  if (fileToolsRelease || pdfPowerPointRelease || privacyRelease || isolationRelease) {
+  if (accuracyRelease) {
+    const check = await run(process.execPath, ["dist/accuracy-check.cjs"], { cwd: repo, env: cleanEnv });
+    console.log(check.stdout.trim());
+  }
+  if (fileToolsRelease || pdfPowerPointRelease || privacyRelease || isolationRelease || accuracyRelease) {
     const result = await run(path.join(root, "node_modules/.bin/tsx"), ["--test",
       "client/src/lib/file-tool-operations.test.ts", "client/src/lib/sharing-regressions.test.ts",
       ...(pdfPowerPointRelease || privacyRelease ? ["client/src/lib/pdf-powerpoint.test.ts", "client/src/lib/local-file-tools.test.ts"] : [])],
@@ -270,11 +287,11 @@ printf 'username=x-access-token\\npassword=%s\\n\\n' "$GITHUB_PAT"
   await run(process.execPath, ["scripts/release-manifest.cjs", head], { cwd: repo, env: cleanEnv });
   const assetNames = await readdir(path.join(repo, "dist/public/assets"));
   const index = await readFile(path.join(repo, "dist/public/index.html"), "utf8");
-  const expectedEntry = isolationRelease || privacyRelease || referenceRelease || fileToolsRelease || pdfPowerPointRelease ? (await readFile(path.join(root, "dist/public/index.html"), "utf8")).match(/src="\/assets\/(index-[^"]+\.js)"/)?.[1] : worksheetOnly ? "index-C-vLIhjK.js" : "index-ENfU_HP0.js";
+  const expectedEntry = accuracyRelease || isolationRelease || privacyRelease || referenceRelease || fileToolsRelease || pdfPowerPointRelease ? (await readFile(path.join(root, "dist/public/index.html"), "utf8")).match(/src="\/assets\/(index-[^"]+\.js)"/)?.[1] : worksheetOnly ? "index-C-vLIhjK.js" : "index-ENfU_HP0.js";
   if (!index.includes(expectedEntry) || !assetNames.includes(expectedEntry)) throw new Error("Unexpected verified browser build");
   step = "commit complete fix release";
   await git(["-c", "user.name=BrightBoard", "-c", "user.email=agent@brightboardapp.com",
-    "commit", "--quiet", "-m", isolationRelease ? "Repair generation isolation, PDF references and game-template sources without replacing infrastructure" : privacyRelease ? "Self-host all font families and remove Google AdSense without changing authentication" : pdfPowerPointRelease ? "Process file tools locally with preserved PDF slides, progress and cancellation" : fileToolsRelease ? "Extend file tools with Word conversion, PDF splitting and shareable downloads" : referenceRelease ? "Handle reference intent across tools; add public share viewing and checked playable puzzles" : worksheetOnly
+    "commit", "--quiet", "-m", accuracyRelease ? "Integrate local arithmetic, calendars, dictionaries and geographic rendering into existing teaching tools" : isolationRelease ? "Repair generation isolation, PDF references and game-template sources without replacing infrastructure" : privacyRelease ? "Self-host all font families and remove Google AdSense without changing authentication" : pdfPowerPointRelease ? "Process file tools locally with preserved PDF slides, progress and cancellation" : fileToolsRelease ? "Extend file tools with Word conversion, PDF splitting and shareable downloads" : referenceRelease ? "Handle reference intent across tools; add public share viewing and checked playable puzzles" : worksheetOnly
       ? "Preserve worksheet layouts during review and restore original export choices"
       : "Fix document sharing, worksheet exports and accuracy; update legal notices"]);
   const revision = (await git(["rev-parse", "HEAD"])).stdout.trim();
@@ -289,7 +306,7 @@ printf 'username=x-access-token\\npassword=%s\\n\\n' "$GITHUB_PAT"
   const confirmed = (await git(["ls-remote", "origin", "refs/heads/main"])).stdout.trim().split(/\s+/)[0];
   if (confirmed !== revision) throw new Error("Remote confirmation failed");
   const result = { revision, baseline, changedPaths: changed, githubPushVerified: true,
-    vpsDeploymentVerified: false, dependencyChanges: false, databaseMigration: false,
+    vpsDeploymentVerified: false, dependencyChanges: accuracyRelease, databaseMigration: false,
     tvInfrastructureChanged: false, existingAssetsPreserved: true };
   await writeFile(path.join(output, "PUSH-RESULT.json"), JSON.stringify(result, null, 2) + "\n");
   console.log(JSON.stringify(result, null, 2));

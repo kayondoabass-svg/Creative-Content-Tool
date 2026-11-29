@@ -23,6 +23,13 @@ export function worksheetPages(data: any): string[] {
   const illustrated = [...(data.questions || []), ...(data.sections || [])]
     .map((item: any, i: number) => ({ item, number: i + 1 }))
     .filter(({ item }) => typeof item.imageUrl === "string" && /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(item.imageUrl));
+  for (const figure of (Array.isArray(data.accuracyFigures) ? data.accuracyFigures.slice(0, 12) : [])) {
+    if (typeof figure.image === "string" && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(figure.image)) {
+      // Precision figures get their own large page: map labels and calendar
+      // numerals must not shrink into unreadable worksheet thumbnails.
+      pages.push(`<svg xmlns="http://www.w3.org/2000/svg" width="850" height="1200"><rect width="100%" height="100%" fill="white"/><text x="40" y="55" font-size="21" font-family="sans-serif">${escape(String(figure.title || "Precision resource").slice(0, 70))}</text><image href="${figure.image}" x="25" y="90" width="800" height="650" preserveAspectRatio="xMidYMid meet"/>${(Array.isArray(figure.lines) ? figure.lines.slice(0, 12) : []).map((line: string, i: number) => `<text x="40" y="${790 + i * 25}" font-size="16" font-family="sans-serif">${escape(String(line).slice(0, 85))}</text>`).join("")}<text x="40" y="1170" font-size="12" font-family="sans-serif">BrightBoard · ${escape(String(figure.kind || "resource"))} · Review lesson context</text></svg>`);
+    }
+  }
   for (let start = 0; start < illustrated.length; start += 3) {
     const body = illustrated.slice(start, start + 3).map(({ item, number }, i) => `<text x="50" y="${100 + i * 330}" font-family="sans-serif" font-size="16">Exercise / section ${number}</text><image href="${item.imageUrl}" x="50" y="${120 + i * 330}" width="750" height="270" preserveAspectRatio="xMidYMid meet"/>`).join("");
     pages.push(`<svg xmlns="http://www.w3.org/2000/svg" width="850" height="1200"><rect width="100%" height="100%" fill="white"/><text x="50" y="55" font-family="sans-serif" font-size="23">Worksheet illustrations</text>${body}<text x="50" y="1160" font-family="sans-serif" font-size="12">BrightBoard · Student worksheet · Page ${pages.length + 1}</text></svg>`);
