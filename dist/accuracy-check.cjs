@@ -22400,11 +22400,93 @@ function checkSpelling(texts, locale, allowed = []) {
 }
 
 // server/accuracy/engine.ts
+var import_sharp2 = __toESM(require("sharp"), 1);
+
+// server/accuracy/calendar-sequence.ts
 var import_sharp = __toESM(require("sharp"), 1);
+var sequenceSchema = external_exports.object({
+  kind: external_exports.literal("sequence"),
+  sequence: external_exports.enum(["weekdays", "months"]),
+  layout: external_exports.enum(["wheel", "list"]).default("list"),
+  weekStartsOn: external_exports.union([external_exports.literal(0), external_exports.literal(1)]).default(1),
+  locale: external_exports.string().max(35).default("en-US")
+}).strict();
+function sequenceSpecFromPrompt(prompt) {
+  const days = /\b(?:days?\s+of\s+(?:the\s+)?week|seven\s+days|7\s+days|weekly\s+(?:wheel|chart)|(?:image|poster|chart|wheel)\s+(?:about|of|for|showing)\s+(?:the\s+)?days)\b/i.test(prompt);
+  const months = /\b(?:months?\s+of\s+(?:the\s+)?year|names?\s+of\s+(?:the\s+)?months|(?:image|poster|chart|wheel)\s+(?:about|of|for|showing)\s+(?:the\s+)?months)\b/i.test(prompt);
+  if (!days && !months) return null;
+  if (days && months) throw new Error("Create days of the week and months of the year as separate resources so neither list is omitted.");
+  if (/\b(?:weekends?\s+only|working\s+days|business\s+days|weekdays\s+only)\b/i.test(prompt))
+    throw new Error("This renderer supports the full seven-day week. Specify 'days of the week' for a complete classroom chart.");
+  const languages = [
+    [/\bVietnamese\b/i, "vi-VN"],
+    [/\bFrench\b/i, "fr-FR"],
+    [/\bSpanish\b/i, "es-ES"],
+    [/\bGerman\b/i, "de-DE"],
+    [/\bSwahili\b/i, "sw-KE"],
+    [/\bChinese\b/i, "zh-CN"],
+    [/\bJapanese\b/i, "ja-JP"],
+    [/\bPortuguese\b/i, "pt-PT"],
+    [/\bArabic\b/i, "ar"]
+  ];
+  const locale = languages.find(([pattern]) => pattern.test(prompt))?.[1] ?? "en-US";
+  return sequenceSchema.parse({
+    kind: "sequence",
+    sequence: days ? "weekdays" : "months",
+    layout: /\b(?:wheel|circle|circular|clock)\b/i.test(prompt) ? "wheel" : "list",
+    weekStartsOn: /\b(?:start(?:s|ing)?|begin(?:s|ning)?)\s+(?:on|with|from)?\s*Sunday\b/i.test(prompt) ? 0 : 1,
+    locale
+  });
+}
+function buildCalendarSequence(raw, variation = 0) {
+  const spec = sequenceSchema.parse(raw);
+  const days = spec.sequence === "weekdays";
+  const count = days ? 7 : 12;
+  const formatter = new Intl.DateTimeFormat(spec.locale, { [days ? "weekday" : "month"]: "long", timeZone: "UTC" });
+  const labels = Array.from({ length: count }, (_, i) => formatter.format(days ? new Date(Date.UTC(2024, 0, 7 + (i + spec.weekStartsOn) % 7)) : new Date(Date.UTC(2024, i, 1))));
+  const title = days ? "Days of the Week" : "Months of the Year";
+  const palette = ["#dbeafe", "#ccfbf1", "#fef3c7", "#fce7f3", "#e0e7ff", "#dcfce7", "#ffedd5"];
+  let body;
+  if (spec.layout === "wheel") {
+    const radius = days ? 300 : 350;
+    body = `<circle cx="500" cy="530" r="${radius}" fill="none" stroke="#cbd5e1" stroke-width="10"/>`;
+    body += labels.map((label, i) => {
+      const a = -Math.PI / 2 + 2 * Math.PI * i / count;
+      const x = 500 + radius * Math.cos(a), y = 530 + radius * Math.sin(a);
+      const width = days ? 238 : 166, height = days ? 82 : 65;
+      return `<g><rect x="${x - width / 2}" y="${y - height / 2}" width="${width}" height="${height}" rx="18" fill="${palette[(i + variation) % palette.length]}" stroke="#94a3b8"/>
+        <text x="${x}" y="${y - 7}" text-anchor="middle" font-size="15" fill="#475569">${i + 1}</text>
+        <text x="${x}" y="${y + 23}" text-anchor="middle" font-size="${days ? 28 : 22}" font-weight="700">${escapeXml(label)}</text></g>`;
+    }).join("");
+    body += `<circle cx="500" cy="530" r="102" fill="#1d4ed8"/><text x="500" y="527" text-anchor="middle" fill="white" font-size="42" font-weight="700">${count}</text><text x="500" y="563" text-anchor="middle" fill="white" font-size="24">${days ? "days" : "months"}</text>`;
+  } else {
+    body = labels.map((label, i) => {
+      const columns = days ? 1 : 3, width = days ? 780 : 290;
+      const x = days ? 110 : 45 + i % 3 * 310, y = 170 + Math.floor(i / columns) * (days ? 104 : 185);
+      return `<g><rect x="${x}" y="${y}" width="${width}" height="${days ? 84 : 140}" rx="18" fill="${palette[(i + variation) % palette.length]}"/><text x="${x + width / 2}" y="${y + (days ? 53 : 82)}" text-anchor="middle" font-size="${days ? 32 : 25}" font-weight="700">${escapeXml(label)}</text></g>`;
+    }).join("");
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000"><rect width="1000" height="1000" rx="28" fill="#f8fafc"/><g font-family="DejaVu Sans, sans-serif" fill="#0f172a"><text x="500" y="90" text-anchor="middle" font-size="42" font-weight="700">${title}</text>${body}<text x="500" y="970" text-anchor="middle" font-size="17" fill="#475569">BrightBoard \xB7 ${spec.layout === "wheel" ? "Read clockwise from 1" : "In calendar order"} \xB7 ${escapeXml(spec.locale)}</text></g></svg>`;
+  return { spec, title, labels, svg, source: "Full calendar names from the installed Intl/CLDR locale data; ordered and typeset by software, not painted by an image model." };
+}
+async function renderCalendarSequence(raw, variation = 0) {
+  const resource = buildCalendarSequence(raw, variation);
+  const png = await (0, import_sharp.default)(Buffer.from(resource.svg), { limitInputPixels: 2e6 }).png().toBuffer();
+  return {
+    kind: "sequence",
+    title: resource.title,
+    lines: resource.labels,
+    source: resource.source,
+    image: `data:image/png;base64,${png.toString("base64")}`
+  };
+}
+
+// server/accuracy/engine.ts
 var mathsSchema = external_exports.object({ kind: external_exports.literal("math"), expression: external_exports.string().min(1).max(160) }).strict();
-var itemSchema = external_exports.discriminatedUnion("kind", [mathsSchema, calendarSchema, mapSchema]);
+var itemSchema = external_exports.discriminatedUnion("kind", [mathsSchema, calendarSchema, mapSchema, sequenceSchema]);
 async function renderAccuracyItem(raw, student = false) {
   const item = itemSchema.parse(raw);
+  if (item.kind === "sequence") return renderCalendarSequence(item);
   let title = "", body = "", lines = [], source = "", legend = [];
   let computedAnswer;
   if (item.kind === "math") {
@@ -22434,7 +22516,7 @@ async function renderAccuracyItem(raw, student = false) {
   }
   const height = 640 + legend.length * 24;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="${height}"><rect width="100%" height="100%" fill="white"/><g font-family="DejaVu Sans, sans-serif" fill="#0f172a"><text x="25" y="35" font-size="22">${escapeXml(title.slice(0, 80))}</text>${body}${legend.map((line, i) => `<text x="25" y="${600 + i * 24}" font-size="16">${escapeXml(line)}</text>`).join("")}<text x="25" y="${height - 12}" font-size="12">BrightBoard \xB7 ${item.kind === "map" ? "Natural Earth 1:110m \xB7 Generalized boundaries; disputed areas exist" : "Computed classroom resource \xB7 Check lesson context"}</text></g></svg>`;
-  const png = await (0, import_sharp.default)(Buffer.from(svg), { limitInputPixels: 2e6 }).png().toBuffer();
+  const png = await (0, import_sharp2.default)(Buffer.from(svg), { limitInputPixels: 2e6 }).png().toBuffer();
   return { kind: item.kind, title, lines, source, computedAnswer, image: `data:image/png;base64,${png.toString("base64")}`, spec: item };
 }
 
@@ -22445,7 +22527,10 @@ async function smoke() {
   import_strict.default.deepEqual(buildMap({ kind: "map", countries: ["UGA"] }).names, ["Uganda"]);
   (0, import_strict.default)(checkSpelling(["teacherr"], "en-US").words.includes("teacherr"));
   import_strict.default.match((await renderAccuracyItem({ kind: "map", countries: ["VNM"] })).image, /^data:image\/png;base64,/);
-  console.log("PASS: Bundled accuracy tools, local dictionaries, geographic data and PNG rendering verified. No model API called.");
+  const sequence = buildCalendarSequence(sequenceSpecFromPrompt("Days of the week wheel"));
+  import_strict.default.deepEqual(sequence.labels, ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]);
+  import_strict.default.match((await renderAccuracyItem(sequence.spec)).image, /^data:image\/png;base64,/);
+  console.log("PASS: Local calculator, month calendar, weekday renderer, dictionary and country-map checks passed. This does not certify arbitrary generated image lettering or all educational facts. No model API called.");
 }
 smoke().catch(() => {
   console.error("FAIL: Accuracy tools or reference files failed their production check. No website should be restarted.");

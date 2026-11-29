@@ -4,17 +4,19 @@ import { calculate } from "./maths";
 import { buildCalendar, calendarSchema, dateOnly } from "./calendar";
 import { buildMap, escapeXml, mapSchema } from "./geography";
 import { checkSpelling } from "./spelling";
+import { sequenceSchema, renderCalendarSequence } from "./calendar-sequence";
 
-export const ACCURACY_VERSION = "classroom-accuracy-1";
+export const ACCURACY_VERSION = "classroom-accuracy-2";
 const mathsSchema = z.object({ kind: z.literal("math"), expression: z.string().min(1).max(160) }).strict();
-export const itemSchema = z.discriminatedUnion("kind", [mathsSchema, calendarSchema, mapSchema]);
+export const itemSchema = z.discriminatedUnion("kind", [mathsSchema, calendarSchema, mapSchema, sequenceSchema]);
 export const ACCURACY_INSTRUCTIONS = `
 PRECISION TOOLS: When your JSON lesson includes arithmetic, month calendars or country maps, add "accuracyItems" (at most 4 per object, 12 in the whole document) on the relevant slide or worksheet root:
 {"kind":"math","expression":"24 * 3"} (software computes the result; never invent a result or use this for symbolic algebra);
 {"kind":"calendar","year":2028,"month":2,"weekStartsOn":1,"locale":"en-GB","events":[]} (Gregorian, explicit year/month, events must have day and label);
 {"kind":"map","countries":["UGA","VNM"]} (uppercase ISO alpha-3 country codes; no invented coordinates or map image prompts).
+{"kind":"sequence","sequence":"weekdays","layout":"wheel","weekStartsOn":1,"locale":"en-US"} (exactly 7 full day names; use sequence:"months" for 12 full month names, layout:"list" for a chart).
 Keep the existing required content schema and all requested activities. These items supplement, not replace, the lesson.
-Country boundaries and calendar grids MUST use these tools, not image prompts. Never draw a claimed accurate map or calendar with an image model.
+Country boundaries, calendar grids, day/week wheels and month-name charts MUST use these tools, not image prompts. Never draw a claimed accurate map, calendar or calendar-vocabulary lettering with an image model.
 Use accuracyItems only when relevant. Text-only lessons must retain all educational content in their text.
 For spelling, return "language" as the actual BCP47 language tag, and optional "dictionaryExceptions" for genuine proper names/subject terms (maximum 40). Do not use exceptions to hide spelling errors.
 Do not claim every fact is verified. The tools do not prove a word problem was translated into the right expression or verify historical/holiday claims.
@@ -39,6 +41,7 @@ export async function composeAccuracyFigures(images: string[]) {
 }
 export async function renderAccuracyItem(raw: unknown, student = false) {
   const item = itemSchema.parse(raw);
+  if (item.kind === "sequence") return renderCalendarSequence(item);
   let title = "", body = "", lines: string[] = [], source = "", legend: string[] = [];
   let computedAnswer: string | undefined;
   if (item.kind === "math") {

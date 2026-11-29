@@ -1,8 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeFlashcardSnapshot, catalogUploadMime } from "./managed-catalog";
+import { normalizeFlashcardSnapshot, catalogUploadMime, canEnterLibraryManagement } from "./managed-catalog";
 import { prepareShareSnapshot } from "./sharing";
 import { builtinSets, flashcardSnapshot } from "../../../shared/managed-flashcards";
+
+test("management is hidden for regular users and shown only for founder, assigned editors or matched invitations", () => {
+  const ordinary = { isOwner: false, pendingInvite: false, storageReady: true, permissions: { edit: false, publish: false, delete: false } };
+  assert.equal(canEnterLibraryManagement(undefined), false);
+  assert.equal(canEnterLibraryManagement(null), false);
+  assert.equal(canEnterLibraryManagement(ordinary), false);
+  assert.equal(canEnterLibraryManagement({ ...ordinary, isOwner: true }), true);
+  assert.equal(canEnterLibraryManagement({ ...ordinary, pendingInvite: true }), true);
+  assert.equal(canEnterLibraryManagement({ ...ordinary, permissions: { edit: true, publish: false, delete: false } }), true);
+  assert.equal(canEnterLibraryManagement({ ...ordinary, permissions: { edit: false, publish: true, delete: true } }), false);
+});
 
 test("empty-MIME file pickers accept known raster extensions without trusting arbitrary files", () => {
   assert.equal(catalogUploadMime({ name: "CAT.PNG", type: "" }), "image/png");

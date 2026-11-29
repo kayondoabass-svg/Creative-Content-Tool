@@ -1,6 +1,12 @@
 import { catalogImage } from "@shared/managed-flashcards";
 import type { CatalogAccess, FlashcardSet, FlashcardSnapshot, ManagedSet } from "@shared/managed-flashcards";
 
+// Invitation is visible only when the server matched this verified account.
+// Employment alone never grants access; the founder must assign library rights.
+export function canEnterLibraryManagement(access: CatalogAccess | null | undefined): boolean {
+  return access?.isOwner === true || access?.permissions.edit === true || access?.pendingInvite === true;
+}
+
 export function catalogUploadMime(file: { name: string; type: string }): string {
   // Some phone/desktop file pickers omit File.type. This is a request hint only:
   // the server independently verifies raster magic bytes and decodes safely.

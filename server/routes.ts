@@ -18,6 +18,7 @@ import { registerPdfExtraction } from "./pdf-extraction";
 import { gameReferenceMessages } from "./presentation-reference";
 import { validateGameContent, validateGeneratedContent } from "./generation-validation";
 import { ACCURACY_INSTRUCTIONS, clockContext, applyAccuracy, renderAccuracyItem, verifyAssertions, composeAccuracyFigures } from "./accuracy/engine";
+import { needsPrecisionImage, requiresPrecisionImage, sequenceSpecFromPrompt } from "./accuracy/calendar-sequence";
 import { checkedTemplateAnalysis } from "./template-analysis";
 import sharp from "sharp";
 import PptxGenJS from "pptxgenjs";
@@ -3404,7 +3405,7 @@ This should look like it was designed by a world-class branding agency. Make it 
 
         switch (type) {
           case "image": {
-            onProgress("Generating your image with AI...", 30);
+            onProgress("Preparing your educational image...", 30);
             const imageResult = await generateImage(prompt, gradeLevel, subject, imageOptions, referenceImage);
             const { logoSources: sources, ...finishedImage } = imageResult;
             logoSources = sources;
@@ -3545,6 +3546,9 @@ This should look like it was designed by a world-class branding agency. Make it 
         // Image gen (Imagen 4 Fast): ~$0.04/image. All values in cents.
         const costMap: Record<string, number> = { image: 4, text: 1, activity: 1, worksheet: 1, mindmap: 2 };
         let estimatedCostCents = costMap[type] ?? 1;
+        // A fully local calendar-vocabulary render incurs no image-provider cost.
+        // Existing product usage limits remain unchanged; never invent a Gemini charge.
+        if (type === "image" && parsed.generationMethod === "local-calendar-sequence") estimatedCostCents = 0;
         let costDescription = `${type} generation: "${title?.substring(0, 50) || prompt.substring(0, 50)}..."`;
         if (type === 'presentation') { const sn = slideCount || 5; estimatedCostCents = sn * 1 + 1; costDescription = `Presentation (${sn} slides): "${title?.substring(0, 50)}..."`; }
         if (type === 'storyboard') { const fc = ({ "30sec":3,"1min":6,"2min":10,"3min":12,"4min":15,"5min":18,"10min":25,"30min":50 } as any)[videoOptions?.length||"1min"]||6; estimatedCostCents = fc*1+1; costDescription = `Storyboard (${fc} frames): "${title?.substring(0,50)}..."`; }
@@ -3860,10 +3864,13 @@ This should look like it was designed by a world-class branding agency. Make it 
 
 // Image generation
 async function generateImage(prompt: string, gradeLevel?: string, subject?: string, options?: ImageOptions, referenceImage?: string) {
+  if (sequenceSpecFromPrompt(prompt) && (!referenceImage || options?.logoMode === "exact")) {
+    return generateEducationalImage(prompt, buildContext(gradeLevel, subject), extractTitle(prompt), options, referenceImage);
+  }
   // Existing explicit image edits and exact logos keep their established path.
   // New factual maps/calendars/arithmetic illustrations use data, not painted lettering.
   if (!referenceImage && options?.logoMode !== "exact" &&
-      /\b(calendar|world map|map of|country map|multiplication|addition|subtraction|arithmetic|label(?:led|ed)?|caption)\b/i.test(prompt)) {
+      needsPrecisionImage(prompt)) {
     const planned = await geminiCreate({
       messages: [{ role: "system", content: `Plan the requested educational image as JSON. ${ACCURACY_INSTRUCTIONS}
 Return {"accuracyItems":[...],"headline":"","caption":"","language":"en-US"}. Set language to the actual language requested, not always English. Use a supported precision item for a country map, monthly calendar or arithmetic expression.
@@ -3882,7 +3889,7 @@ Do not use country maps for city, river, historical or street maps. Return {"uns
       return { title: extractTitle(prompt), description: prompt, b64_json: image, options,
         accuracyItems: plan.accuracyItems, language: typeof plan.language === "string" ? plan.language : "und", logoSources: undefined };
     }
-    if (/\b(calendar|world map|map of|country map|multiplication|addition|subtraction|arithmetic)\b/i.test(prompt)) throw new Error("A supported precision specification is required; no AI-painted substitute was saved.");
+    if (requiresPrecisionImage(prompt)) throw new Error("A supported precision specification is required; no AI-painted substitute was saved.");
     const { overlayCaption } = await import("./accuracy/labels");
     const headline = typeof plan.headline === "string" ? plan.headline : "";
     const caption = typeof plan.caption === "string" ? plan.caption : "";
@@ -4425,7 +4432,7 @@ CRITICAL IMAGE DESCRIPTION RULES:
   // Generate ALL images in parallel (across all slides at once)
   const imageResults = await Promise.all(
     allImageTasks.map(async (task) => {
-      if (/\b(calendar|world map|map of|country map)\b/i.test(task.prompt)) {
+      if (needsPrecisionImage(task.prompt)) {
         const precise = await generateImage(task.prompt, gradeLevel, subject);
         if (!precise.b64_json) throw new Error("A precision illustration could not be produced.");
         return { ...task, image: `data:image/png;base64,${precise.b64_json}` };
@@ -4963,7 +4970,7 @@ ${typePrompts[worksheetType] || typePrompts.mixed}` },
     const tryGenImage = async (imagePrompt: string): Promise<string | null> => {
       if (imageCount >= MAX_IMAGES) return null;
       if (Date.now() - imageStart > IMAGE_BUDGET_MS) return null;
-      if (/\b(calendar|world map|map of|country map)\b/i.test(imagePrompt)) {
+      if (needsPrecisionImage(imagePrompt)) {
         const precise = await generateImage(imagePrompt, gradeLevel, subject);
         if (!precise.b64_json) throw new Error("The worksheet precision illustration could not be produced.");
         imageCount++;

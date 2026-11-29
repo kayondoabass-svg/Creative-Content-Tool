@@ -26,6 +26,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/use-auth";
+import { useLibraryAccess } from "@/hooks/use-library-access";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import LandingPage from "@/pages/landing";
@@ -154,6 +155,7 @@ function Router() {
 function UserMenu() {
   const { t } = useTranslation();
   const { user, isAuthenticated, isLoading, logout } = useAuth();
+  const { canManage } = useLibraryAccess();
   const { data: subscriptionStatus } = useQuery({
     queryKey: ["/api/subscription/status"],
     enabled: isAuthenticated,
@@ -207,12 +209,12 @@ function UserMenu() {
             <span>Account settings</span>
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem className="cursor-pointer" asChild>
+        {canManage && <DropdownMenuItem className="cursor-pointer" asChild>
           <Link href="/library/manage" className="flex items-center gap-2" data-testid="link-library-manage">
             <Files className="w-4 h-4" />
             <span>Flashcard library</span>
           </Link>
-        </DropdownMenuItem>
+        </DropdownMenuItem>}
         {user.isOwner && (
           <DropdownMenuItem className="cursor-pointer" asChild>
             <a href="/owner-dashboard" className="flex items-center gap-2" data-testid="link-owner-dashboard">

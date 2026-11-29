@@ -17,6 +17,17 @@ The user requested Cloudflare storage and one combined release with the
 solid-blue theme after the plan is approved and the functionality is built;
 do not publish those changes separately.
 
+Ordinary users should not see the library-management page or its navigation links.
+Show management only to the founder and staff explicitly invited/authorized by the
+founder; keep the public flashcard collection available to everyone.
+
+**Why:** The user said management is unnecessary for usual users and should appear
+only for the founder and people they hire.
+
+**How to apply:** Gate every management entry point by current library grants, not
+merely login or a job application. Preserve invitation acceptance without exposing
+editing tools before acceptance, and preserve founder-only staff/hiring controls.
+
 The user also requested clickable generation expenses with preview and downloads
 of the actual saved output for founder-only error diagnosis; “others should not.”
 Include that feature in the same combined release, not staff privileges.

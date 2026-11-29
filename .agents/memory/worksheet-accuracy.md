@@ -21,6 +21,17 @@ Use computed arithmetic/calendar values and reviewed geographic datasets as the 
 
 **How to apply:** Keep validation scope explicit, preserve legitimate false quiz statements and distractors, and carry the same computed resources through saved content, sharing and exports. Do not imply that word-problem interpretation, unsupported languages or disputed boundaries were certified.
 
+Passing standalone calculator/calendar/dictionary/map smoke checks does not prove
+that image-generation routing used those tools or that bitmap lettering is correct.
+
+**Why:** The user supplied a malformed days-of-the-week wheel after the accuracy
+release; calendar-keyword routing had omitted weekday vocabulary and the dictionary
+could not see text painted inside the image.
+
+**How to apply:** Test the actual generation entry point and exported bytes for
+reported prompts. Use canonical labels and deterministic layout for precision
+figures; never advertise generic image lettering as verified without checking it.
+
 Puzzles published from Games should share the checked grid, not regenerate a random puzzle for each recipient.
 
 **Why:** The user asked to incorporate puzzles into generation and sharing, then requested a Puzzles entry under Games.
