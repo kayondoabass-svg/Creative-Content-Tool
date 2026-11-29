@@ -9,7 +9,7 @@ import { useEffect } from "react";
 
 const steps = [
   { icon: UserPlus, color: "from-blue-500 to-cyan-500", titleKey: "howItWorks.step1Title", descKey: "howItWorks.step1Desc", detailKeys: ["howItWorks.step1Detail1", "howItWorks.step1Detail2", "howItWorks.step1Detail3"] },
-  { icon: Lightbulb, color: "from-purple-500 to-violet-500", titleKey: "howItWorks.step2Title", descKey: "howItWorks.step2Desc", detailKeys: ["howItWorks.step2Detail1", "howItWorks.step2Detail2", "howItWorks.step2Detail3"] },
+  { icon: Lightbulb, color: "from-blue-600 to-blue-600", titleKey: "howItWorks.step2Title", descKey: "howItWorks.step2Desc", detailKeys: ["howItWorks.step2Detail1", "howItWorks.step2Detail2", "howItWorks.step2Detail3"] },
   { icon: Sparkles, color: "from-amber-500 to-orange-500", titleKey: "howItWorks.step3Title", descKey: "howItWorks.step3Desc", detailKeys: ["howItWorks.step3Detail1", "howItWorks.step3Detail2", "howItWorks.step3Detail3"] },
   { icon: Download, color: "from-green-500 to-emerald-500", titleKey: "howItWorks.step4Title", descKey: "howItWorks.step4Desc", detailKeys: ["howItWorks.step4Detail1", "howItWorks.step4Detail2", "howItWorks.step4Detail3"] },
 ];
@@ -20,8 +20,8 @@ const contentTypes = [
   { icon: FileText, color: "from-teal-500 to-cyan-500", titleKey: "howItWorks.typeTextTitle", descKey: "howItWorks.typeTextDesc", examplesKey: "howItWorks.typeTextExamples" },
   { icon: FileSpreadsheet, color: "from-orange-500 to-amber-500", titleKey: "howItWorks.typeWorksheetTitle", descKey: "howItWorks.typeWorksheetDesc", examplesKey: "howItWorks.typeWorksheetExamples" },
   { icon: Gamepad2, color: "from-green-500 to-emerald-500", titleKey: "howItWorks.typeGameTitle", descKey: "howItWorks.typeGameDesc", examplesKey: "howItWorks.typeGameExamples" },
-  { icon: Video, color: "from-purple-500 to-violet-500", titleKey: "howItWorks.typeVideoTitle", descKey: "howItWorks.typeVideoDesc", examplesKey: "howItWorks.typeVideoExamples" },
-  { icon: Lightbulb, color: "from-violet-500 to-teal-500", titleKey: "howItWorks.typeMindmapTitle", descKey: "howItWorks.typeMindmapDesc", examplesKey: "howItWorks.typeMindmapExamples" },
+  { icon: Video, color: "from-blue-600 to-blue-600", titleKey: "howItWorks.typeVideoTitle", descKey: "howItWorks.typeVideoDesc", examplesKey: "howItWorks.typeVideoExamples" },
+  { icon: Lightbulb, color: "from-sky-600 to-sky-600", titleKey: "howItWorks.typeMindmapTitle", descKey: "howItWorks.typeMindmapDesc", examplesKey: "howItWorks.typeMindmapExamples" },
 ];
 
 export default function HowItWorks() {
@@ -51,7 +51,7 @@ export default function HowItWorks() {
         </Link>
 
         <div className="text-center mb-16">
-          <h1 className="text-4xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-primary via-purple-500 to-teal-500 bg-clip-text text-transparent" data-testid="text-how-it-works-title">
+          <h1 className="text-4xl md:text-5xl font-bold mb-4 text-primary" data-testid="text-how-it-works-title">
             {t("howItWorks.title")}
           </h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
@@ -69,11 +69,11 @@ export default function HowItWorks() {
               return (
                 <div key={index} className="flex gap-6 items-start" data-testid={`how-step-${index}`}>
                   <div className="flex flex-col items-center flex-shrink-0">
-                    <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${step.color} flex items-center justify-center shadow-lg`}>
-                      <IconComponent className="w-8 h-8 text-white" />
+                    <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center shadow-lg">
+                      <IconComponent className="w-8 h-8 text-primary-foreground" />
                     </div>
                     {index < steps.length - 1 && (
-                      <div className="w-0.5 h-12 bg-gradient-to-b from-primary/50 to-transparent mt-2" />
+                      <div className="w-0.5 h-12 bg-primary/30 mt-2" />
                     )}
                   </div>
                   <div className="flex-1 pt-1">
@@ -107,11 +107,11 @@ export default function HowItWorks() {
               const IconComponent = type.icon;
               return (
                 <Card key={index} className="overflow-hidden" data-testid={`content-type-${index}`}>
-                  <div className={`h-3 bg-gradient-to-r ${type.color}`} />
+                  <div className="h-3 bg-primary" />
                   <CardContent className="p-6">
                     <div className="flex items-center gap-3 mb-3">
-                      <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${type.color} flex items-center justify-center`}>
-                        <IconComponent className="w-5 h-5 text-white" />
+                      <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
+                      <IconComponent className="w-5 h-5 text-primary-foreground" />
                       </div>
                       <h3 className="font-bold text-lg">{t(type.titleKey)}</h3>
                     </div>
@@ -153,7 +153,7 @@ export default function HowItWorks() {
         </section>
 
         <section className="mb-20">
-          <Card className="p-8 bg-gradient-to-br from-primary/10 to-purple-500/10 border-primary/20">
+          <Card className="p-8 bg-primary/10 border-primary/20">
             <div className="max-w-2xl mx-auto text-center">
               <GraduationCap className="w-10 h-10 text-primary mx-auto mb-4" />
               <h2 className="text-2xl font-bold mb-3">{t("howItWorks.freeTitle")}</h2>

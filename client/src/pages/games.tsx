@@ -192,17 +192,17 @@ const sampleGameData: Record<GameType, { title: string; data: any }> = {
 };
 
 const gameCards: { id: GameType; name: string; Icon: LucideIcon; color: string }[] = [
-  { id: "luckySpinner", name: "Lucky Spinner", Icon: CircleDot, color: "from-purple-500 to-purple-600" },
+  { id: "luckySpinner", name: "Lucky Spinner", Icon: CircleDot, color: "from-blue-600 to-blue-600" },
   { id: "mysteryBox", name: "Mystery Box", Icon: Package, color: "from-amber-500 to-orange-500" },
   { id: "memoryMatch", name: "Memory Match", Icon: Layers, color: "from-blue-500 to-cyan-500" },
   { id: "quickCatch", name: "Quick Catch", Icon: Target, color: "from-red-500 to-pink-500" },
   { id: "factOrFib", name: "Fact or Fib", Icon: CheckCircle, color: "from-green-500 to-emerald-500" },
-  { id: "wordHunt", name: "Word Hunt", Icon: Search, color: "from-indigo-500 to-blue-500" },
+  { id: "wordHunt", name: "Word Hunt", Icon: Search, color: "from-sky-600 to-sky-600" },
   { id: "letterRescue", name: "Letter Rescue", Icon: Type, color: "from-teal-500 to-cyan-500" },
   { id: "treasureChest", name: "Treasure Chest", Icon: Gift, color: "from-yellow-500 to-amber-500" },
-  { id: "letterScramble", name: "Letter Scramble", Icon: Shuffle, color: "from-fuchsia-500 to-purple-500" },
+  { id: "letterScramble", name: "Letter Scramble", Icon: Shuffle, color: "from-cyan-600 to-cyan-600" },
   { id: "popAndLearn", name: "Pop & Learn", Icon: Circle, color: "from-rose-500 to-red-500" },
-  { id: "brainBattle", name: "Brain Battle", Icon: Brain, color: "from-violet-500 to-indigo-500" },
+  { id: "brainBattle", name: "Brain Battle", Icon: Brain, color: "from-blue-700 to-blue-700" },
   { id: "missingPiece", name: "Missing Piece", Icon: PenTool, color: "from-slate-500 to-gray-600" },
 ];
 
@@ -222,14 +222,14 @@ export default function GamesPage() {
   const activeGameData = activeGame ? sampleGameData[activeGame] : null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-accent/5">
+    <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-6">
         <div className="flex items-center gap-4 mb-8">
           <Button variant="ghost" size="icon" onClick={() => setLocation("/")} data-testid="button-back">
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>
-            <h1 className="text-3xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+            <h1 className="text-3xl font-bold text-primary">
               Play Games
             </h1>
             <p className="text-muted-foreground">Tap any game to start playing!</p>
@@ -238,7 +238,7 @@ export default function GamesPage() {
 
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           <button type="button" onClick={() => setPuzzlesOpen(true)} className="group overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm hover:shadow-lg transition-all text-center" aria-label="Open Puzzles">
-            <div className="h-24 bg-gradient-to-br from-teal-500 to-cyan-600 flex items-center justify-center"><Puzzle className="h-10 w-10 text-white" /></div>
+            <div className="h-24 bg-cyan-600 flex items-center justify-center"><Puzzle className="h-10 w-10 text-white" /></div>
             <div className="p-4"><h3 className="font-bold text-lg">Puzzles</h3><p className="text-sm text-muted-foreground mt-1">Build, play and share word searches</p></div>
           </button>
           {gameCards.map((game) => (
@@ -248,8 +248,8 @@ export default function GamesPage() {
               onClick={() => handlePlayGame(game.id)}
               data-testid={`game-card-${game.id}`}
             >
-              <div className={`h-24 bg-gradient-to-br ${game.color} flex items-center justify-center`}>
-                <game.Icon className="h-12 w-12 text-white group-hover:scale-110 transition-transform" />
+              <div className="h-24 bg-primary flex items-center justify-center">
+                <game.Icon className="h-12 w-12 text-primary-foreground group-hover:scale-110 transition-transform" />
               </div>
               <div className="p-4 text-center">
                 <h3 className="font-bold text-lg">{game.name}</h3>

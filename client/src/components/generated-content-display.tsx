@@ -146,8 +146,8 @@ export function GeneratedContentDisplay({
     return (
       <Card className="p-8 flex flex-col items-center justify-center min-h-[400px] animate-pulse-glow">
         <div className="relative">
-          <div className="w-20 h-20 rounded-full bg-gradient-to-r from-primary via-accent to-chart-4 animate-gradient" />
-          <Loader2 className="h-10 w-10 text-white absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-spin" />
+          <div className="w-20 h-20 rounded-full bg-primary" />
+          <Loader2 className="h-10 w-10 text-primary-foreground absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-spin" />
         </div>
         <p className="mt-6 text-lg font-medium">Creating your content...</p>
         <p className="mt-2 text-sm text-muted-foreground">This may take a moment</p>
@@ -158,8 +158,8 @@ export function GeneratedContentDisplay({
   if (!content) {
     if (isFirstTimeUser && onPromptSelect) {
       return (
-        <Card className="p-6 flex flex-col items-center justify-center min-h-[400px] bg-gradient-to-b from-muted/10 to-muted/30">
-          <div className="w-16 h-16 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center mb-4">
+        <Card className="p-6 flex flex-col items-center justify-center min-h-[400px] bg-muted/20">
+          <div className="w-16 h-16 rounded-full bg-primary/15 flex items-center justify-center mb-4">
             <Sparkles className="h-8 w-8 text-primary" />
           </div>
           <p className="text-xl font-semibold text-foreground">Welcome to BrightBoard!</p>
@@ -463,7 +463,7 @@ export function GeneratedContentDisplay({
             pptSlide.addText(gd?.word || slide.title, {
               x: CX, y: 0.5, w: CW / 2 - 0.15, h: 3.5,
               fontSize: 36, bold: true, color: "FFFFFF", align: "center", valign: "middle",
-              fill: { color: "7C3AED" },
+              fill: { color: "1769C2" },
             });
             pptSlide.addText(gd?.definition || "", {
               x: CX + CW / 2 + 0.05, y: 0.5, w: CW / 2 - 0.1, h: 3.5,
@@ -987,17 +987,17 @@ function PresentationContent({ content }: { content: string }) {
                 </Badge>
               )}
               {transition && transition !== "none" && (
-                <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0" data-testid="badge-presentation-transition">
+                <Badge className="bg-amber-500 text-white border-0" data-testid="badge-presentation-transition">
                   {transition.charAt(0).toUpperCase() + transition.slice(1)} Transition
                 </Badge>
               )}
               {transition && transition !== "none" && data.transitionDelay > 0 && (
-                <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0" data-testid="badge-transition-delay">
+                <Badge className="bg-amber-500 text-white border-0" data-testid="badge-transition-delay">
                   {data.transitionDelay}s Delay
                 </Badge>
               )}
               {tapToReveal && (
-                <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0" data-testid="badge-tap-to-reveal">
+                <Badge className="bg-amber-500 text-white border-0" data-testid="badge-tap-to-reveal">
                   Tap to Reveal
                 </Badge>
               )}
@@ -1005,7 +1005,7 @@ function PresentationContent({ content }: { content: string }) {
           </div>
           <div className="grid gap-4">
             {data.slideLimitReached && (
-              <div className="bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/30 rounded-xl p-4 flex items-center gap-3" data-testid="banner-slide-limit">
+              <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 flex items-center gap-3" data-testid="banner-slide-limit">
                 <div className="flex-shrink-0 w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center">
                   <Crown className="w-5 h-5 text-amber-500" />
                 </div>
@@ -1013,7 +1013,7 @@ function PresentationContent({ content }: { content: string }) {
                   <p className="font-semibold text-sm">You requested {data.requestedSlides} slides, but free accounts are limited to {data.maxFreeSlides} slides.</p>
                   <p className="text-xs text-muted-foreground">Upgrade to Premium for up to 20 slides per presentation, HD/4K images, and more.</p>
                 </div>
-                <a href="/pricing" className="flex-shrink-0 bg-gradient-to-r from-amber-500 to-orange-500 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:opacity-90 transition-opacity" data-testid="link-upgrade-slides">
+                <a href="/pricing" className="flex-shrink-0 bg-amber-500 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:opacity-90 transition-opacity" data-testid="link-upgrade-slides">
                   Upgrade
                 </a>
               </div>
@@ -1228,7 +1228,7 @@ function ActivityContent({ content }: { content: string }) {
           return game.wheelSegments?.map((seg: any, i: number) => (
             <Card key={i} className="p-3 bg-muted/30">
               <div className="flex items-start gap-3">
-                <div className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs text-white" style={{ backgroundColor: seg.color || "#8B5CF6" }}>
+                <div className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs text-white" style={{ backgroundColor: seg.color || "#1769C2" }}>
                   {i + 1}
                 </div>
                 <div className="flex-1">
@@ -1246,7 +1246,7 @@ function ActivityContent({ content }: { content: string }) {
           return (
             <div className="grid grid-cols-4 gap-2">
               {boxes.map((box: any, i: number) => (
-                <Card key={i} className="p-2 text-center bg-gradient-to-br from-primary/20 to-accent/20 hover-elevate cursor-pointer">
+                <Card key={i} className="p-2 text-center bg-primary/10 hover-elevate cursor-pointer">
                   <div className="font-bold text-lg">{box.number || i + 1}</div>
                   <p className="text-xs text-muted-foreground truncate">{box.question || box.content}</p>
                   <p className="text-xs text-accent mt-1">{box.points || box.reward}</p>
@@ -1463,7 +1463,7 @@ function StoryboardContent({ content }: { content: string }) {
         
         <div className="grid gap-4">
           {frames.map((frame, index) => (
-            <Card key={index} className="p-4 bg-gradient-to-r from-muted/50 to-muted/20">
+            <Card key={index} className="p-4 bg-muted/30">
               <div className="flex flex-col sm:flex-row items-start gap-4">
                 <div className="flex-shrink-0 w-full sm:w-32 relative">
                   {frame.image ? (
@@ -1657,9 +1657,9 @@ function WorksheetContent({ content }: { content: string }) {
         )}
         {showLogo && (
           <div className="flex items-center gap-1 justify-center mt-2" data-testid="logo-badge-worksheet">
-            <div className={`flex items-center gap-1 rounded-full px-2.5 py-0.5 border ${bw("bg-purple-50 dark:bg-purple-950/30 border-purple-200 dark:border-purple-800", "border-black bg-white")}`}>
+            <div className={`flex items-center gap-1 rounded-full px-2.5 py-0.5 border ${bw("bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800", "border-black bg-white")}`}>
               <img src="/logo.png" alt="" className="w-4 h-4 rounded bg-white p-0.5 object-contain" />
-              <span className={`text-[10px] font-semibold ${bw("text-purple-700 dark:text-purple-300", "text-black")}`}>brightboardapp.com</span>
+              <span className={`text-[10px] font-semibold ${bw("text-blue-700 dark:text-blue-300", "text-black")}`}>brightboardapp.com</span>
             </div>
           </div>
         )}
@@ -1888,7 +1888,7 @@ function WorksheetContent({ content }: { content: string }) {
         <div className="space-y-6">
           {sections.map((section: any, idx: number) => (
             <Card key={idx}
-              className={`p-4 ${isBlackWhite ? "bg-white border-2 border-black" : "bg-gradient-to-r from-muted/50 to-muted/20"}`}
+              className={`p-4 ${isBlackWhite ? "bg-white border-2 border-black" : "bg-muted/30"}`}
               data-testid={`worksheet-section-${idx}`}>
               <div className={`flex gap-3 ${section.imageUrl ? "items-start" : ""}`}>
                 {section.imageUrl && (

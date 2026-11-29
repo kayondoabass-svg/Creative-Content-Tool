@@ -20,8 +20,8 @@ const features = [
   },
   {
     icon: Brain,
-    color: "from-purple-500 to-violet-500",
-    bg: "bg-purple-500/10",
+    color: "from-blue-600 to-blue-600",
+    bg: "bg-blue-500/10",
     title: "Mind Maps",
     desc: "Visualise any topic with beautiful, downloadable AI mind maps.",
     badge: null,
@@ -78,7 +78,7 @@ const audiences = [
 const CtaButton = ({ label = "Get Started Free — No Credit Card", size = "lg" }: { label?: string; size?: "lg" | "default" }) => (
   <Button
     size={size}
-    className="w-full sm:w-auto bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-600/90 text-white shadow-lg shadow-primary/30 text-base font-bold px-8 py-6 h-auto rounded-xl"
+    className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/30 text-base font-bold px-8 py-6 h-auto rounded-xl"
     asChild
     data-testid="button-ads-cta"
   >
@@ -92,7 +92,7 @@ const CtaButton = ({ label = "Get Started Free — No Credit Card", size = "lg" 
 
 export default function AdsLanding() {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background via-background to-muted/40 flex flex-col">
+    <div className="min-h-screen bg-background flex flex-col">
 
       {/* Minimal Nav */}
       <nav className="sticky top-0 z-50 bg-background/90 backdrop-blur border-b px-4 py-3 flex items-center justify-between">
@@ -104,7 +104,7 @@ export default function AdsLanding() {
           <Button variant="ghost" size="sm" asChild data-testid="button-ads-login">
             <Link href="/login">Sign In</Link>
           </Button>
-          <Button size="sm" asChild className="bg-primary text-white" data-testid="button-ads-signup-nav">
+          <Button size="sm" asChild className="bg-primary text-primary-foreground" data-testid="button-ads-signup-nav">
             <Link href="/signup">Start Free</Link>
           </Button>
         </div>
@@ -119,7 +119,7 @@ export default function AdsLanding() {
           </Badge>
 
           <h1 className="text-4xl md:text-5xl font-extrabold leading-tight mb-4 tracking-tight">
-            <span className="bg-gradient-to-r from-primary via-purple-500 to-teal-500 bg-clip-text text-transparent">
+            <span className="text-primary">
               Save 5 Hours Every Week
             </span>
             <span className="block mt-1 text-foreground text-3xl md:text-4xl">
@@ -184,7 +184,7 @@ export default function AdsLanding() {
           <h2 className="text-2xl font-bold text-center mb-6">Teachers Love BrightBoard</h2>
           <div className="flex flex-col gap-4">
             {testimonials.map((t) => (
-              <Card key={t.name} className="p-4 border-primary/10 bg-gradient-to-br from-primary/5 to-transparent" data-testid={`card-testimonial-${t.name.split(' ')[0].toLowerCase()}`}>
+              <Card key={t.name} className="p-4 border-primary/10 bg-primary/5" data-testid={`card-testimonial-${t.name.split(' ')[0].toLowerCase()}`}>
                 <div className="flex gap-1 mb-2">
                   {Array.from({ length: t.stars }).map((_, i) => (
                     <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
@@ -202,9 +202,9 @@ export default function AdsLanding() {
 
         {/* ── FINAL CTA ── */}
         <section className="px-4 pb-16 max-w-2xl mx-auto">
-          <Card className="p-6 md:p-8 text-center bg-gradient-to-br from-primary/10 via-purple-500/10 to-teal-500/10 border-primary/20">
-            <div className="w-14 h-14 bg-gradient-to-br from-primary to-purple-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
-              <Sparkles className="w-7 h-7 text-white" />
+          <Card className="p-6 md:p-8 text-center bg-primary/10 border-primary/20">
+            <div className="w-14 h-14 bg-primary rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+              <Sparkles className="w-7 h-7 text-primary-foreground" />
             </div>
             <h2 className="text-2xl md:text-3xl font-bold mb-2">Ready to Save Hours Every Week?</h2>
             <p className="text-muted-foreground mb-6 text-sm">Join thousands of educators across Southeast Asia who create better content in less time.</p>

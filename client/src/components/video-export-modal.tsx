@@ -143,9 +143,9 @@ export function VideoExportModal({ isOpen, onClose, content, storyboardData }: V
           </div>
 
           {!isPremium && (
-            <div className="bg-gradient-to-r from-purple-500/10 to-teal-500/10 border border-purple-500/20 rounded-lg p-4">
+            <div className="bg-primary/10 border border-primary/20 rounded-lg p-4">
               <div className="flex items-start gap-3">
-                <Crown className="h-5 w-5 text-purple-500 mt-0.5" />
+                <Crown className="h-5 w-5 text-primary mt-0.5" />
                 <div className="space-y-2">
                   <h4 className="font-medium text-sm">Unlock Premium Video Features</h4>
                   <p className="text-xs text-muted-foreground">

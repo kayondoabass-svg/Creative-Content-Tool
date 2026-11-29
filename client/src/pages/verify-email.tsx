@@ -115,7 +115,7 @@ export default function VerifyEmailPage() {
           <CardContent className="pt-8 pb-8">
             <div className="flex flex-col items-center text-center space-y-4">
               <img src="/brand-logo.svg" alt="BrightBoard" className="mb-2 h-20 w-44 rounded-lg bg-white/90 p-2 object-contain" />
-              <div className="w-20 h-20 rounded-full bg-gradient-to-r from-green-500 to-emerald-500 flex items-center justify-center animate-pulse">
+              <div className="w-20 h-20 rounded-full bg-green-600 flex items-center justify-center animate-pulse">
                 <CheckCircle className="w-10 h-10 text-white" />
               </div>
               <h2 className="text-2xl font-bold text-green-600 dark:text-green-400">
@@ -138,11 +138,11 @@ export default function VerifyEmailPage() {
         <div className="text-center space-y-2">
           <img src="/brand-logo.svg" alt="BrightBoard" className="mx-auto mb-4 h-20 w-44 rounded-lg bg-white/90 p-2 object-contain" />
           <div className="flex justify-center">
-            <div className="w-20 h-20 rounded-full bg-gradient-to-r from-purple-600 to-teal-500 flex items-center justify-center shadow-lg">
-              <Mail className="w-10 h-10 text-white" />
+            <div className="w-20 h-20 rounded-full bg-primary flex items-center justify-center shadow-lg">
+              <Mail className="w-10 h-10 text-primary-foreground" />
             </div>
           </div>
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-600 to-teal-500 bg-clip-text text-transparent">
+          <h1 className="text-3xl font-bold text-primary">
             Verify Your Email
           </h1>
           <p className="text-muted-foreground">
@@ -190,7 +190,7 @@ export default function VerifyEmailPage() {
               
               <Button 
                 type="submit" 
-                className="w-full h-12 text-lg bg-gradient-to-r from-purple-600 to-teal-500 hover:from-purple-700 hover:to-teal-600 shadow-lg"
+                className="w-full h-12 text-lg bg-primary hover:bg-primary/90 shadow-lg"
                 disabled={isVerifying || verificationCode.length !== 6}
                 data-testid="button-verify"
               >

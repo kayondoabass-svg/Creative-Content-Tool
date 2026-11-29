@@ -51,16 +51,16 @@ interface ExpenseSummary {
 const categoryInfo: Record<string, { label: string; icon: any; color: string }> = {
   openai: { label: expenseProviderLabels.openai, icon: Bot, color: "bg-emerald-500" },
   gemini: { label: expenseProviderLabels.gemini, icon: Bot, color: "bg-emerald-500" },
-  afroai: { label: expenseProviderLabels.afroai, icon: Mail, color: "bg-violet-500" },
+  afroai: { label: expenseProviderLabels.afroai, icon: Mail, color: "bg-blue-600" },
   resend: { label: "Resend Emails", icon: Mail, color: "bg-blue-500" },
   replit: { label: "Replit", icon: Cloud, color: "bg-orange-500" },
   cloudflare: { label: "Cloudflare", icon: SiCloudflare, color: "bg-yellow-500" },
   amazon: { label: "Amazon/AWS", icon: Cloud, color: "bg-amber-600" },
-  paddle: { label: "Paddle Fees", icon: CreditCard, color: "bg-indigo-500" },
+  paddle: { label: "Paddle Fees", icon: CreditCard, color: "bg-sky-600" },
   tiktok_ads: { label: "TikTok Ads", icon: SiTiktok, color: "bg-pink-500" },
   meta_ads: { label: "Meta Ads", icon: SiFacebook, color: "bg-blue-600" },
   google_ads: { label: "Google Ads", icon: SiGoogle, color: "bg-red-500" },
-  domain: { label: "Domain", icon: Globe, color: "bg-purple-500" },
+  domain: { label: "Domain", icon: Globe, color: "bg-primary" },
   other: { label: "Other", icon: MoreHorizontal, color: "bg-gray-500" },
 };
 
@@ -279,7 +279,7 @@ export default function OwnerExpenses() {
                   >
                     <div className="flex items-center gap-2 mb-2">
                       <div className={`p-1.5 rounded ${info.color}`}>
-                        <IconComponent className="h-3 w-3 text-white" />
+                          <IconComponent className={`h-3 w-3 ${info.color === "bg-primary" ? "text-primary-foreground" : "text-white"}`} />
                       </div>
                       <span className="text-xs font-medium truncate">{info.label}</span>
                     </div>
@@ -411,7 +411,7 @@ export default function OwnerExpenses() {
                     >
                       <div className="flex items-center gap-3">
                         <div className={`p-2 rounded ${info.color}`}>
-                          <IconComponent className="h-4 w-4 text-white" />
+                          <IconComponent className={`h-4 w-4 ${info.color === "bg-primary" ? "text-primary-foreground" : "text-white"}`} />
                         </div>
                         <div>
                           <div className="font-medium">{expense.description}</div>

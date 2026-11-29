@@ -96,11 +96,11 @@ export default function SignupPage() {
           <CardHeader className="text-center">
             <img src="/brand-logo.svg" alt="BrightBoard" className="mx-auto mb-4 h-20 w-44 rounded-lg bg-white/90 p-2 object-contain" />
             <div className="flex justify-center mb-4">
-              <div className="w-16 h-16 rounded-full bg-gradient-to-r from-purple-600 to-teal-500 flex items-center justify-center">
-                <CheckCircle className="w-8 h-8 text-white" />
+              <div className="w-16 h-16 rounded-full bg-primary flex items-center justify-center">
+                <CheckCircle className="w-8 h-8 text-primary-foreground" />
               </div>
             </div>
-            <CardTitle className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-teal-500 bg-clip-text text-transparent">
+            <CardTitle className="text-2xl font-bold text-primary">
               Verify Your Email
             </CardTitle>
             <CardDescription>We sent a 6-digit code to <strong>{email}</strong></CardDescription>
@@ -116,7 +116,7 @@ export default function SignupPage() {
                   data-testid="input-verification-code" />
               </div>
               <Button type="submit"
-                className="w-full bg-gradient-to-r from-purple-600 to-teal-500 hover:from-purple-700 hover:to-teal-600"
+                className="w-full bg-primary hover:bg-primary/90"
                 disabled={isVerifying || verificationCode.length !== 6} data-testid="button-verify">
                 {isVerifying ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Verifying...</> : "Verify Email"}
               </Button>
@@ -186,7 +186,7 @@ export default function SignupPage() {
             </div>
 
             <Button type="submit"
-              className="w-full bg-gradient-to-r from-purple-600 to-teal-500 hover:from-purple-700 hover:to-teal-600"
+              className="w-full bg-primary hover:bg-primary/90"
               disabled={isSigningUp} data-testid="button-signup">
               {isSigningUp ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Creating Account...</> : "Create Account"}
             </Button>

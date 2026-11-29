@@ -239,18 +239,18 @@ function generateBlogHtml(slug: string): string {
   return `
   <div id="ssr-article" style="font-family:Georgia,serif;max-width:780px;margin:0 auto;padding:24px 20px;color:#1a1a1a;line-height:1.75">
     <nav style="margin-bottom:16px;font-size:14px">
-      <a href="${BASE}" style="color:#7c3aed;text-decoration:none">BrightBoard</a>
-      &rsaquo; <a href="${BASE}/blog" style="color:#7c3aed;text-decoration:none">Blog</a>
+      <a href="${BASE}" style="color:#1769c2;text-decoration:none">BrightBoard</a>
+      &rsaquo; <a href="${BASE}/blog" style="color:#1769c2;text-decoration:none">Blog</a>
       &rsaquo; ${article.category}
     </nav>
     <article>
       <h1 style="font-size:2rem;font-weight:700;line-height:1.25;margin-bottom:16px">${article.title}</h1>
-      <p style="font-size:1.125rem;color:#555;border-left:4px solid #7c3aed;padding-left:16px;margin-bottom:32px">${article.excerpt}</p>
+      <p style="font-size:1.125rem;color:#555;border-left:4px solid #1769c2;padding-left:16px;margin-bottom:32px">${article.excerpt}</p>
       ${sectionsHtml}
-      <div style="margin-top:40px;padding:24px;background:#f5f3ff;border-radius:12px;text-align:center">
+      <div style="margin-top:40px;padding:24px;background:#eaf3fc;border-radius:12px;text-align:center">
         <h3 style="font-size:1.25rem;font-weight:700;margin-bottom:8px">Put this into practice with BrightBoard</h3>
         <p style="color:#555;margin-bottom:16px">Create AI-powered presentations, worksheets, games and more — designed specifically for teachers.</p>
-        <a href="${BASE}/signup" style="background:#7c3aed;color:#fff;padding:10px 24px;border-radius:8px;text-decoration:none;font-weight:600">Get Started Free</a>
+        <a href="${BASE}/signup" style="background:#1769c2;color:#fff;padding:10px 24px;border-radius:8px;text-decoration:none;font-weight:600">Get Started Free</a>
       </div>
     </article>
   </div>`;
@@ -285,20 +285,20 @@ const INTERNAL_LINKS_FOOTER = `
   <footer id="ssr-links" style="font-family:sans-serif;max-width:780px;margin:32px auto;padding:24px 20px;border-top:1px solid #e5e7eb;color:#555;font-size:14px">
     <p style="font-weight:600;margin-bottom:12px">Explore BrightBoard</p>
     <nav style="display:flex;flex-wrap:wrap;gap:12px">
-      <a href="${BASE}/" style="color:#7c3aed;text-decoration:none">Home</a>
-      <a href="${BASE}/features" style="color:#7c3aed;text-decoration:none">Features</a>
-      <a href="${BASE}/how-it-works" style="color:#7c3aed;text-decoration:none">How It Works</a>
-      <a href="${BASE}/pricing" style="color:#7c3aed;text-decoration:none">Pricing</a>
-      <a href="${BASE}/about" style="color:#7c3aed;text-decoration:none">About</a>
-      <a href="${BASE}/blog" style="color:#7c3aed;text-decoration:none">Blog</a>
-      <a href="${BASE}/resources" style="color:#7c3aed;text-decoration:none">Free Resources</a>
-      <a href="${BASE}/teaching-tips" style="color:#7c3aed;text-decoration:none">Teaching Tips</a>
-      <a href="${BASE}/studio" style="color:#7c3aed;text-decoration:none">Teacher Studio</a>
-      <a href="${BASE}/contact" style="color:#7c3aed;text-decoration:none">Contact</a>
-      <a href="${BASE}/affiliate" style="color:#7c3aed;text-decoration:none">Affiliate Program</a>
-      <a href="${BASE}/privacy" style="color:#7c3aed;text-decoration:none">Privacy Policy</a>
-      <a href="${BASE}/terms" style="color:#7c3aed;text-decoration:none">Terms of Service</a>
-      <a href="${BASE}/refund" style="color:#7c3aed;text-decoration:none">Refund Policy</a>
+      <a href="${BASE}/" style="color:#1769c2;text-decoration:none">Home</a>
+      <a href="${BASE}/features" style="color:#1769c2;text-decoration:none">Features</a>
+      <a href="${BASE}/how-it-works" style="color:#1769c2;text-decoration:none">How It Works</a>
+      <a href="${BASE}/pricing" style="color:#1769c2;text-decoration:none">Pricing</a>
+      <a href="${BASE}/about" style="color:#1769c2;text-decoration:none">About</a>
+      <a href="${BASE}/blog" style="color:#1769c2;text-decoration:none">Blog</a>
+      <a href="${BASE}/resources" style="color:#1769c2;text-decoration:none">Free Resources</a>
+      <a href="${BASE}/teaching-tips" style="color:#1769c2;text-decoration:none">Teaching Tips</a>
+      <a href="${BASE}/studio" style="color:#1769c2;text-decoration:none">Teacher Studio</a>
+      <a href="${BASE}/contact" style="color:#1769c2;text-decoration:none">Contact</a>
+      <a href="${BASE}/affiliate" style="color:#1769c2;text-decoration:none">Affiliate Program</a>
+      <a href="${BASE}/privacy" style="color:#1769c2;text-decoration:none">Privacy Policy</a>
+      <a href="${BASE}/terms" style="color:#1769c2;text-decoration:none">Terms of Service</a>
+      <a href="${BASE}/refund" style="color:#1769c2;text-decoration:none">Refund Policy</a>
     </nav>
   </footer>`;
 

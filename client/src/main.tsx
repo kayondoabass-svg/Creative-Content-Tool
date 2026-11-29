@@ -24,7 +24,7 @@ class RootErrorBoundary extends Component<{ children: ReactNode }, { crashed: bo
           <p style={{ color: "#666", margin: 0 }}>{this.state.error}</p>
           <button
             onClick={() => { window.location.href = "/"; }}
-            style={{ marginTop: 8, padding: "10px 24px", background: "#7c3aed", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer", fontSize: 15 }}
+            style={{ marginTop: 8, padding: "10px 24px", background: "#1769c2", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer", fontSize: 15 }}
           >
             Reload BrightBoard
           </button>

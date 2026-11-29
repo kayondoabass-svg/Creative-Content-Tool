@@ -1055,7 +1055,7 @@ export function PromptInput({ selectedType, onGenerate, isGenerating, defaultGam
                           value: "radial", label: "Radial", desc: "Colorful spider map",
                           preview: (
                             <svg viewBox="0 0 56 56" width="52" height="52" aria-hidden="true">
-                              <circle cx="28" cy="28" r="7" fill="#7c3aed"/>
+                              <circle cx="28" cy="28" r="7" fill="#1769c2"/>
                               {[0,60,120,180,240,300].map((deg, i) => {
                                 const r = deg * Math.PI / 180;
                                 const colors = ["#e879f9","#f97316","#10b981","#3b82f6","#f59e0b","#ef4444"];
@@ -1084,7 +1084,7 @@ export function PromptInput({ selectedType, onGenerate, isGenerating, defaultGam
                           value: "infographic", label: "Infographic", desc: "Bold circles",
                           preview: (
                             <svg viewBox="0 0 56 56" width="52" height="52" aria-hidden="true">
-                              <circle cx="28" cy="8" r="6" fill="#7c3aed"/>
+                              <circle cx="28" cy="8" r="6" fill="#1769c2"/>
                               <line x1="28" y1="14" x2="28" y2="20" stroke="#a78bfa" strokeWidth="2"/>
                               <circle cx="28" cy="26" r="6" fill="#10b981"/>
                               <line x1="28" y1="32" x2="28" y2="38" stroke="#6ee7b7" strokeWidth="2"/>
@@ -1531,8 +1531,8 @@ export function PromptInput({ selectedType, onGenerate, isGenerating, defaultGam
                     data-testid={`button-game-tpl-${tpl.id}`}
                     className={`flex-shrink-0 flex flex-col items-center gap-1 px-3 py-2 rounded-xl border-2 text-xs font-medium transition-all ${
                       gameTemplate === tpl.id
-                        ? "border-purple-500 bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300"
-                        : "border-border bg-muted/40 hover:border-purple-300 text-muted-foreground hover:text-foreground"
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border bg-muted/40 hover:border-primary/50 text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     <span className="text-lg leading-none">{tpl.emoji}</span>
@@ -1541,7 +1541,7 @@ export function PromptInput({ selectedType, onGenerate, isGenerating, defaultGam
                 ))}
               </div>
               {gameTemplate && (
-                <p className="text-xs text-purple-600 dark:text-purple-400 mt-1.5">
+                <p className="text-xs text-primary mt-1.5">
                   ✦ Slides will be structured as a <strong>{
                     { vocabularyQuiz: "Vocabulary Quiz", jeopardy: "Jeopardy Board", trueOrFalse: "True or False Game", fillInTheBlank: "Fill in the Blank", pictureMatch: "Picture & Word Match", spinTheWheel: "Spin the Wheel", oddOneOut: "Odd One Out", memoryMatch: "Memory Match", hiddenPicture: "Hidden Picture" }[gameTemplate]
                   }</strong> game
@@ -1595,9 +1595,9 @@ export function PromptInput({ selectedType, onGenerate, isGenerating, defaultGam
 
           {/* Premium animation options for presentations */}
           {selectedType === "presentation" && (
-            <div className={`flex flex-wrap items-center gap-3 p-3 bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20 rounded-lg ${!isPremium ? 'opacity-60' : ''}`}>
+            <div className={`flex flex-wrap items-center gap-3 p-3 bg-amber-500/10 border border-amber-500/20 rounded-lg ${!isPremium ? 'opacity-60' : ''}`}>
               <div className="flex items-center gap-2 w-full sm:w-auto">
-                <span className="text-xs font-semibold bg-gradient-to-r from-amber-500 to-orange-500 text-white px-2 py-0.5 rounded-full flex items-center gap-1">
+                <span className="text-xs font-semibold bg-amber-500 text-white px-2 py-0.5 rounded-full flex items-center gap-1">
                   {!isPremium && <Lock className="w-3 h-3" />}
                   <Crown className="w-3 h-3" />
                   {t('home.premium')}

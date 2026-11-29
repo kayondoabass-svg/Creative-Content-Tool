@@ -46,7 +46,7 @@ export function ContentTypeCard({
         <div
           className={`p-2 rounded-lg ${color}`}
         >
-          <Icon className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
+          <Icon className={`h-4 w-4 sm:h-5 sm:w-5 ${color === "bg-primary" ? "text-primary-foreground" : "text-white"}`} />
         </div>
         <div className="flex-1 min-w-0">
           <h3 className="font-semibold text-xs sm:text-sm">{title}</h3>

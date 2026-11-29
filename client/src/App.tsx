@@ -179,7 +179,7 @@ function UserMenu() {
             <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>
           {isPremium && (
-            <span className="absolute -top-1 -right-1 bg-gradient-to-r from-amber-500 to-orange-500 rounded-full p-0.5">
+            <span className="absolute -top-1 -right-1 bg-amber-500 rounded-full p-0.5">
               <Crown className="w-3 h-3 text-white" />
             </span>
           )}

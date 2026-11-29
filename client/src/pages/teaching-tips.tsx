@@ -42,21 +42,21 @@ const allTips = [
 
 const categories = ["All", ...Array.from(new Set(allTips.map(t => t.category)))];
 const categoryColors: Record<string, string> = {
-  "Engagement": "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300",
+  "Engagement": "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
   "Relationships": "bg-pink-100 text-pink-800 dark:bg-pink-900/30 dark:text-pink-300",
   "Feedback": "bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-300",
   "Discussion": "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
   "Professional Development": "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
   "Classroom Environment": "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-  "Questioning": "bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300",
+  "Questioning": "bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-300",
   "Assessment": "bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-300",
   "Wellbeing": "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300",
   "Visual Learning": "bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-300",
-  "Collaboration": "bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-300",
+  "Collaboration": "bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-300",
   "Classroom Management": "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
   "Memory": "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
   "Parent Communication": "bg-lime-100 text-lime-800 dark:bg-lime-900/30 dark:text-lime-300",
-  "Storytelling": "bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-900/30 dark:text-fuchsia-300",
+  "Storytelling": "bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-300",
   "Differentiation": "bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-300",
   "Inclusion": "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300",
 };
@@ -98,7 +98,7 @@ export default function TeachingTips() {
         <div className="text-center mb-10">
           <div className="flex items-center justify-center gap-3 mb-4">
             <Lightbulb className="w-8 h-8 text-amber-500" />
-            <h1 className="text-4xl font-bold bg-gradient-to-r from-amber-500 via-orange-500 to-primary bg-clip-text text-transparent" data-testid="text-tips-title">
+            <h1 className="text-4xl font-bold text-primary" data-testid="text-tips-title">
               30 Teaching Tips
             </h1>
           </div>
@@ -171,7 +171,7 @@ export default function TeachingTips() {
         </div>
 
         <div className="mt-12">
-          <Card className="p-8 bg-gradient-to-br from-primary/10 to-purple-500/10 border-primary/20 text-center">
+          <Card className="p-8 bg-primary/10 border-primary/20 text-center">
             <GraduationCap className="w-10 h-10 text-primary mx-auto mb-3" />
             <h2 className="text-2xl font-bold mb-3">Put These Tips Into Practice with AI</h2>
             <p className="text-muted-foreground mb-6 max-w-xl mx-auto">

@@ -139,7 +139,7 @@ export function MemoryMatch({ pairs, title }: MemoryMatchProps) {
                 ? "bg-emerald-500/20 border-2 border-emerald-500" 
                 : card.isFlipped
                   ? "bg-primary text-primary-foreground"
-                  : "bg-gradient-to-br from-primary to-accent hover:scale-105 cursor-pointer"
+                  : "bg-primary text-primary-foreground hover:scale-105 cursor-pointer"
               }
             `}
             style={{
@@ -158,7 +158,7 @@ export function MemoryMatch({ pairs, title }: MemoryMatchProps) {
                   {card.content}
                 </span>
               ) : (
-                <span className="text-2xl text-white">?</span>
+                <span className="text-2xl">?</span>
               )}
             </div>
           </button>
@@ -166,7 +166,7 @@ export function MemoryMatch({ pairs, title }: MemoryMatchProps) {
       </div>
 
       {isGameComplete && (
-        <Card className="p-6 text-center bg-gradient-to-r from-amber-500/10 to-yellow-500/10 border-amber-500/30 animate-in fade-in zoom-in">
+        <Card className="p-6 text-center bg-amber-500/10 border-amber-500/30 animate-in fade-in zoom-in">
           <Trophy className="h-12 w-12 text-amber-500 mx-auto mb-3" />
           <h3 className="text-2xl font-bold mb-2">Congratulations!</h3>
           <p className="text-lg">You completed the game in <span className="font-bold text-primary">{moves}</span> moves!</p>

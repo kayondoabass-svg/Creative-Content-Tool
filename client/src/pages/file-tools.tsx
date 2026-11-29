@@ -355,7 +355,7 @@ export default function FileToolsPage() {
   const fileInputAccept = conversionType.startsWith("docx") ? ".docx,.doc" : ".pdf,.jpg,.jpeg,.png,.docx,.doc";
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-muted/30">
+    <div className="min-h-screen bg-background">
       <nav className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container mx-auto flex min-h-16 flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-4">
@@ -363,7 +363,7 @@ export default function FileToolsPage() {
               <Button variant="ghost" size="icon" aria-label="Back to BrightBoard" data-testid="button-back"><ArrowLeft className="h-5 w-5" /></Button>
             </Link>
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-primary/70"><Sparkles className="h-4 w-4 text-primary-foreground" /></div>
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary"><Sparkles className="h-4 w-4 text-primary-foreground" /></div>
               <span className="text-lg font-bold">BrightBoard</span><Badge variant="secondary">File Tools</Badge>
             </div>
           </div>

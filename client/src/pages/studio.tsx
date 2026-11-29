@@ -727,7 +727,7 @@ function StudioForAccount() {
       <div className="min-h-screen flex flex-col bg-background page-shell">
         {/* Hero */}
         <div className="relative overflow-hidden bg-primary text-primary-foreground">
-          <div className="absolute inset-0 opacity-10" style={{ backgroundImage: "radial-gradient(circle at 20% 50%, white 1px, transparent 1px), radial-gradient(circle at 80% 20%, white 1px, transparent 1px)", backgroundSize: "60px 60px" }} />
+          <div className="absolute inset-0 bg-primary/5" />
           <div className="relative container mx-auto px-4 py-16 text-center">
             <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm rounded-full px-4 py-1.5 text-sm font-medium mb-6">
               <Sparkles className="w-4 h-4" /> Free for all teachers
@@ -755,11 +755,11 @@ function StudioForAccount() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
             {[
               {
-                icon: <FileText className="w-7 h-7 text-purple-600" />,
-                bg: "bg-purple-50 dark:bg-purple-950/30",
+                icon: <FileText className="w-7 h-7 text-primary" />,
+                bg: "bg-primary/5",
                 title: "CV Builder",
                 badge: "1 free/month",
-                badgeColor: "bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300",
+                badgeColor: "bg-primary/10 text-primary",
                 desc: "Pick from 6 professional teacher CV templates. Fill a simple form or upload your old CV — AI writes polished bullet points and formats everything for you.",
                 points: ["Academic Pro, Modern Educator & more", "AI-written summaries & experience bullets", "Print-ready PDF download"],
               },
@@ -829,7 +829,7 @@ function StudioForAccount() {
             <p className="text-muted-foreground text-center mb-10">Three steps from blank page to finished document.</p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-3xl mx-auto">
               {[
-                { step: "1", icon: <User className="w-6 h-6 text-purple-600" />, title: "Create your free account", desc: "Sign up in under 30 seconds — just your email and a password. No credit card, no commitments." },
+                { step: "1", icon: <User className="w-6 h-6 text-primary" />, title: "Create your free account", desc: "Sign up in under 30 seconds — just your email and a password. No credit card, no commitments." },
                 { step: "2", icon: <Sparkles className="w-6 h-6 text-teal-600" />, title: "Choose a tool & template", desc: "Pick the CV, certificate, logo, or file converter. Select a template and fill in a short form." },
                 { step: "3", icon: <Download className="w-6 h-6 text-amber-600" />, title: "Download & use", desc: "AI generates your professional document in seconds. Download, print, or share — done." },
               ].map((s) => (
@@ -838,7 +838,7 @@ function StudioForAccount() {
                     <div className="w-14 h-14 rounded-full bg-white dark:bg-card border-2 border-border shadow flex items-center justify-center">
                       {s.icon}
                     </div>
-                    <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-purple-600 text-white text-xs font-bold flex items-center justify-center">{s.step}</span>
+                    <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center">{s.step}</span>
                   </div>
                   <h3 className="font-bold">{s.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
@@ -862,12 +862,12 @@ function StudioForAccount() {
                       <li key={i} className="flex items-center gap-2"><Check className="w-4 h-4 text-green-500 shrink-0" />{i}</li>
                     ))}
                   </ul>
-                  <Button asChild className="w-full mt-4 bg-gradient-to-r from-purple-600 to-teal-500" data-testid="button-studio-free-cta">
+                  <Button asChild className="w-full mt-4 bg-primary hover:bg-primary/90" data-testid="button-studio-free-cta">
                     <Link href="/signup">Start for free</Link>
                   </Button>
                 </CardContent>
               </Card>
-              <Card className="border-purple-200 dark:border-purple-800 bg-gradient-to-br from-purple-50 to-teal-50 dark:from-purple-950/30 dark:to-teal-950/30">
+              <Card className="border-primary/20 bg-primary/5">
                 <CardContent className="pt-6 pb-6 text-center space-y-3">
                   <div className="flex items-center justify-center gap-2">
                     <Crown className="w-5 h-5 text-amber-500" />
@@ -876,10 +876,10 @@ function StudioForAccount() {
                   <div className="text-muted-foreground text-sm">From $4.99/week</div>
                   <ul className="space-y-2 text-sm text-left mt-4">
                     {["Unlimited CVs every month", "Unlimited certificates", "All BrightBoard AI tools", "HD quality & priority generation"].map(i => (
-                      <li key={i} className="flex items-center gap-2"><Check className="w-4 h-4 text-purple-600 shrink-0" />{i}</li>
+                      <li key={i} className="flex items-center gap-2"><Check className="w-4 h-4 text-primary shrink-0" />{i}</li>
                     ))}
                   </ul>
-                  <Button asChild className="w-full mt-4 bg-gradient-to-r from-purple-600 to-teal-500" data-testid="button-studio-premium-cta">
+                  <Button asChild className="w-full mt-4 bg-primary hover:bg-primary/90" data-testid="button-studio-premium-cta">
                     <Link href="/pricing">See pricing</Link>
                   </Button>
                 </CardContent>
@@ -911,7 +911,7 @@ function StudioForAccount() {
     <div className="min-h-screen flex flex-col bg-background page-shell">
       {/* Hero */}
       <div className="relative overflow-hidden bg-primary text-primary-foreground">
-        <div className="absolute inset-0 opacity-10" style={{ backgroundImage: "radial-gradient(circle at 20% 50%, white 1px, transparent 1px), radial-gradient(circle at 80% 20%, white 1px, transparent 1px)", backgroundSize: "60px 60px" }} />
+        <div className="absolute inset-0 bg-primary/5" />
         <div className="relative container mx-auto px-4 py-12">
           <div className="flex items-center gap-3 mb-4">
             <div className="p-2 bg-white/20 rounded-xl backdrop-blur-sm"><Sparkles className="w-6 h-6" /></div>
@@ -929,10 +929,10 @@ function StudioForAccount() {
               { icon: FolderOpen,    label: "File Converter",  desc: "PDF, PNG, JPG & more",           tab: "files" },
               { icon: ClipboardList, label: "Report Cards",    desc: "AI student report cards",        tab: "reports" },
             ].map(({ icon: Icon, label, desc, tab }) => (
-              <button key={tab} onClick={() => setActiveTab(tab)} className={`p-3 rounded-xl text-left transition-all ${activeTab === tab ? "bg-white text-purple-700" : "bg-white/10 hover:bg-white/20 text-white"}`}>
+              <button key={tab} onClick={() => setActiveTab(tab)} className={`p-3 rounded-xl text-left transition-all ${activeTab === tab ? "bg-white text-primary" : "bg-white/10 hover:bg-white/20 text-white"}`}>
                 <Icon className="w-5 h-5 mb-1" />
                 <div className="font-bold text-sm">{label}</div>
-                <div className={`text-xs ${activeTab === tab ? "text-purple-500" : "text-purple-200"}`}>{desc}</div>
+                <div className={`text-xs ${activeTab === tab ? "text-primary" : "text-white/70"}`}>{desc}</div>
               </button>
             ))}
           </div>
@@ -966,7 +966,7 @@ function StudioForAccount() {
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
                   {CV_TEMPLATES.map((tmpl) => (
-                    <button key={tmpl.id} onClick={() => setCvTemplate(tmpl.id)} className={`relative rounded-2xl border-2 overflow-hidden text-left transition-all hover:shadow-lg ${cvTemplate === tmpl.id ? "border-purple-500 shadow-lg shadow-purple-100 dark:shadow-purple-900/30" : "border-border hover:border-purple-300"}`}>
+                    <button key={tmpl.id} onClick={() => setCvTemplate(tmpl.id)} className={`relative rounded-2xl border-2 overflow-hidden text-left transition-all hover:shadow-lg ${cvTemplate === tmpl.id ? "border-primary shadow-lg shadow-primary/10" : "border-border hover:border-primary/50"}`}>
                       <div style={{ background: tmpl.bg, height: "80px" }} className="flex items-center justify-center">
                         <div className="text-white text-center px-4">
                           <div className="font-bold text-sm">{tmpl.name}</div>
@@ -983,12 +983,12 @@ function StudioForAccount() {
                         <div className="font-semibold text-sm">{tmpl.name}</div>
                         <div className="text-xs text-muted-foreground mt-0.5">{tmpl.desc}</div>
                       </div>
-                      {cvTemplate === tmpl.id && <div className="absolute top-2 right-2 bg-purple-500 text-white rounded-full p-0.5"><Check className="w-3 h-3" /></div>}
+                      {cvTemplate === tmpl.id && <div className="absolute top-2 right-2 bg-primary text-primary-foreground rounded-full p-0.5"><Check className="w-3 h-3" /></div>}
                     </button>
                   ))}
                 </div>
                 <div className="flex justify-end">
-                  <Button size="lg" className="gap-2 bg-gradient-to-r from-purple-600 to-teal-600 hover:from-purple-700 hover:to-teal-700" onClick={() => setCvStep("input")}>
+                  <Button size="lg" className="gap-2 bg-primary hover:bg-primary/90" onClick={() => setCvStep("input")}>
                     Continue with {CV_TEMPLATES.find(t => t.id === cvTemplate)?.name} <ChevronRight className="w-4 h-4" />
                   </Button>
                 </div>
@@ -1012,7 +1012,7 @@ function StudioForAccount() {
                 {cvInputMode === "form" && (
                   <div className="grid md:grid-cols-2 gap-6">
                     <Card>
-                      <CardHeader className="pb-3"><CardTitle className="text-base flex items-center gap-2"><User className="w-4 h-4 text-purple-500" />Personal Information</CardTitle></CardHeader>
+                      <CardHeader className="pb-3"><CardTitle className="text-base flex items-center gap-2"><User className="w-4 h-4 text-primary" />Personal Information</CardTitle></CardHeader>
                       <CardContent className="space-y-3">
                         <div><Label>Full Name *</Label><Input placeholder="e.g. Sarah Johnson" value={cvForm.fullName} onChange={e => setCvForm(f => ({ ...f, fullName: e.target.value }))} data-testid="input-cv-name" /></div>
                         <div><Label>Email</Label><Input placeholder="sarah@school.edu" value={cvForm.email} onChange={e => setCvForm(f => ({ ...f, email: e.target.value }))} data-testid="input-cv-email" /></div>
@@ -1061,7 +1061,7 @@ function StudioForAccount() {
                       <h3 className="font-bold text-lg mb-2">Upload Your Existing CV</h3>
                       <p className="text-muted-foreground text-sm mb-6">Upload a PDF, image (photo), or text file. The AI reads all the text, extracts your info, and rewrites it professionally.</p>
                       <label className="cursor-pointer">
-                        <div className="border-2 border-dashed border-border rounded-xl p-8 hover:border-purple-400 transition-colors">
+                        <div className="border-2 border-dashed border-border rounded-xl p-8 hover:border-primary transition-colors">
                           {uploadedFile ? (
                             <div className="text-center"><Check className="w-8 h-8 text-green-500 mx-auto mb-2" /><div className="font-semibold">{uploadedFile.name}</div><div className="text-sm text-muted-foreground">Ready to enhance</div></div>
                           ) : (
@@ -1084,7 +1084,7 @@ function StudioForAccount() {
                   {cvLimitReached ? (
                     <Button asChild size="lg" className="gap-2 bg-amber-500 hover:bg-amber-600"><Link href="/pricing"><Crown className="w-4 h-4" />Upgrade to Generate</Link></Button>
                   ) : (
-                    <Button size="lg" className="gap-2 bg-gradient-to-r from-purple-600 to-teal-600 hover:from-purple-700 hover:to-teal-700" onClick={() => cvMutation.mutate()} disabled={cvMutation.isPending || (!cvForm.fullName && !uploadedFile)} data-testid="button-generate-cv">
+                    <Button size="lg" className="gap-2 bg-primary hover:bg-primary/90" onClick={() => cvMutation.mutate()} disabled={cvMutation.isPending || (!cvForm.fullName && !uploadedFile)} data-testid="button-generate-cv">
                       {cvMutation.isPending ? <><Loader2 className="w-4 h-4 animate-spin" />Generating your CV…</> : <><Sparkles className="w-4 h-4" />Generate Professional CV</>}
                     </Button>
                   )}
@@ -1102,7 +1102,7 @@ function StudioForAccount() {
                     <ShareButton kind="studio" title={`${cvData.personalInfo.fullName || "Educator"} CV`} content={{ type: "cv", body: JSON.stringify({ cvData, template: cvTemplate }) }} />
                     <Button variant="outline" size="sm" onClick={() => { setCvData(null); setCvStep("template"); setCvForm({ fullName: "", email: "", phone: "", location: "", summary: "", experience: "", education: "", skills: "", languages: "", subjects: "" }); }}><RefreshCw className="w-4 h-4 mr-1" />Start Over</Button>
                     <Button variant="outline" size="sm" onClick={() => downloadPreviewAsPDF("cv-print-area", `CV-${cvData.personalInfo.fullName || "Teacher"}.pdf`)} data-testid="button-download-cv-pdf"><Printer className="w-4 h-4 mr-1" />Print / Save PDF</Button>
-                    <Button size="sm" className="bg-gradient-to-r from-purple-600 to-teal-600" onClick={() => {
+                    <Button size="sm" className="bg-primary hover:bg-primary/90" onClick={() => {
                       const el = document.getElementById("cv-print-area");
                       if (!el) return;
                       const blob = new Blob([`<!DOCTYPE html><html><head><meta charset="utf-8"><style>*{margin:0;padding:0;box-sizing:border-box;}body{background:#fff;}</style></head><body>${el.innerHTML}</body></html>`], { type: "text/html" });
@@ -1113,7 +1113,7 @@ function StudioForAccount() {
                 </div>
                 <div className="flex items-center gap-2 mb-4 flex-wrap">
                   {CV_TEMPLATES.map(t => (
-                    <button key={t.id} onClick={() => setCvTemplate(t.id)} className={`px-3 py-1 rounded-full text-xs font-medium transition-all border ${cvTemplate === t.id ? "bg-purple-600 text-white border-purple-600" : "border-border hover:border-purple-300 text-muted-foreground"}`}>{t.name}</button>
+                    <button key={t.id} onClick={() => setCvTemplate(t.id)} className={`px-3 py-1 rounded-full text-xs font-medium transition-all border ${cvTemplate === t.id ? "bg-primary text-primary-foreground border-primary" : "border-border hover:border-primary/50 text-muted-foreground"}`}>{t.name}</button>
                   ))}
                 </div>
                 <div className="overflow-auto bg-gray-100 dark:bg-gray-900 rounded-2xl p-4">
@@ -1143,7 +1143,7 @@ function StudioForAccount() {
                 <div className="mb-6"><h2 className="text-2xl font-bold mb-1">Choose Certificate Template</h2><p className="text-muted-foreground">4 styles for every student achievement.</p></div>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
                   {CERT_TEMPLATES.map((tmpl) => (
-                    <button key={tmpl.id} onClick={() => setCertTemplate(tmpl.id)} className={`rounded-2xl border-2 overflow-hidden text-left transition-all hover:shadow-lg ${certTemplate === tmpl.id ? "border-purple-500 shadow-lg" : "border-border hover:border-purple-300"}`}>
+                    <button key={tmpl.id} onClick={() => setCertTemplate(tmpl.id)} className={`rounded-2xl border-2 overflow-hidden text-left transition-all hover:shadow-lg ${certTemplate === tmpl.id ? "border-primary shadow-lg" : "border-border hover:border-primary/50"}`}>
                       <div style={{ background: `linear-gradient(135deg, ${tmpl.colors[0]}, ${tmpl.colors[1]})`, height: "100px" }} className="flex items-center justify-center">
                         <div className="text-center">
                           <tmpl.icon className="w-8 h-8 text-white mx-auto mb-1" />
@@ -1154,12 +1154,12 @@ function StudioForAccount() {
                         <div className="font-semibold text-sm">{tmpl.name}</div>
                         <div className="text-xs text-muted-foreground">{tmpl.desc}</div>
                       </div>
-                      {certTemplate === tmpl.id && <div className="absolute top-2 right-2 bg-purple-500 text-white rounded-full p-0.5" style={{ position: "absolute" }}></div>}
+                      {certTemplate === tmpl.id && <div className="absolute top-2 right-2 bg-primary text-primary-foreground rounded-full p-0.5" style={{ position: "absolute" }}></div>}
                     </button>
                   ))}
                 </div>
                 <div className="flex justify-end">
-                  <Button size="lg" className="gap-2 bg-gradient-to-r from-purple-600 to-teal-600" onClick={() => setCertStep("form")}>Fill Certificate Details <ChevronRight className="w-4 h-4" /></Button>
+                  <Button size="lg" className="gap-2 bg-primary hover:bg-primary/90" onClick={() => setCertStep("form")}>Fill Certificate Details <ChevronRight className="w-4 h-4" /></Button>
                 </div>
               </div>
             )}
@@ -1189,7 +1189,7 @@ function StudioForAccount() {
                     {certLimitReached ? (
                       <Button asChild size="lg" className="gap-2 bg-amber-500"><Link href="/pricing"><Crown className="w-4 h-4" />Upgrade to Generate</Link></Button>
                     ) : (
-                      <Button size="lg" className="gap-2 bg-gradient-to-r from-purple-600 to-teal-600" onClick={() => certMutation.mutate()} disabled={certMutation.isPending || !certForm.studentName || !certForm.course} data-testid="button-generate-cert">
+                      <Button size="lg" className="gap-2 bg-primary hover:bg-primary/90" onClick={() => certMutation.mutate()} disabled={certMutation.isPending || !certForm.studentName || !certForm.course} data-testid="button-generate-cert">
                         {certMutation.isPending ? <><Loader2 className="w-4 h-4 animate-spin" />Creating Certificate…</> : <><Sparkles className="w-4 h-4" />Create Certificate</>}
                       </Button>
                     )}
@@ -1206,7 +1206,7 @@ function StudioForAccount() {
                   <div className="ml-auto flex gap-2">
                     <ShareButton kind="studio" title={certResult.certContent.title || "Certificate"} content={{ type: "certificate", body: JSON.stringify(certResult) }} />
                     <Button variant="outline" size="sm" onClick={() => { setCertResult(null); setCertStep("template"); setCertForm({ studentName: "", course: "", achievement: "", teacherName: "", schoolName: "", date: new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }) }); }}><RefreshCw className="w-4 h-4 mr-1" />New Certificate</Button>
-                    <Button size="sm" className="bg-gradient-to-r from-purple-600 to-teal-600" onClick={() => downloadCertAsPDF("cert-print-area", `Certificate-${certResult.studentName}.pdf`)} data-testid="button-download-cert"><Printer className="w-4 h-4 mr-1" />Print / Save PDF</Button>
+                    <Button size="sm" className="bg-primary hover:bg-primary/90" onClick={() => downloadCertAsPDF("cert-print-area", `Certificate-${certResult.studentName}.pdf`)} data-testid="button-download-cert"><Printer className="w-4 h-4 mr-1" />Print / Save PDF</Button>
                   </div>
                 </div>
                 <div className="overflow-auto bg-gray-100 dark:bg-gray-900 rounded-2xl p-4">
@@ -1224,9 +1224,9 @@ function StudioForAccount() {
           <div>
             <div className="mb-6"><h2 className="text-2xl font-bold mb-1">Logo Designer</h2><p className="text-muted-foreground">Create a professional logo for your school, class, or department using AI.</p></div>
             <div className="grid md:grid-cols-2 gap-6">
-              <Card className="border-purple-200 dark:border-purple-800">
+              <Card className="border-primary/20">
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2"><Palette className="w-5 h-5 text-purple-500" />AI Logo Generator</CardTitle>
+                  <CardTitle className="flex items-center gap-2"><Palette className="w-5 h-5 text-primary" />AI Logo Generator</CardTitle>
                   <CardDescription>Describe your school or class and our AI will generate logo options in different styles — Modern, Playful, Academic, Minimalist, and Creative.</CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -1291,7 +1291,7 @@ function StudioForAccount() {
               </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2"><Sparkles className="w-5 h-5 text-purple-500" />Advanced File Tools</CardTitle>
+                  <CardTitle className="flex items-center gap-2"><Sparkles className="w-5 h-5 text-primary" />Advanced File Tools</CardTitle>
                   <CardDescription>Need to merge PDFs, compress files, or convert to PowerPoint? Use the full File Tools page.</CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -1328,11 +1328,11 @@ function StudioForAccount() {
                 </div>
                 <div className="grid md:grid-cols-2 gap-5">
                   <button onClick={() => { templateVersion.current++; setRcTemplateLoading(false); setRcMode("scratch"); }} data-testid="button-rc-mode-scratch"
-                    className="rounded-2xl border-2 border-border hover:border-purple-400 bg-card p-7 text-left transition-all hover:shadow-lg group">
-                    <FileText className="w-9 h-9 text-purple-500 mb-4" />
+                    className="rounded-2xl border-2 border-border hover:border-primary bg-card p-7 text-left transition-all hover:shadow-lg group">
+                    <FileText className="w-9 h-9 text-primary mb-4" />
                     <h3 className="font-bold text-xl mb-2">Build from scratch</h3>
                     <p className="text-sm text-muted-foreground leading-relaxed">Design your own categories, rating scale and school details. BrightBoard generates a polished branded PDF.</p>
-                    <div className="mt-4 flex items-center gap-1.5 text-purple-600 text-sm font-medium">Get started <ChevronRight className="w-4 h-4" /></div>
+                    <div className="mt-4 flex items-center gap-1.5 text-primary text-sm font-medium">Get started <ChevronRight className="w-4 h-4" /></div>
                   </button>
                   <button onClick={() => { templateVersion.current++; setRcTemplateLoading(false); setRcMode("upload"); setRcUploadStep("upload"); setRcExtracted(null); setRcTemplatePdfBase64(""); setRcStudents([{ id: "s0", name: "", photo: undefined, ratings: {} }]); setRcComments({}); }} data-testid="button-rc-mode-upload"
                     className="rounded-2xl border-2 border-teal-400 bg-teal-50/40 dark:bg-teal-950/20 hover:shadow-xl p-7 text-left transition-all group relative overflow-hidden">
@@ -1359,7 +1359,7 @@ function StudioForAccount() {
                   const active = rcStep === step;
                 return (
                   <div key={step} className="flex items-center gap-1.5 shrink-0">
-                    <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${active ? "bg-purple-600 text-white" : done ? "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300" : "bg-muted text-muted-foreground"}`}>
+                    <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${active ? "bg-primary text-primary-foreground" : done ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
                       {done ? <Check className="w-3 h-3" /> : <span className="w-3.5 h-3.5 rounded-full border border-current flex items-center justify-center text-[10px]">{i+1}</span>}
                       {labels[step]}
                     </div>
@@ -1399,7 +1399,7 @@ function StudioForAccount() {
                       <CardContent>
                         <div className="flex flex-wrap gap-1.5 mb-3">
                           {rcCategories.map((cat, i) => (
-                            <span key={i} className="inline-flex items-center gap-1 bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-200 rounded-full px-2.5 py-0.5 text-xs font-medium">
+                            <span key={i} className="inline-flex items-center gap-1 bg-primary/10 text-primary rounded-full px-2.5 py-0.5 text-xs font-medium">
                               {cat}
                               <button onClick={() => setRcCategories(p => p.filter((_,j) => j !== i))} className="hover:text-red-500"><X className="w-3 h-3" /></button>
                             </span>
@@ -1438,7 +1438,7 @@ function StudioForAccount() {
                     {rcStudents.map((student, idx) => (
                       <div key={student.id} className="flex items-center gap-2 p-2 rounded-lg bg-muted/40 border border-border/50">
                         <div className="relative shrink-0">
-                          {student.photo ? <img src={student.photo} alt="" className="w-10 h-10 rounded-full object-cover border-2 border-purple-300" /> : <div className="w-10 h-10 rounded-full bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center border-2 border-dashed border-purple-300"><User className="w-4 h-4 text-purple-400" /></div>}
+                          {student.photo ? <img src={student.photo} alt="" className="w-10 h-10 rounded-full object-cover border-2 border-primary/40" /> : <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center border-2 border-dashed border-primary/40"><User className="w-4 h-4 text-primary" /></div>}
                           <button className="absolute -bottom-0.5 -right-0.5 bg-white dark:bg-gray-800 rounded-full p-0.5 border border-border shadow-sm"
                             onClick={() => { const r = document.createElement("input"); r.type = "file"; r.accept = "image/*"; r.onchange = (e) => handleRcPhotoUpload(idx, e as any); r.click(); }} data-testid={`button-rc-photo-${idx}`}>
                             <Upload className="w-2.5 h-2.5 text-muted-foreground" />
@@ -1478,12 +1478,12 @@ function StudioForAccount() {
                   <div className="flex items-center justify-between bg-muted/50 rounded-xl p-3 border">
                     <Button size="sm" variant="ghost" onClick={() => setRcCurrentStudentIdx(i => Math.max(0, i-1))} disabled={rcCurrentStudentIdx === 0} data-testid="button-rc-prev-student"><ChevronLeft className="w-4 h-4" /></Button>
                     <div className="flex items-center gap-3">
-                      {cur?.photo ? <img src={cur.photo} alt="" className="w-10 h-10 rounded-full object-cover border-2 border-purple-400" /> : <div className="w-10 h-10 rounded-full bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center"><User className="w-5 h-5 text-purple-500" /></div>}
+                      {cur?.photo ? <img src={cur.photo} alt="" className="w-10 h-10 rounded-full object-cover border-2 border-primary/50" /> : <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center"><User className="w-5 h-5 text-primary" /></div>}
                       <div><div className="font-semibold text-sm">{cur?.name}</div><div className="text-xs text-muted-foreground">Student {rcCurrentStudentIdx+1} of {named.length}</div></div>
                       <div className="flex gap-1 ml-2 flex-wrap max-w-[120px]">
                         {named.map((s, i) => (
                           <button key={s.id} onClick={() => setRcCurrentStudentIdx(i)} data-testid={`button-rc-dot-${i}`}
-                            className={`h-2 rounded-full transition-all ${i === rcCurrentStudentIdx ? "bg-purple-600 w-4" : rcCategories.every(c => s.ratings[c]) ? "bg-green-400 w-2" : "bg-muted-foreground/30 w-2"}`} />
+                            className={`h-2 rounded-full transition-all ${i === rcCurrentStudentIdx ? "bg-primary w-4" : rcCategories.every(c => s.ratings[c]) ? "bg-green-400 w-2" : "bg-muted-foreground/30 w-2"}`} />
                         ))}
                       </div>
                     </div>
@@ -1498,7 +1498,7 @@ function StudioForAccount() {
                           <div className="flex flex-wrap gap-1.5">
                             {rcRatingScale.map(rating => (
                               <button key={rating} onClick={() => setRcRating(cur.id, cat, rating)} data-testid={`button-rc-rating-${cat.substring(0,6)}-${rating.substring(0,3)}`}
-                                className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-all ${cur.ratings[cat] === rating ? "bg-purple-600 text-white border-purple-600 shadow-sm" : "bg-background text-muted-foreground border-border hover:border-purple-400 hover:text-purple-600"}`}>
+                                className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-all ${cur.ratings[cat] === rating ? "bg-primary text-primary-foreground border-primary shadow-sm" : "bg-background text-muted-foreground border-border hover:border-primary hover:text-primary"}`}>
                                 {rating}
                               </button>
                             ))}
@@ -1516,7 +1516,7 @@ function StudioForAccount() {
                           <div className="flex gap-1">
                             {([40, 50, 60] as const).map(n => (
                               <button key={n} onClick={() => setRcWordCount(n)} data-testid={`button-rc-wordcount-${n}`}
-                                className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-all ${rcWordCount === n ? "bg-purple-600 text-white border-purple-600" : "bg-background text-muted-foreground border-border hover:border-purple-400"}`}>
+                                className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-all ${rcWordCount === n ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border hover:border-primary"}`}>
                                 {n}w
                               </button>
                             ))}
@@ -1528,16 +1528,16 @@ function StudioForAccount() {
                       ) : rcTemplateUploaded ? (
                         /* Upload route — two options */
                         <div className="flex flex-col items-end gap-2">
-                          <Button onClick={() => rcPdfMutation.mutate()} disabled={rcPdfMutation.isPending} className="gap-2 bg-purple-600 hover:bg-purple-700" data-testid="button-rc-quick-pdf">
+                          <Button onClick={() => rcPdfMutation.mutate()} disabled={rcPdfMutation.isPending} className="gap-2 bg-primary hover:bg-primary/90" data-testid="button-rc-quick-pdf">
                             {rcPdfMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                             {rcPdfMutation.isPending ? "Generating PDF…" : "Fill & Download PDF"}
                           </Button>
-                          <button onClick={() => rcCommentsMutation.mutate()} disabled={rcCommentsMutation.isPending} className="text-xs text-muted-foreground hover:text-purple-600 underline underline-offset-2 transition-colors" data-testid="button-rc-add-comments">
+                          <button onClick={() => rcCommentsMutation.mutate()} disabled={rcCommentsMutation.isPending} className="text-xs text-muted-foreground hover:text-primary underline underline-offset-2 transition-colors" data-testid="button-rc-add-comments">
                             {rcCommentsMutation.isPending ? "Writing…" : "Or add AI comments first →"}
                           </button>
                         </div>
                       ) : (
-                        <Button onClick={() => rcCommentsMutation.mutate()} disabled={rcCommentsMutation.isPending} className="gap-2 bg-purple-600 hover:bg-purple-700" data-testid="button-rc-gen-comments">
+                        <Button onClick={() => rcCommentsMutation.mutate()} disabled={rcCommentsMutation.isPending} className="gap-2 bg-primary hover:bg-primary/90" data-testid="button-rc-gen-comments">
                           {rcCommentsMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                           {rcCommentsMutation.isPending ? "Writing comments…" : "Generate AI Comments"}
                         </Button>
@@ -1559,7 +1559,7 @@ function StudioForAccount() {
                   {rcStudents.filter(s => s.name.trim()).map(student => (
                     <Card key={student.id}><CardContent className="pt-4">
                       <div className="flex items-center gap-3 mb-3">
-                        {student.photo ? <img src={student.photo} alt="" className="w-9 h-9 rounded-full object-cover border border-purple-300" /> : <div className="w-9 h-9 rounded-full bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center"><User className="w-4 h-4 text-purple-500" /></div>}
+                        {student.photo ? <img src={student.photo} alt="" className="w-9 h-9 rounded-full object-cover border border-primary/40" /> : <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center"><User className="w-4 h-4 text-primary" /></div>}
                         <div><div className="font-semibold text-sm">{student.name}</div><div className="text-xs text-muted-foreground">{rcCategories.filter(c => student.ratings[c]).length}/{rcCategories.length} categories rated</div></div>
                       </div>
                       <Textarea className="text-sm min-h-[80px] resize-none" value={rcComments[student.id] || ""} onChange={e => setRcComments(p => ({ ...p, [student.id]: e.target.value }))} placeholder="Type a comment here…" data-testid={`textarea-rc-comment-${student.id}`} />
@@ -1573,7 +1573,7 @@ function StudioForAccount() {
                       <div className="flex gap-1">
                         {([40, 50, 60] as const).map(n => (
                           <button key={n} onClick={() => setRcWordCount(n)} data-testid={`button-rc-wc2-${n}`}
-                            className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-all ${rcWordCount === n ? "bg-purple-600 text-white border-purple-600" : "bg-background text-muted-foreground border-border hover:border-purple-400"}`}>
+                            className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-all ${rcWordCount === n ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border hover:border-primary"}`}>
                             {n}
                           </button>
                         ))}
@@ -1584,7 +1584,7 @@ function StudioForAccount() {
                       {rcCommentsMutation.isPending ? "Writing…" : "Regenerate Comments"}
                     </Button>
                   </div>
-                  <Button onClick={() => rcPdfMutation.mutate()} disabled={rcPdfMutation.isPending} className="gap-2 bg-purple-600 hover:bg-purple-700" data-testid="button-rc-gen-pdf">
+                  <Button onClick={() => rcPdfMutation.mutate()} disabled={rcPdfMutation.isPending} className="gap-2 bg-primary hover:bg-primary/90" data-testid="button-rc-gen-pdf">
                     {rcPdfMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                     {rcPdfMutation.isPending ? "Generating PDF…" : "Generate & Download PDF"}
                   </Button>
@@ -1899,7 +1899,7 @@ function StudioForAccount() {
                       </div>
                       {/* Preview card */}
                       <div className="rounded-2xl border-2 bg-white dark:bg-gray-950 shadow-sm overflow-hidden">
-                        <div className="bg-gradient-to-r from-purple-700 to-teal-600 px-6 py-4 text-white">
+                        <div className="bg-primary px-6 py-4 text-primary-foreground">
                           <div className="font-bold text-lg uppercase tracking-wide">{rcExtracted?.schoolName || "Report Card"}</div>
                           <div className="text-sm opacity-80 mt-0.5">{[rcExtracted?.className, rcExtracted?.teacherName, rcExtracted?.period].filter(Boolean).join("  ·  ")}</div>
                         </div>

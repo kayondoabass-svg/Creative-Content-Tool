@@ -64,7 +64,7 @@ export function HistorySidebar({ history, onSelect, onDelete, selectedId }: Hist
             >
               <div className="flex items-start gap-2.5">
                 <div className={`p-1.5 rounded-md ${color}`}>
-                  <Icon className="h-3.5 w-3.5 text-white" />
+                  <Icon className={`h-3.5 w-3.5 ${item.type === "storyboard" ? "text-primary-foreground" : "text-white"}`} />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">{item.title}</p>

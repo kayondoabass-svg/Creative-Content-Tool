@@ -249,7 +249,7 @@ function RevenueSection() {
   if (!revenue) return null;
 
   const tierColors: Record<string, string> = {
-    weekly: "bg-purple-100 dark:bg-purple-900/30 border-purple-200 dark:border-purple-800",
+    weekly: "bg-blue-100 dark:bg-blue-900/30 border-blue-200 dark:border-blue-800",
     monthly: "bg-blue-100 dark:bg-blue-900/30 border-blue-200 dark:border-blue-800",
     yearly: "bg-green-100 dark:bg-green-900/30 border-green-200 dark:border-green-800",
   };
@@ -535,7 +535,7 @@ function RevenueSection() {
                                 {/* User info header */}
                                 <div className="flex items-center justify-between flex-wrap gap-3">
                                   <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-cyan-500 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+                                    <div className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-sm flex-shrink-0">
                                       {(payment.userFirstName?.[0] || payment.userEmail?.[0] || "?").toUpperCase()}
                                     </div>
                                     <div>
@@ -765,7 +765,7 @@ export default function OwnerDashboard() {
                 disabled={blastSending || activationSending}
                 variant="outline"
                 data-testid="button-send-emails-dropdown"
-                className="border-purple-300 text-purple-700 hover:bg-purple-50 dark:border-purple-700 dark:text-purple-300 dark:hover:bg-purple-900/30"
+                className="border-primary/40 text-primary hover:bg-primary/5"
               >
                 <Mail className="h-4 w-4 mr-1" />
                 {blastSending || activationSending ? "Sending..." : "Send Emails"}
@@ -794,7 +794,7 @@ export default function OwnerDashboard() {
                 className="flex flex-col items-start gap-0.5 py-2.5 cursor-pointer"
               >
                 <div className="flex items-center gap-2 font-medium">
-                  <Megaphone className="h-4 w-4 text-purple-600" />
+                  <Megaphone className="h-4 w-4 text-primary" />
                   Marketing Blast
                 </div>
                 <p className="text-xs text-muted-foreground pl-6">All free users — feature highlight email</p>
@@ -910,9 +910,9 @@ export default function OwnerDashboard() {
                   <span className="text-sm font-medium">Free</span>
                   <Badge>{stats?.users.free ?? 0}</Badge>
                 </div>
-                <div className="flex items-center justify-between p-3 rounded-lg bg-purple-100 dark:bg-purple-900/30">
+                <div className="flex items-center justify-between p-3 rounded-lg bg-primary/10">
                   <span className="text-sm font-medium">Weekly</span>
-                  <Badge className="bg-purple-500">
+                  <Badge className="bg-primary">
                     {stats?.subscriptions.filter(s => s.tier === "weekly" && s.status === "active").reduce((sum, s) => sum + Number(s.count), 0) ?? 0}
                   </Badge>
                 </div>
@@ -976,7 +976,7 @@ export default function OwnerDashboard() {
                       variant={signup.tier === "free" ? "secondary" : "default"}
                       className={
                         signup.tier !== "free"
-                          ? "bg-gradient-to-r from-purple-500 to-pink-500"
+                          ? "bg-primary"
                           : ""
                       }
                     >
@@ -1011,7 +1011,7 @@ export default function OwnerDashboard() {
                 {trends.signups.slice(-14).map((day, i) => (
                   <div
                     key={day.date}
-                    className="flex-1 bg-primary/80 rounded-t hover-elevate"
+                    className="flex-1 bg-primary rounded-t hover-elevate"
                     style={{
                       height: `${Math.max(10, (Number(day.count) / Math.max(...trends.signups.map(d => Number(d.count)), 1)) * 100)}%`,
                     }}
@@ -1169,7 +1169,7 @@ function FunnelSection() {
 
   const steps = [
     { label: "Registered", value: funnel?.total ?? 0, icon: Users, color: "bg-blue-500" },
-    { label: "Email Verified", value: funnel?.verified ?? 0, icon: ShieldCheck, color: "bg-purple-500" },
+    { label: "Email Verified", value: funnel?.verified ?? 0, icon: ShieldCheck, color: "bg-primary" },
     { label: "Generated Content", value: funnel?.generated ?? 0, icon: Zap, color: "bg-amber-500" },
     { label: "Premium", value: funnel?.premium ?? 0, icon: Crown, color: "bg-green-500" },
   ];
@@ -1273,7 +1273,7 @@ function RetentionSection() {
     { label: "Active last 7 days", value: retention?.active7d ?? 0, icon: Activity, color: "text-green-600", bg: "bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-800" },
     { label: "Active last 30 days", value: retention?.active30d ?? 0, icon: Calendar, color: "text-blue-600", bg: "bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800" },
     { label: "Inactive 30+ days", value: retention?.inactive30d ?? 0, icon: AlertTriangle, color: "text-rose-600", bg: "bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800" },
-    { label: "Hit free limit (intent)", value: retention?.limitHitters ?? 0, icon: TrendingUp, color: "text-purple-600", bg: "bg-purple-50 dark:bg-purple-950/30 border-purple-200 dark:border-purple-800" },
+    { label: "Hit free limit (intent)", value: retention?.limitHitters ?? 0, icon: TrendingUp, color: "text-primary", bg: "bg-primary/5 border-primary/20" },
   ];
 
   return (
@@ -1432,7 +1432,7 @@ function TopGeneratorsSection() {
                   </div>
                   <div className="text-right shrink-0">
                     <p className="text-sm font-bold">{u.totalGenerations} generated</p>
-                    <Badge variant={isPremium ? "default" : "secondary"} className={`text-xs ${isPremium ? "bg-gradient-to-r from-purple-500 to-pink-500" : ""}`}>
+                    <Badge variant={isPremium ? "default" : "secondary"} className={`text-xs ${isPremium ? "bg-primary" : ""}`}>
                       {u.subscriptionTier}
                     </Badge>
                   </div>
@@ -1521,7 +1521,7 @@ function UserLookupSection() {
                       {foundUser.emailVerified ? "Verified" : "Unverified"}
                     </Badge>
                     <Badge variant={foundUser.subscriptionTier !== "free" ? "default" : "secondary"}
-                      className={`text-xs ${foundUser.subscriptionTier !== "free" ? "bg-gradient-to-r from-purple-500 to-pink-500" : ""}`}>
+                      className={`text-xs ${foundUser.subscriptionTier !== "free" ? "bg-primary" : ""}`}>
                       {foundUser.subscriptionTier}
                     </Badge>
                     {foundUser.isOwner && <Badge className="text-xs bg-yellow-500">Owner</Badge>}
@@ -1592,10 +1592,10 @@ function ActivitySection() {
   });
 
   const METRICS = [
-    { key: "pageViews",   label: "Page Views",   color: "#6366f1", icon: Eye },
+    { key: "pageViews",   label: "Page Views",   color: "#2563eb", icon: Eye },
     { key: "logins",      label: "Logins",        color: "#10b981", icon: UserCheck },
     { key: "signups",     label: "New Accounts",  color: "#f59e0b", icon: UserPlus },
-    { key: "generations", label: "Generations",   color: "#8b5cf6", icon: Zap },
+    { key: "generations", label: "Generations",   color: "#0891b2", icon: Zap },
   ] as const;
 
   const periodLabel = period === "24h" ? "24 h" : period === "7d" ? "7 days" : "30 days";
@@ -1610,8 +1610,8 @@ function ActivitySection() {
       allTime: data?.allTime.uniqueVisitors ?? 0,
       period: data?.totals.uniqueVisitors ?? 0,
       sub: `${data?.allTime.realPageViews.toLocaleString() ?? 0} real views`,
-      color: "text-indigo-600",
-      bg: "bg-indigo-50 dark:bg-indigo-950/30 border-indigo-200 dark:border-indigo-800",
+      color: "text-sky-600",
+      bg: "bg-sky-50 dark:bg-sky-950/30 border-sky-200 dark:border-sky-800",
       icon: Eye,
     },
     {
@@ -1637,8 +1637,8 @@ function ActivitySection() {
       allTime: data?.allTime.generations ?? 0,
       period: data?.totals.generations ?? 0,
       sub: `${botPct}% bot traffic`,
-      color: "text-purple-600",
-      bg: "bg-purple-50 dark:bg-purple-950/30 border-purple-200 dark:border-purple-800",
+      color: "text-primary",
+      bg: "bg-primary/5 border-primary/20",
       icon: Zap,
     },
   ];
@@ -1705,14 +1705,6 @@ function ActivitySection() {
         ) : (
           <ResponsiveContainer width="100%" height={260}>
             <AreaChart data={data?.series ?? []} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
-              <defs>
-                {METRICS.map(m => (
-                  <linearGradient key={m.key} id={`grad-${m.key}`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%"  stopColor={m.color} stopOpacity={0.25} />
-                    <stop offset="95%" stopColor={m.color} stopOpacity={0} />
-                  </linearGradient>
-                ))}
-              </defs>
               <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
               <XAxis dataKey="label" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
               <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} allowDecimals={false} />
@@ -1729,7 +1721,8 @@ function ActivitySection() {
                   name={m.label}
                   stroke={m.color}
                   strokeWidth={2}
-                  fill={`url(#grad-${m.key})`}
+                  fill={m.color}
+                  fillOpacity={0.12}
                   dot={false}
                   activeDot={{ r: 4 }}
                 />

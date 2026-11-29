@@ -12,7 +12,7 @@ import {
 const resourceCategories = [
   {
     icon: ClipboardList,
-    color: "from-purple-500 to-violet-500",
+    color: "from-blue-600 to-blue-600",
     title: "Lesson Plan Templates",
     description: "Ready-to-use lesson plan frameworks for primary and secondary teachers across all subjects.",
     resources: [
@@ -56,7 +56,7 @@ const resourceCategories = [
   },
   {
     icon: Network,
-    color: "from-blue-500 to-indigo-500",
+    color: "from-sky-600 to-sky-600",
     title: "Assessment & Feedback Tools",
     description: "Practical formative assessment strategies you can implement tomorrow, with no extra preparation required.",
     resources: [
@@ -115,7 +115,7 @@ export default function Resources() {
         <div className="text-center mb-12">
           <div className="flex items-center justify-center gap-3 mb-4">
             <Download className="w-8 h-8 text-primary" />
-            <h1 className="text-4xl font-bold bg-gradient-to-r from-primary via-purple-500 to-teal-500 bg-clip-text text-transparent" data-testid="text-resources-title">
+            <h1 className="text-4xl font-bold text-primary" data-testid="text-resources-title">
               Free Teaching Resources
             </h1>
           </div>
@@ -130,8 +130,8 @@ export default function Resources() {
             return (
               <section key={cat.title}>
                 <div className="flex items-center gap-3 mb-5">
-                  <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${cat.color} flex items-center justify-center flex-shrink-0`}>
-                    <Icon className="w-5 h-5 text-white" />
+                  <div className={`w-10 h-10 rounded-xl bg-primary flex items-center justify-center flex-shrink-0`}>
+                    <Icon className="w-5 h-5 text-primary-foreground" />
                   </div>
                   <div>
                     <h2 className="text-2xl font-bold">{cat.title}</h2>
@@ -164,7 +164,7 @@ export default function Resources() {
           })}
         </div>
 
-        <div className="mt-14 bg-gradient-to-r from-amber-50 to-yellow-50 dark:from-amber-900/20 dark:to-yellow-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-8">
+        <div className="mt-14 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-8">
           <div className="flex items-center gap-2 mb-5">
             <Lightbulb className="w-6 h-6 text-amber-600" />
             <h2 className="text-xl font-bold">Quick Teaching Tips</h2>
@@ -188,7 +188,7 @@ export default function Resources() {
         </div>
 
         <div className="mt-10">
-          <Card className="p-8 bg-gradient-to-br from-primary/10 to-purple-500/10 border-primary/20 text-center">
+          <Card className="p-8 bg-primary/10 border-primary/20 text-center">
             <GraduationCap className="w-10 h-10 text-primary mx-auto mb-3" />
             <h2 className="text-2xl font-bold mb-3">Generate Custom Resources with AI</h2>
             <p className="text-muted-foreground mb-6 max-w-xl mx-auto">

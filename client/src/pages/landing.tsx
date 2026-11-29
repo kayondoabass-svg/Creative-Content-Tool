@@ -217,7 +217,7 @@ export default function LandingPage() {
         {/* Welcome Back Banner */}
         {showWelcomeBack && (
           <div className="container mx-auto max-w-3xl px-4 mt-5 animate-in slide-in-from-top duration-500">
-            <Card className="relative p-4 pr-10 bg-gradient-to-r from-primary/10 via-purple-500/10 to-teal-500/10 border-primary/30 shadow-sm">
+            <Card className="relative p-4 pr-10 bg-primary/10 border-primary/30 shadow-sm">
               <div className="flex flex-wrap items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
                   <Sparkles className="w-5 h-5 text-primary" />
@@ -325,7 +325,7 @@ export default function LandingPage() {
             <div className="absolute inset-x-8 top-7 bottom-4 rounded-[2rem] bg-secondary/90 rotate-[-4deg]" />
             <div className="absolute inset-x-5 top-3 bottom-6 rounded-[2rem] border border-primary/10 bg-primary/5 rotate-[3deg]" />
             <div className="relative isolate overflow-hidden rounded-[2rem] border border-primary/10 bg-secondary shadow-xl min-h-[330px] md:min-h-[455px]">
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_65%_33%,rgba(139,92,246,.18),transparent_60%)]" />
+              <div className="absolute inset-0 bg-primary/10" />
               <div className="absolute left-5 top-5 z-10 inline-flex items-center gap-2 rounded-full border border-white/80 bg-card/85 px-3 py-2 text-xs font-semibold shadow-sm backdrop-blur">
                 <span className="h-2 w-2 rounded-full bg-primary" /> Teacher Studio
               </div>
@@ -468,7 +468,7 @@ export default function LandingPage() {
         </section>
 
         {/* Testimonials Section */}
-        <section className="container mx-auto px-4 py-16 bg-gradient-to-br from-primary/5 to-purple-500/5">
+        <section className="container mx-auto px-4 py-16 bg-primary/5">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold mb-4">{t('landing.testimonialTitle')}</h2>
             <p className="text-muted-foreground text-lg">
@@ -487,7 +487,7 @@ export default function LandingPage() {
                   </div>
                   <p className="text-muted-foreground mb-4 italic">"{t(`landing.${testimonial.quoteKey}`)}"</p>
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-purple-500 flex items-center justify-center text-white font-bold">
+                    <div className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold">
                       {t(`landing.${testimonial.nameKey}`).charAt(0)}
                     </div>
                     <div>
@@ -530,7 +530,7 @@ export default function LandingPage() {
         <section className="container mx-auto px-4 py-16">
           <div className="max-w-3xl mx-auto">
             <Card className="overflow-hidden border-amber-200 dark:border-amber-800">
-              <div className="bg-gradient-to-r from-amber-50 to-yellow-50 dark:from-amber-950/30 dark:to-yellow-950/30 p-6 md:p-8">
+              <div className="bg-amber-50 dark:bg-amber-950/30 p-6 md:p-8">
                 <div className="flex items-start gap-4">
                   <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-900/50 flex items-center justify-center flex-shrink-0">
                     <Lightbulb className="w-6 h-6 text-amber-600 dark:text-amber-400" />
@@ -554,7 +554,7 @@ export default function LandingPage() {
         </section>
 
         {/* Newsletter Subscription */}
-        <section className="container mx-auto px-4 py-16 bg-gradient-to-br from-primary/5 via-purple-500/5 to-teal-500/5">
+        <section className="container mx-auto px-4 py-16 bg-primary/5">
           <div className="max-w-2xl mx-auto text-center">
             <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-6">
               <Mail className="w-8 h-8 text-primary" />
@@ -628,7 +628,7 @@ export default function LandingPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto mb-10">
             <Card className="p-6 text-center hover:shadow-lg transition-shadow border-2 hover:border-teal-500/30">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-gray-800 to-gray-900 flex items-center justify-center mx-auto mb-4 shadow-md">
+              <div className="w-14 h-14 rounded-2xl bg-gray-800 flex items-center justify-center mx-auto mb-4 shadow-md">
                 <Apple className="w-7 h-7 text-white" />
               </div>
               <h3 className="font-bold text-lg mb-2">iPhone / iPad</h3>
@@ -641,7 +641,7 @@ export default function LandingPage() {
             </Card>
 
             <Card className="p-6 text-center hover:shadow-lg transition-shadow border-2 hover:border-teal-500/30">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-green-500 to-green-600 flex items-center justify-center mx-auto mb-4 shadow-md">
+              <div className="w-14 h-14 rounded-2xl bg-green-600 flex items-center justify-center mx-auto mb-4 shadow-md">
                 <Smartphone className="w-7 h-7 text-white" />
               </div>
               <h3 className="font-bold text-lg mb-2">Android Phone</h3>
@@ -654,7 +654,7 @@ export default function LandingPage() {
             </Card>
 
             <Card className="p-6 text-center hover:shadow-lg transition-shadow border-2 hover:border-teal-500/30">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center mx-auto mb-4 shadow-md">
+              <div className="w-14 h-14 rounded-2xl bg-blue-600 flex items-center justify-center mx-auto mb-4 shadow-md">
                 <Monitor className="w-7 h-7 text-white" />
               </div>
               <h3 className="font-bold text-lg mb-2">Computer (Windows / Mac)</h3>
@@ -675,7 +675,7 @@ export default function LandingPage() {
                 BrightBoard is installed on this device!
               </div>
             ) : deferredPrompt ? (
-              <Button size="lg" onClick={handleInstallApp} data-testid="button-install-app-main" className="bg-gradient-to-r from-teal-500 to-green-500 hover:from-teal-600 hover:to-green-600 text-white shadow-lg hover:shadow-xl gap-2">
+              <Button size="lg" onClick={handleInstallApp} data-testid="button-install-app-main" className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg hover:shadow-xl gap-2">
                 <Download className="w-5 h-5" />
                 Install BrightBoard Now — It's Free!
               </Button>
@@ -687,7 +687,7 @@ export default function LandingPage() {
 
         {/* Final CTA */}
         <section className="container mx-auto px-4 py-16">
-          <Card className="max-w-4xl mx-auto p-8 md:p-12 bg-gradient-to-br from-primary/10 to-purple-500/10 border-primary/20">
+          <Card className="max-w-4xl mx-auto p-8 md:p-12 bg-primary/10 border-primary/20">
             <div className="text-center">
               <h2 className="text-3xl md:text-4xl font-bold mb-4">
                 {t('landing.ctaTitle')}

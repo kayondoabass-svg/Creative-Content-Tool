@@ -112,7 +112,7 @@ export default function FlashcardsPage() {
                   <button
                     key={n}
                     onClick={() => setLayout(n)}
-                    className={`px-3 py-1.5 text-sm font-semibold transition-colors ${layout === n ? "bg-purple-600 text-white" : "bg-white dark:bg-gray-800 hover:bg-purple-50 dark:hover:bg-purple-900/30"}`}
+                    className={`px-3 py-1.5 text-sm font-semibold transition-colors ${layout === n ? "bg-primary text-primary-foreground" : "bg-white dark:bg-gray-800 hover:bg-primary/5"}`}
                     data-testid={`button-layout-${n}`}
                   >
                     {n}
@@ -129,7 +129,7 @@ export default function FlashcardsPage() {
                   <button
                     key={o}
                     onClick={() => setOrientation(o)}
-                    className={`px-3 py-1.5 text-sm font-semibold transition-colors capitalize ${orientation === o ? "bg-purple-600 text-white" : "bg-white dark:bg-gray-800 hover:bg-purple-50 dark:hover:bg-purple-900/30"}`}
+                    className={`px-3 py-1.5 text-sm font-semibold transition-colors capitalize ${orientation === o ? "bg-primary text-primary-foreground" : "bg-white dark:bg-gray-800 hover:bg-primary/5"}`}
                     data-testid={`button-orientation-${o}`}
                   >
                     {o === "portrait" ? "↕ Portrait" : "↔ Landscape"}
@@ -158,7 +158,7 @@ export default function FlashcardsPage() {
               <Button
                 onClick={() => pdfMutation.mutate()}
                 disabled={pdfMutation.isPending}
-                className="gap-2 bg-purple-600 hover:bg-purple-700"
+                className="gap-2 bg-primary hover:bg-primary/90"
                 data-testid="button-flashcard-download"
               >
                 {pdfMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
@@ -216,10 +216,10 @@ export default function FlashcardsPage() {
   return (
     <div className="min-h-screen flex flex-col bg-background">
       {/* Hero */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-purple-600 via-purple-700 to-teal-600 text-white py-20">
+      <div className="relative overflow-hidden bg-primary text-primary-foreground py-20">
         <div
           className="absolute inset-0 opacity-10"
-          style={{ backgroundImage: "radial-gradient(circle at 20% 50%, white 1px, transparent 1px), radial-gradient(circle at 80% 20%, white 1px, transparent 1px)", backgroundSize: "60px 60px" }}
+          style={{ backgroundImage: "none" }}
         />
         <div className="relative container mx-auto px-4 text-center">
           <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm rounded-full px-4 py-1.5 text-sm font-medium mb-6">
@@ -228,7 +228,7 @@ export default function FlashcardsPage() {
           <h1 className="text-4xl md:text-5xl font-black tracking-tight mb-4">
             Free Printable Flashcards
           </h1>
-          <p className="text-xl text-white/80 max-w-2xl mx-auto mb-8">
+          <p className="text-xl text-primary-foreground/80 max-w-2xl mx-auto mb-8">
             Beautiful AI-illustrated flashcards for every classroom. Download as print-ready PDFs — completely free, no login required.
           </p>
           <div className="flex flex-wrap gap-3 justify-center">
@@ -251,7 +251,7 @@ export default function FlashcardsPage() {
             <button
               key={set.id}
               onClick={() => selectSet(set)}
-              className="group rounded-2xl overflow-hidden border-2 border-transparent hover:border-purple-400 hover:shadow-xl hover:-translate-y-1 transition-all text-left cursor-pointer"
+              className="group rounded-2xl overflow-hidden border-2 border-transparent hover:border-primary/50 hover:shadow-xl hover:-translate-y-1 transition-all text-left cursor-pointer"
               data-testid={`button-flashcard-set-${set.id}`}
             >
               <div className={`bg-gradient-to-br ${set.bg} h-28 flex items-center justify-center`}>
@@ -281,11 +281,11 @@ export default function FlashcardsPage() {
         </div>
 
         {/* CTA */}
-        <div className="mt-12 text-center p-8 bg-gradient-to-r from-purple-50 to-teal-50 dark:from-purple-950/30 dark:to-teal-950/30 rounded-2xl border">
+        <div className="mt-12 text-center p-8 bg-primary/5 rounded-2xl border">
           <p className="font-bold text-lg mb-2">Want to make your own custom flashcards?</p>
           <p className="text-muted-foreground text-sm mb-4">Use BrightBoard's AI to generate presentations, worksheets, mind maps and more — fully customised for your class.</p>
           <div className="flex gap-3 justify-center flex-wrap">
-            <Button asChild className="bg-purple-600 hover:bg-purple-700">
+            <Button asChild className="bg-primary hover:bg-primary/90">
               <Link href="/signup">Try BrightBoard Free</Link>
             </Button>
             <Button asChild variant="outline">

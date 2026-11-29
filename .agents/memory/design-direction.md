@@ -3,7 +3,7 @@ name: App-wide design direction
 description: The scope and reference direction for BrightBoard’s visual redesign.
 ---
 
-The user chose “Entire BrightBoard app,” including public pages and signed-in Teacher Studio, for the Edupath-inspired redesign. Use the light education demo as the reference, not the dark template-selection screen. Preserve the existing React app, real controls, localization, dark mode, and product functionality. The user subsequently requested removing the purple gradient/colour pattern throughout the app, including dark mode, and supplied a blue/cyan reference. Do not retain violet/lavender as the required brand palette; confirm whether replacement blue gradients or solid colours are intended before the broad recolour.
+The user chose “Entire BrightBoard app,” including public pages and signed-in Teacher Studio, for the Edupath-inspired redesign. Use the light education demo as the reference, not the dark template-selection screen. Preserve the existing React app, real controls, localization, dark mode, and product functionality. The user subsequently requested removing the purple gradient/colour pattern throughout the app, including dark mode, and explicitly chose “Solid blue, no gradients.” This supersedes the previous violet/lavender brand palette. Keep user-selectable content palettes and third-party brand colours separate from interface branding.
 
 **Why:** The user explicitly wanted an app-wide improvement, while retaining the existing product, and supplied the light Edupath demo as the visual reference.
 
