@@ -1,109 +1,63 @@
 # Private founder troubleshooting
 
-## What ships
+## Access
 
-Owner Expenses links to actual recent saved generations using all three stored
-references: content ID, creator ID and content type. Missing/inconsistent links
-are not guessed. Email/auxiliary charges do not become document links.
-All seven existing generation types use the existing preview components and
-native client exporters; worksheet exports reuse the original PDF/JPEG handlers
-or the Unicode/structured exporter. No model is called. Request options are
-recorded prospectively without original reference images; historical options
-are not reconstructed. The original recorded prompt is shown, with recognizable
-credentials redacted. Output differences introduced for safety are reported.
+The current server-verified founder can open linked generation expenses and
+download the actual saved output to investigate errors. No policy configuration
+file, separate activation step or per-result creator permission is required.
+The privacy page and saved-result notice disclose this founder-only support
+access. This engineering access policy is not a legal-compliance guarantee.
 
-## Two independent prerequisites, default off
+Anonymous users, ordinary users and all staff roles are denied by the server.
+Every preview and download checks the founder's current database role. Ordinary
+creator-only content and job endpoints remain unchanged; there is no impersonation.
+The retired per-result permission endpoints return HTTP 410 so stale clients do
+not show a working grant/revoke control. Historical permission rows are left
+untouched but are no longer consulted. Existing private policy files are ignored.
 
-1. **Operational/legal approval:** no enabled production approval is included.
-   A private `founder-review-policy.config.json` must record the reviewed notice
-   version, lawful-basis assessment reference and approval time. It must not
-   contain legal documents, personal details or credentials.
-2. **Per-result creator permission:** after reading the in-product notice, the
-   actual creator explicitly allows the named founder-only troubleshooting
-   purpose and confirms authority. Existing records have no permission by
-   default. The founder/staff cannot grant it for another account.
+## Saved content and downloads
 
-Publishing the privacy page, a founder flag, or adding a config file does **not**
-by itself establish compliance. Until these prerequisites are established,
-the expense action explains why review is paused or permission is missing.
-The rest of the combined release can operate while review stays paused.
+Expense links must match the exact content ID, creator ID and content type.
+Missing/inconsistent references are never guessed from titles or dates.
+Email and auxiliary provider expenses do not become generation links.
+All seven generation formats use existing previews and native exporters.
+Worksheets reuse the original PDF/JPEG handlers or Unicode/structured exporter.
+No review or download regenerates content or calls a model.
 
-This is engineering guidance, not legal advice. Before enabling production:
+Saved content must still exist within the original 24-hour deadline. Deleted
+and expired results remain unavailable even when their expense records exist.
+No output mirror, recovery from backups or extended retention is introduced.
+Recorded request options are prospective; historical options are not invented.
 
-- Establish the controller/processor roles, specific support purpose and lawful
-  basis; update the actual notice delivered to affected users before collecting
-  permission. Keep a record of the applicable notice and assessment.
-- Determine whether school instructions, a DPA, parent/guardian authorization,
-  sensitive-data restrictions, confidentiality and access controls require more
-  than an individual teacher's click. Do not enable this path for child or school
-  data when those requirements have not been met.
-- Assess applicable national notice, consent/withdrawal, purpose limitation,
-  cross-border transfer, data-subject rights and retention requirements for the
-  actual operating countries. The review must cover the product's named scope:
-  ASEAN (including Vietnam), African markets (including Uganda), GCC, China,
-  Australia, North/South America and the EU/EEA (including relevant AI Act duties).
-  A regional checklist is not proof of national applicability or compliance.
-- Confirm how withdrawn consent and already downloaded support copies are handled.
-  This release creates no support archive, automatic upload or training pipeline.
-  Local downloaded files must be handled/deleted under the approved support policy.
-- Record professional review/approval where required. Do not label an approval
-  as completed simply to remove the gate.
+Every native download requires fresh authorization against the sanitized saved
+snapshot hash. Server-side exports recheck the founder role and content deadline
+after rendering. Worksheet exports are bounded to 25 pages and 40 MB responses.
+The viewer clears local state on close, sign-out or expiry.
 
-Only after that work is actually complete, an operator can create the private
-production file (replace the angle-bracket values with real evidence references):
+## Privacy and audit
 
-```json
-{
-  "enabled": true,
-  "environment": "production",
-  "noticeVersion": "troubleshooting-2026-11-v1",
-  "approvedAt": "<ISO timestamp after approval>",
-  "assessmentReference": "<reference to completed notice/lawful-basis assessment>"
-}
-```
+Review responses are private/no-store, with bounded payloads and rate limiting.
+Review payloads are limited to 24 MB, bounded nesting and node counts.
+Only embedded raster images with matching PNG/JPEG/WebP/GIF magic bytes are
+allowed. Arbitrary remote/private media URLs and executable content are omitted.
+Exact source originals are never queried. Recognizable credentials and
+unnecessary structured account identifiers are redacted; this is not complete
+personal-information detection.
 
-Do not add it to Git or dist. The release backs up/preserves this file but never
-creates an enabled one. Absence, invalid data, a future approval time or a preview
-approval fails closed. Changing it takes effect on subsequent requests without
-restarting or updating unrelated environment variables. To pause, remove the
-file or set `enabled:false`; revocation of individual permission remains possible.
+The privacy notice explains access to saved requests, results and recorded settings
+for error investigation, with no training or public sharing. Downloaded diagnostic
+files must be inspected/redacted before any external submission and kept private
+for the support purpose. Downloaded bytes cannot be recalled from a device.
 
-Development approvals require `environment:"development"` and an explicit
-`testUserIds` array. They are only for synthetic test creators and are refused
-by the production server. No development approval is deployed.
-
-## Access, storage and limits
-
-- The ordinary creator-only content/job APIs are unchanged. Founder routes query
-  the current account from the database on every request; staff rights never
-  imply access. There is no impersonation or account-wide generation browser.
-- PostgreSQL receives additive permission/audit tables only. Permission rows
-  contain content/creator identifiers, notice version and grant/revocation times,
-  never duplicate prompts/images. They cascade when their result is deleted.
-- Each review and native-export authorization verifies exact stored references,
-  active permission, policy and the existing 24-hour deadline. Exports requiring
-  server rendering recheck after rendering. Changed snapshots require reopening.
-- Responses are private/no-store; the viewer clears local state on close,
-  account change or expiry. Nothing is saved in local storage or a public bucket.
-  Once displayed or downloaded, bytes cannot be recalled from a person's device.
-- Review payloads are limited to 24 MB / bounded nesting and node counts; worksheet
-  export is limited to 25 pages and a bounded response. Too-large results fail
-  explicitly; normal creator access is not changed.
-- Only embedded PNG/JPEG/WebP/GIF raster data with matching magic bytes is allowed
-  as media. No remote or relative private image URL is fetched. Executable/SVG
-  payloads, credential fields, source originals and account-identifier fields are
-  omitted. The separate exact-logo source table is never queried.
-- Diagnostic export contains the sanitized saved request/output and safe context,
-  not unrelated history or account identifiers. Automatic redaction is **not**
-  comprehensive PII detection: inspect/redact before uploading anywhere.
-- Minimal audit: acting founder ID, expense ID, action, outcome, time. No prompt,
-  output, teacher identity, headers or cookie bodies. Entries older than 30 days
-  are pruned on access and hourly while initialized/running; the initial access
-  after a stopped server also prunes. No output retention is extended.
+The minimal audit records founder ID, expense ID, action, outcome and time.
+It never records prompt/output bodies or teacher identities. Audit entries older
+than 30 days are pruned on access and hourly while initialized/running.
+Only the audit table is initialized; legacy permission tables are not dropped.
 
 ## Verification
 
 `npx tsx --test server/founder-review.test.ts server/private-access.test.ts`
-checks founder/nonfounder/staff isolation, policy/consent, exact references,
-expiry/deletion, redaction, snapshot freshness, native worksheet files and all
-seven saved output types. Preview fixtures use only isolated synthetic accounts.
+checks founder access without extra activation, nonfounder/staff denial, role
+revocation, exact references, expiry/deletion, redaction, snapshot freshness,
+native worksheet files, all seven formats and SQL ownership/retention predicates.
+Use only isolated synthetic content for preview tests.

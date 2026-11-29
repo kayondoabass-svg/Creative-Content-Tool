@@ -1,6 +1,5 @@
 import type { Express, RequestHandler } from "express";
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
 import rateLimit from "express-rate-limit";
 import { FOUNDER_REVIEW_NOTICE, REVIEW_TYPES, type FounderReview, type ReviewAvailability, type ReviewType } from "../shared/founder-review";
 import { worksheetPages } from "./worksheet-export";
@@ -11,32 +10,6 @@ const DAY = 86_400_000, MAX_BYTES = 24 * 1024 * 1024;
 type Queryable = { query: (sql: string, args?: any[]) => Promise<any> };
 type Ref = { contentId: number; userId: string; contentType: ReviewType };
 type Header = { id: number; userId: string; type: string; createdAt: Date | string; bytes: number };
-export interface ReviewPolicy {
-  enabled: boolean;
-  environment?: string;
-  noticeVersion?: string;
-  approvedAt?: string;
-  assessmentReference?: string;
-  testUserIds?: string[];
-}
-// This is an operational/legal gate, not an isOwner flag or an implied permission.
-// No enabled configuration is shipped. Development approvals cannot enable production.
-export async function readReviewPolicy(): Promise<ReviewPolicy> {
-  try {
-    const raw = await readFile("founder-review-policy.config.json", "utf8");
-    if (raw.length > 8192) return { enabled: false };
-    const p = JSON.parse(raw);
-    const production = process.env.NODE_ENV === "production";
-    if (p.enabled !== true || p.noticeVersion !== FOUNDER_REVIEW_NOTICE ||
-      p.environment !== (production ? "production" : "development") ||
-      typeof p.assessmentReference !== "string" || !p.assessmentReference.trim() ||
-      !Number.isFinite(Date.parse(p.approvedAt)) || Date.parse(p.approvedAt) > Date.now() ||
-      (!production && (!Array.isArray(p.testUserIds) || !p.testUserIds.length))) return { enabled: false };
-    return p;
-  } catch { return { enabled: false }; }
-}
-const policyAllows = (p: ReviewPolicy, userId: string) => p.enabled &&
-  (!p.testUserIds || p.testUserIds.includes(userId));
 const validId = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n > 0;
 function routeId(raw: unknown): number {
   if (typeof raw !== "string" || !/^[1-9]\d{0,9}$/.test(raw) || !validId(Number(raw))) throw new ReviewError(400, "invalid_reference", "Invalid reference.");
@@ -58,11 +31,6 @@ export class ReviewStore {
   constructor(private readonly db: Queryable) {}
   prepare() {
     return this.ready ??= this.db.query(`
-      CREATE TABLE IF NOT EXISTS founder_review_permissions (
-        content_id integer PRIMARY KEY REFERENCES generated_content(id) ON DELETE CASCADE,
-        user_id text NOT NULL, notice_version text NOT NULL,
-        granted_at timestamptz NOT NULL DEFAULT now(), revoked_at timestamptz
-      );
       CREATE TABLE IF NOT EXISTS founder_review_audit (
         id bigserial PRIMARY KEY, actor_id text NOT NULL, expense_id integer NOT NULL,
         action text NOT NULL, outcome text NOT NULL, created_at timestamptz NOT NULL DEFAULT now()
@@ -82,32 +50,13 @@ export class ReviewStore {
     return (await this.db.query(`SELECT id,user_id AS "userId",type,created_at AT TIME ZONE 'UTC' AS "createdAt",
       octet_length(content) AS bytes FROM generated_content WHERE id=$1`, [id])).rows[0];
   }
-  async permission(id: number, userId: string) {
-    await this.prepare();
-    return !!(await this.db.query(`SELECT 1 FROM founder_review_permissions WHERE content_id=$1 AND user_id=$2
-      AND notice_version=$3 AND revoked_at IS NULL`, [id, userId, FOUNDER_REVIEW_NOTICE])).rowCount;
-  }
-  async setPermission(id: number, userId: string, allowed: boolean) {
-    await this.prepare();
-    // The SQL repeats ownership/retention; a concurrent deletion/expiry cannot grant access.
-    if (allowed) {
-      await this.db.query(`INSERT INTO founder_review_permissions(content_id,user_id,notice_version)
-        SELECT id,user_id,$3 FROM generated_content WHERE id=$1 AND user_id=$2
-          AND created_at > (now() AT TIME ZONE 'UTC') - interval '24 hours'
-        ON CONFLICT(content_id) DO UPDATE SET user_id=EXCLUDED.user_id,notice_version=EXCLUDED.notice_version,
-          granted_at=now(),revoked_at=NULL`, [id, userId, FOUNDER_REVIEW_NOTICE]);
-    } else {
-      await this.db.query("UPDATE founder_review_permissions SET revoked_at=now() WHERE content_id=$1 AND user_id=$2", [id, userId]);
-    }
-  }
   async read(ref: Ref) {
     await this.prepare();
     return (await this.db.query(`SELECT c.title,c.prompt,c.content FROM generated_content c
-      JOIN founder_review_permissions p ON p.content_id=c.id AND p.user_id=c.user_id
-      WHERE c.id=$1 AND c.user_id=$2 AND c.type=$3 AND p.notice_version=$4 AND p.revoked_at IS NULL
+      WHERE c.id=$1 AND c.user_id=$2 AND c.type=$3
         AND c.created_at > (now() AT TIME ZONE 'UTC') - interval '24 hours'
-        AND octet_length(c.content)<=$5`,
-    [ref.contentId, ref.userId, ref.contentType, FOUNDER_REVIEW_NOTICE, MAX_BYTES])).rows[0];
+        AND octet_length(c.content)<=$4`,
+    [ref.contentId, ref.userId, ref.contentType, MAX_BYTES])).rows[0];
   }
   async audit(actor: string, expenseId: number, action: string, outcome: string) {
     await this.prepare();
@@ -124,8 +73,6 @@ const messages: Record<ReviewAvailability["status"], string> = {
   unsupported: "This expense is not a linked saved generation (for example an email or auxiliary charge).",
   invalid_reference: "The saved reference is missing or inconsistent. No content has been guessed.",
   expired_or_deleted: "The saved generation has expired after 24 hours or was deleted. The expense remains; no copy will be restored.",
-  policy_blocked: "Human review is paused until the required notices and lawful-basis checks are recorded.",
-  permission_required: "The creator has not permitted founder troubleshooting review of this result.",
   too_large: "This result exceeds the 24 MB private review limit. It has not been copied or regenerated.",
 };
 // Only explicit final-result data is exposed. Source originals are in a different
@@ -188,10 +135,9 @@ export function sanitizeReview(value: unknown): { value: any; warnings: string[]
 export function registerFounderReview(app: Express, deps: {
   store: ReviewStore;
   user: (id: string) => Promise<any>;
-  policy?: () => Promise<ReviewPolicy>;
   originalWorksheet?: { pdf: RequestHandler; jpeg: RequestHandler };
 }) {
-  const { store } = deps, policy = deps.policy || readReviewPolicy;
+  const { store } = deps;
   const privateHeaders: RequestHandler = (_req, res, next) => {
     res.set({ "Cache-Control": "private, no-store, max-age=0", "Pragma": "no-cache", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" }); next();
   };
@@ -226,8 +172,6 @@ export function registerFounderReview(app: Express, deps: {
       else if (header.userId !== ref.userId || header.type !== ref.contentType) status = "invalid_reference";
       else if (!Number.isFinite(new Date(header.createdAt).getTime()) || new Date(header.createdAt).getTime() <= Date.now() - DAY) status = "expired_or_deleted";
       else if (Number(header.bytes) > MAX_BYTES) status = "too_large";
-      else if (!policyAllows(await policy(), ref.userId)) status = "policy_blocked";
-      else if (!await store.permission(ref.contentId, ref.userId)) status = "permission_required";
     }
     return { ref, header, expense, availability: { expenseId, status, type: ref?.contentType, message: messages[status] } satisfies ReviewAvailability };
   }
@@ -239,7 +183,7 @@ export function registerFounderReview(app: Express, deps: {
       throw new ReviewError(r.availability.status === "expired_or_deleted" ? 410 : 409, r.availability.status, r.availability.message);
     }
     const data = await store.read(r.ref);
-    if (!data) throw new ReviewError(410, "expired_or_deleted", "This review permission or result is no longer available.");
+    if (!data) throw new ReviewError(410, "expired_or_deleted", "This saved result is no longer available.");
     let parsed: unknown;
     try { parsed = JSON.parse(data.content); } catch { parsed = data.content; }
     const safe = sanitizeReview({ title: data.title, prompt: data.prompt, output: parsed });
@@ -307,7 +251,7 @@ export function registerFounderReview(app: Express, deps: {
     const format = req.body.format, parsed = JSON.parse(data.content), pages = worksheetPages(parsed);
     if (pages.length > 25) throw new ReviewError(413, "too_large", "Worksheet export is limited to 25 pages.");
     const deliver = async (output: unknown) => {
-      // Rendering may outlive consent, role or retention. Check them again before returning bytes.
+      // Rendering may outlive the founder role or retention. Recheck before returning bytes.
       const currentUser = await deps.user(req.session.userId);
       if (!currentUser?.isOwner) throw new ReviewError(403, "denied", "Founder access required.");
       await snapshot(req);
@@ -339,33 +283,8 @@ export function registerFounderReview(app: Express, deps: {
     }
     await deliver({ file: `data:application/pdf;base64,${Buffer.from(await pdf.save()).toString("base64")}`, fileName: "worksheet.pdf" });
   }));
-  const permissionBase = "/api/founder-review-permissions/:contentId";
-  app.use("/api/founder-review-permissions", privateHeaders, limit);
-  const creator = async (req: any) => {
-    const userId = req.session?.userId;
-    if (!userId || !await deps.user(userId)) throw new ReviewError(401, "denied", "Sign in required.");
-    const id = routeId(req.params.contentId), header = await store.header(id);
-    if (!header || header.userId !== userId || new Date(header.createdAt).getTime() <= Date.now() - DAY)
-      throw new ReviewError(404, "expired_or_deleted", "This creation is unavailable.");
-    return { id, userId, header };
-  };
-  async function permissionResponse(id: number, userId: string, header: Header) {
-    const enabled = policyAllows(await policy(), userId);
-    return { allowed: await store.permission(id, userId), enabled, message: enabled ?
-      "Permission is optional, applies only to this result and can be withdrawn." : messages.policy_blocked,
-    noticeVersion: FOUNDER_REVIEW_NOTICE, expiresAt: new Date(new Date(header.createdAt).getTime() + DAY).toISOString() };
-  }
-  app.get(permissionBase, handle(async (req, res) => {
-    const { id, userId, header } = await creator(req);
-    res.json(await permissionResponse(id, userId, header));
-  }));
-  app.put(permissionBase, handle(async (req, res) => {
-    const { id, userId, header } = await creator(req);
-    if (typeof req.body?.allowed !== "boolean") throw new ReviewError(400, "invalid_reference", "Choose whether to allow review.");
-    if (req.body.allowed && (req.body.noticeVersion !== FOUNDER_REVIEW_NOTICE || req.body.acknowledgeAuthority !== true))
-      throw new ReviewError(400, "permission_required", "Read and explicitly accept the current review notice and confirm your authority first.");
-    if (req.body.allowed && !policyAllows(await policy(), userId)) throw new ReviewError(409, "policy_blocked", messages.policy_blocked);
-    await store.setPermission(id, userId, req.body.allowed);
-    res.json(await permissionResponse(id, userId, header));
-  }));
+  // Old clients must not present a grant/revoke control that no longer governs access.
+  app.all("/api/founder-review-permissions/:contentId", privateHeaders, (_req, res) => {
+    res.status(410).json({ error: "Per-result permissions have been replaced by founder-only troubleshooting access. Refresh BrightBoard." });
+  });
 }

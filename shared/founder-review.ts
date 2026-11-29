@@ -1,7 +1,7 @@
-export const FOUNDER_REVIEW_NOTICE = "troubleshooting-2026-11-v1";
+export const FOUNDER_REVIEW_NOTICE = "founder-troubleshooting-2026-11-v2";
 export const REVIEW_TYPES = ["image", "presentation", "worksheet", "text", "activity", "storyboard", "mindmap"] as const;
 export type ReviewType = typeof REVIEW_TYPES[number];
-export type ReviewState = "available" | "permission_required" | "policy_blocked" | "expired_or_deleted" | "invalid_reference" | "unsupported" | "too_large";
+export type ReviewState = "available" | "expired_or_deleted" | "invalid_reference" | "unsupported" | "too_large";
 export interface ReviewAvailability {
   expenseId: number;
   status: ReviewState;
@@ -20,11 +20,4 @@ export interface FounderReview {
   warnings: string[];
   recordedOptions: Record<string, unknown>;
   noticeVersion: string;
-}
-export interface ReviewPermission {
-  allowed: boolean;
-  enabled: boolean;
-  message: string;
-  noticeVersion: string;
-  expiresAt: string;
 }
