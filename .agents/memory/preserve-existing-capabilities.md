@@ -13,3 +13,9 @@ File-tools additions must include Word documents and shareable outputs alongside
 **Why:** The user said, “Build on top of what we have. I need it to be shareable too. But word docs are being ignored.”
 
 **How to apply:** Include Word in input/output coverage and reuse owner-controlled sharing. Clearly distinguish text-based conversion from exact-layout conversion; never claim that images, tables or original formatting survive when they do not.
+
+For Real-life alphabet charts, the user chose “Photographs in every alphabet cell.”
+
+**Why:** The user selected separate cell photographs after being told that this can require 26 generations, take longer and cost more. A photographic background alone does not meet that choice.
+
+**How to apply:** Keep factual lettering software-rendered, but preserve photo-style subjects in every cell. Do not replace Real-life/3D with paper shading or silently reduce paid resolution, including during PowerPoint export.

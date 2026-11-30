@@ -52,7 +52,7 @@ test("actual educational image service produces complete software-rendered PNGs 
   assert(item?.kind === "sequence");
   assert.equal(item.sequence, "weekdays");
   assert.equal(image.generationMethod, "local-calendar-sequence");
-  assert.match(image.accuracyWarnings![0], /diagram instead of AI-painted/);
+  assert.match(image.accuracyWarnings![0], /typeset by software/);
   assert.equal(sequenceSpecFromPrompt("Days of the week wheel starting on Sunday")?.weekStartsOn, 0);
 });
 
@@ -79,7 +79,9 @@ test("precision sequences persist in saved lesson/worksheet image fields and exp
 test("main image, slide and worksheet image entry points invoke the precision router", () => {
   const source = readFileSync("server/routes.ts", "utf8");
   assert.match(source, /options\?\.logoMode === "exact".*classroomPosterFromPrompt.*sequenceSpecFromPrompt\(intentPrompt\)/);
-  for (const variable of ["prompt", "task.prompt", "imagePrompt"])
-    assert.ok(source.includes(`needsPrecisionImage(${variable})`));
+  assert.ok(source.includes("needsPrecisionImage(prompt)"));
+  for (const variable of ["task.prompt", "imagePrompt"])
+    assert.ok(source.includes(`generateToolIllustration(${variable},`));
+  assert.match(readFileSync("server/tool-illustration.ts", "utf8"), /needsPrecisionIllustration\(prompt\)/);
   assert.match(source, /parsed\.generationMethod === "local-calendar-sequence"\) estimatedCostCents = 0/);
 });

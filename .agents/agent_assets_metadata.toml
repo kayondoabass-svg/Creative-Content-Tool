@@ -536,3 +536,31 @@ mtime_ms = 1795997796087
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/3db648a6-167e-4dbe-abbb-158cbf7c19d2/f8b08967-5ccc-426c-862b-755d3cf36906"
 storage_version_token = "1795998046249998"
 content_type = "image/png"
+
+[[outputs]]
+id = "f7AXHp7gbW71QHVBjPVAr"
+uri = "file://generated-artifacts/image-style-proof/native-real-life-4k.jpg"
+type = "image"
+title = "Real-life 4K photo check"
+description = "Actual provider-generated photograph at 5632 × 3072 pixels, with no resizing or upscaling."
+logical_id = "52ac523a-9e48-46a4-b9f7-e3160f2e8f48"
+content_hash = "sha256:c93478eb145dda09d01e1b76672c3859d2157e58adf121ac192ccee412455f75"
+size = 3286177
+mtime_ms = 1796005947995
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/52ac523a-9e48-46a4-b9f7-e3160f2e8f48/b8739823-4b85-4d12-b13f-609eae583605"
+storage_version_token = "1796006096331467"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "8UFLjk-4GcmYTl8Lp2eSq"
+uri = "file://generated-artifacts/image-style-proof/real-life-4k-compact-export-check.pptx"
+type = "slides"
+title = "Native-resolution PowerPoint check"
+description = "One-slide export proof: the real photo retains all 5632 × 3072 pixels. This is a test sample, not a replacement for your six-slide deck."
+logical_id = "4b652276-6cd0-464f-be0a-6dbdbc8e7896"
+content_hash = "sha256:7612887411a9eac6e75126878ffd23ea9df8606c37c2bec86d89ff96ec537d23"
+size = 3332965
+mtime_ms = 1796005948243
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/4b652276-6cd0-464f-be0a-6dbdbc8e7896/98079924-dbbc-44e2-8867-52127d55723c"
+storage_version_token = "1796006098343644"
+content_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
