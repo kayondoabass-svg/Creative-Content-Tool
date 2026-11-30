@@ -11,11 +11,12 @@ import { referenceInstructions } from "../shared/reference-policy";
 import { runGeneration, generationDeadline, assertGenerationActive, generatedImageCount } from "./generation-budget";
 import { reviewWorksheet } from "./worksheet-review";
 import { generateEducationalImage } from "./educationalImageService";
+import {generatePlannedImage} from "./planned-educational-image";
 import {requireImageQualityAccess, presentationImageOptions, worksheetImageOptions} from "./image-settings";
 import {generateToolIllustration} from "./tool-illustration";
 import {finalizeLessonQuality} from "./lesson-quality";
+import {generateFlashcardArtwork, FlashcardInputError} from "./flashcard-artwork";
 import {checkedPdfText, embedUnicodeFont, PdfTextError} from "./unicode-pdf";
-import {compositeExactLogo, composeImageGrid, prepareExactLogo, resolveLogoPosition} from "./exactLogoService";
 import { registerLogoAdjustmentRoutes } from "./logoAdjustmentRoutes";
 import type { ExactLogoSources } from "@shared/schema";
 import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
@@ -23,8 +24,8 @@ import { PDFExtract } from "pdf.js-extract";
 import { registerPdfExtraction } from "./pdf-extraction";
 import { gameReferenceMessages } from "./presentation-reference";
 import { validateGameContent, validateGeneratedContent } from "./generation-validation";
-import { ACCURACY_INSTRUCTIONS, clockContext, applyAccuracy, renderAccuracyItem, verifyAssertions, composeAccuracyFigures } from "./accuracy/engine";
-import { needsPrecisionImage, requiresPrecisionImage, sequenceSpecFromPrompt } from "./accuracy/calendar-sequence";
+import { ACCURACY_INSTRUCTIONS, clockContext, applyAccuracy, renderAccuracyItem } from "./accuracy/engine";
+import { sequenceSpecFromPrompt } from "./accuracy/calendar-sequence";
 import { classroomPosterFromPrompt } from "../shared/classroom-poster";
 import { checkedTemplateAnalysis } from "./template-analysis";
 import sharp from "sharp";
@@ -981,26 +982,9 @@ ${pages.map(p => `  <url>
   // Generate AI images for a set of vocabulary words
   app.post("/api/flashcards/images", isAuthenticated, generateLimiter, async (req: any, res: any) => {
     try {
-      const { words } = req.body;
-      if (!Array.isArray(words) || words.length === 0) {
-        return res.status(400).json({ error: "words array required" });
-      }
-      const safeWords = words.slice(0, 16);
-      const images: Record<string, string> = {};
-
-      await Promise.all(safeWords.map(async (word: string) => {
-        try {
-          const prompt = `Simple, bright, colorful cartoon illustration of a ${word} on a clean white background. Child-friendly educational flashcard style. No text, letters, words, numbers, or labels anywhere in the image.`;
-          const result = await generateGeminiImage(prompt);
-          const b64 = (result as any)?.data?.[0]?.b64_json;
-          if (b64) images[word] = b64;
-        } catch (e) {
-          console.error("Flashcard image generation failed");
-        }
-      }));
-
-      res.json({ images });
+      res.json(await generateFlashcardArtwork(req.body.words));
     } catch (err) {
+      if (err instanceof FlashcardInputError) return res.status(400).json({error: err.message});
       console.error("flashcards/images error:", err);
       res.status(500).json({ error: "Failed to generate flashcard images" });
     }
@@ -1926,6 +1910,10 @@ ${pages.map(p => `  <url>
         (u.freeWorksheetCount ?? 0) + (u.freeTextCount ?? 0) + (u.freeActivityCount ?? 0) + (u.freeVideoCount ?? 0) === 0
       ).length;
       const activationSent = allUsers.filter(u => !!u.activationEmailSentAt).length;
+      const qualityBaseline = await generationJobStore.qualityBaseline().catch(() => {
+        console.warn("[owner-funnel] Existing generation-job baseline is unavailable.");
+        return {status: "unavailable" as const, message: "The generation-job baseline could not be read. This is not a zero-failure result."};
+      });
 
       res.json({
         total: Number(totalResult?.count ?? 0),
@@ -1934,6 +1922,7 @@ ${pages.map(p => `  <url>
         premium: Number(premiumResult?.count ?? 0),
         activationEligible,
         activationSent,
+        qualityBaseline,
       });
     } catch (error) {
       console.error("Funnel error:", error);
@@ -3916,46 +3905,8 @@ async function generateImage(prompt: string, gradeLevel?: string, subject?: stri
   if ((!referenceImage || options?.logoMode === "exact") && (classroomPosterFromPrompt(intentPrompt, buildContext(gradeLevel, subject)) || sequenceSpecFromPrompt(intentPrompt))) {
     return generateEducationalImage(prompt, buildContext(gradeLevel, subject), extractTitle(intentPrompt), options, referenceImage, undefined, intentPrompt);
   }
-  // Existing explicit image edits and exact logos keep their established path.
-  // New factual maps/calendars/arithmetic illustrations use data, not painted lettering.
-  if (!referenceImage || options?.logoMode === "exact") {
-    const planned = await geminiCreate({
-      messages: [{ role: "system", content: `Plan the requested educational image as JSON. ${ACCURACY_INSTRUCTIONS}
-Return {"accuracyItems":[...],"headline":"","caption":"","language":"en-US"}. Set language to the actual language requested, not always English. Use a supported precision item for a country map, monthly calendar or arithmetic expression.
-Use at most 4 items. For an ordinary photograph or illustration return empty accuracyItems, headline and caption; do not add unsolicited text. For other labelled artwork leave accuracyItems empty and return exactly the requested headline/caption (max 120/500 characters). All requested instructional text must be typeset separately, never painted into artwork. If a requested structured teaching chart cannot be represented by these tools, explain the limitation in unsupported instead of flattening it into a caption. Do not invent names, dates or coordinates.
-Do not use country maps for city, river, historical or street maps. Return {"unsupported":"reason"} for a requested precision map/calendar you cannot represent using these tools. An ambiguous calendar year/month needs clarification, not a guess.` },
-      { role: "user", content: prompt }],
-      response_format: { type: "json_object" }, max_tokens: 2000, temperature: 0.1,
-    });
-    const plan = JSON.parse(planned.choices[0]?.message?.content || "{}");
-    if (plan.unsupported) throw new Error(`This precision resource needs clarification: ${String(plan.unsupported).slice(0, 250)}`);
-    if (!Array.isArray(plan.accuracyItems) || plan.accuracyItems.length > 4) throw new Error("The precision resource could not be planned safely.");
-    if (plan.accuracyItems.length) {
-      const backgrounds: string[] = [], images: string[] = [];
-      const exact = options?.logoMode === "exact", logo = exact ? await prepareExactLogo(referenceImage) : undefined;
-      const position = resolveLogoPosition(intentPrompt, options?.logoPosition);
-      const panelOptions: ImageOptions | undefined = options?.layout === "grid" ? {...options, quality: options.quality === "4k" ? "hd" : "2d"} : options;
-      for (let variation = 0; variation < (options?.layout === "grid" ? 4 : 1); variation++) {
-        const figures = [];
-        for (const item of plan.accuracyItems) figures.push(await renderAccuracyItem(item, false, panelOptions, variation));
-        const image = figures.length === 1 ? figures[0].image.split(",")[1] : await composeAccuracyFigures(figures.map(f => f.image), panelOptions);
-        backgrounds.push(image);
-        images.push(logo ? await compositeExactLogo(image, logo, options || {}, position) : image);
-      }
-      return { title: extractTitle(intentPrompt), description: intentPrompt,
-        b64_json: images.length === 1 ? images[0] : await composeImageGrid(images),
-        ...(images.length === 4 ? {images} : {}), options,
-        accuracyItems: plan.accuracyItems, language: typeof plan.language === "string" ? plan.language : "und",
-        ...(exact ? {logoSources: {backgrounds, logo: referenceImage!}} : {}) };
-    }
-    if (requiresPrecisionImage(prompt)) throw new Error("A supported precision specification is required; no AI-painted substitute was saved.");
-    const headline = typeof plan.headline === "string" ? plan.headline : "";
-    const caption = typeof plan.caption === "string" ? plan.caption : "";
-    verifyAssertions(`${headline}\n${caption}`);
-    const artwork = await generateEducationalImage(`${prompt}\nGenerate artwork only. NO lettering, words, labels or numerals: BrightBoard adds the requested text separately.`, buildContext(gradeLevel, subject), extractTitle(intentPrompt), options, referenceImage, undefined, intentPrompt, undefined, {headline, caption});
-    return { ...artwork, renderedLabels: { headline, caption }, language: typeof plan.language === "string" ? plan.language : "und" };
-  }
-  return generateEducationalImage(prompt, buildContext(gradeLevel, subject), extractTitle(prompt), options, referenceImage);
+  return generatePlannedImage({prompt, context: buildContext(gradeLevel, subject), intentPrompt, options, referenceImage,
+    title: extractTitle(referenceImage && options?.logoMode !== "exact" ? prompt : intentPrompt)}, geminiCreate);
 }
 
 // ─── GAME PRESENTATION GENERATOR ────────────────────────────────────────────

@@ -78,9 +78,11 @@ test("precision sequences persist in saved lesson/worksheet image fields and exp
 
 test("main image, slide and worksheet image entry points invoke the precision router", () => {
   const source = readFileSync("server/routes.ts", "utf8");
+  const planner = readFileSync("server/planned-educational-image.ts", "utf8");
   assert.match(source, /options\?\.logoMode === "exact".*classroomPosterFromPrompt.*sequenceSpecFromPrompt\(intentPrompt\)/);
-  assert.ok(source.includes('if (!referenceImage || options?.logoMode === "exact")'));
-  assert.ok(source.includes("requiresPrecisionImage(prompt)"));
+  assert.ok(source.includes("return generatePlannedImage("));
+  assert.ok(planner.includes('if (!referenceImage || options?.logoMode === "exact")'));
+  assert.ok(planner.includes("requiresPrecisionImage(prompt)"));
   for (const variable of ["task.prompt", "imagePrompt"])
     assert.ok(source.includes(`generateToolIllustration(${variable},`));
   assert.match(readFileSync("server/tool-illustration.ts", "utf8"), /needsPrecisionIllustration\(prompt\)/);

@@ -33,4 +33,6 @@ test("mind-map JPEG download uses saved nested HD/4K selections and legacy fallb
   const display = readFileSync("client/src/components/generated-content-display.tsx", "utf8");
   assert.match(display, /await downloadMindmapImage\(svg, JSON\.parse\(content\)\)/);
   assert.doesNotMatch(display, /JSON\.parse\(content\)\.imageQuality/);
+  await assert.rejects(downloadMindmapImage({getAttribute: () => "0 0 8192 8192"} as any, {}),
+    /safe canvas budget/);
 });

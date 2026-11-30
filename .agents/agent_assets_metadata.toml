@@ -592,3 +592,31 @@ mtime_ms = 1796044637158
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/96437f11-8540-45ea-8b63-13e27071071c/59e380a8-51a1-43f7-9a00-f6cea150a1e1"
 storage_version_token = "1796045101373169"
 content_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+
+[[outputs]]
+id = "uxg0WQ--Ja11Olx-jicpT"
+uri = "file://generated-artifacts/lesson-quality/live-acceptance/photographic-a-d.png"
+type = "image"
+title = "Live photographic alphabet acceptance · A–D"
+description = "Generated through the real provider: Apple, Ball, Cat and Dog each have their own photograph. Letters and words are rendered by software. Final chart: 3840×1546. A finite sample, not a universal accuracy guarantee."
+logical_id = "6c933596-84c5-49d7-b6af-df90147c9821"
+content_hash = "sha256:93c90af900202ee09a872961485508f6a515b3d607e469f5d128e200711195b1"
+size = 1260793
+mtime_ms = 1796058266305
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/6c933596-84c5-49d7-b6af-df90147c9821/63022ace-5315-40c2-ac51-80d0bc44e4bd"
+storage_version_token = "1796058603379126"
+content_type = "image/png"
+
+[[outputs]]
+id = "3kdzYCd6fJ9UabbNbSLmK"
+uri = "file://generated-artifacts/lesson-quality/live-acceptance/native-4k.png"
+type = "image"
+title = "Live native 4K acceptance image"
+description = "The provider returned an actual 4096×4096 PNG, not a software-upscaled source. The complete approved live check used five image requests and one review in about 53 seconds. This does not prove production rollout or improved retention."
+logical_id = "67bffc38-dfd2-49cc-8d87-2f488d12d56c"
+content_hash = "sha256:3044499635c1359e33f7e74758ac662cb4e284741860b9eb9e77aa39d16119cf"
+size = 32580075
+mtime_ms = 1796058300106
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/67bffc38-dfd2-49cc-8d87-2f488d12d56c/edeafca8-e2c7-475e-a72a-e98e95c72c2c"
+storage_version_token = "1796058605273811"
+content_type = "image/png"

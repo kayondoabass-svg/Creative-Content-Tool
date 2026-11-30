@@ -8,7 +8,8 @@ import { fileURLToPath } from "node:url";
 
 const run = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const founderAlertsRelease = process.argv.includes("--founder-alerts");
+const lessonQualityRelease = process.argv.includes("--lesson-quality");
+const founderAlertsRelease = lessonQualityRelease || process.argv.includes("--founder-alerts");
 const generationMemoryRelease = founderAlertsRelease || process.argv.includes("--generation-memory");
 const documentFooterRelease = generationMemoryRelease || process.argv.includes("--document-footer");
 const imageSettingsRelease = documentFooterRelease || process.argv.includes("--image-settings");
@@ -26,7 +27,7 @@ const privacyRelease = process.argv.includes("--font-privacy");
 const isolationRelease = process.argv.includes("--generation-isolation");
 const accuracyRelease = process.argv.includes("--classroom-accuracy");
 const prepareOnly = process.argv.includes("--prepare-only");
-const output = path.join(root, documentFooterRelease ? "generated-artifacts/document-footer-release" : imageSettingsRelease ? "generated-artifacts/image-settings-release" : posterRepairRelease ? "generated-artifacts/poster-repair-release" : classroomPolishRelease ? "generated-artifacts/classroom-polish-release" : libraryVisibilityRelease ? "generated-artifacts/library-visibility-release" : workspaceFooterRelease ? "generated-artifacts/workspace-footer-release" : founderAccessRelease ? "generated-artifacts/founder-only-review-release" : managedRelease ? "generated-artifacts/managed-library-review-release" : accuracyRelease ? "generated-artifacts/classroom-accuracy-release" : isolationRelease ? "generated-artifacts/generation-isolation-release" : privacyRelease ? "generated-artifacts/font-privacy-release" : pdfPowerPointRelease ? "generated-artifacts/pdf-powerpoint-release" : fileToolsRelease ? "generated-artifacts/file-tools-release" : referenceRelease ? "generated-artifacts/reference-sharing-release" : worksheetOnly
+const output = path.join(root, lessonQualityRelease ? "generated-artifacts/lesson-quality-release" : documentFooterRelease ? "generated-artifacts/document-footer-release" : imageSettingsRelease ? "generated-artifacts/image-settings-release" : posterRepairRelease ? "generated-artifacts/poster-repair-release" : classroomPolishRelease ? "generated-artifacts/classroom-polish-release" : libraryVisibilityRelease ? "generated-artifacts/library-visibility-release" : workspaceFooterRelease ? "generated-artifacts/workspace-footer-release" : founderAccessRelease ? "generated-artifacts/founder-only-review-release" : managedRelease ? "generated-artifacts/managed-library-review-release" : accuracyRelease ? "generated-artifacts/classroom-accuracy-release" : isolationRelease ? "generated-artifacts/generation-isolation-release" : privacyRelease ? "generated-artifacts/font-privacy-release" : pdfPowerPointRelease ? "generated-artifacts/pdf-powerpoint-release" : fileToolsRelease ? "generated-artifacts/file-tools-release" : referenceRelease ? "generated-artifacts/reference-sharing-release" : worksheetOnly
   ? "generated-artifacts/worksheet-correction-release"
   : "generated-artifacts/complete-fix-release");
 const repo = path.join(output, "repository");
@@ -34,7 +35,7 @@ const remote = "https://github.com/kayondoabass-svg/Creative-Content-Tool.git";
 const baseline = documentFooterRelease ? "07fb98fdae0a36a1a44f5d4665ecaef1f0a58e65" : imageSettingsRelease ? "0436e73aed093d075fc33c718d07fff95a002a4f" : posterRepairRelease ? "11317880427c60084d90a0d2c050053f5b325679" : classroomPolishRelease ? "fe821327321dc61e19c3d28ee833fd7e6c963a51" : libraryVisibilityRelease ? "af8ea73bd6a08bf208f8608ad3fb2bea850fcb6f" : workspaceFooterRelease ? "81abf8b7494322f22a06ccf317dba5a2087640ae" : founderAccessRelease ? "ab18e38728be6113296d2402ff2a0d90a6b23dcd" : managedRelease ? "936f97bc2f1f562109cba2a1eaab1498d7684dc5" : accuracyRelease ? "a315b132dae213cfdd7e5273fd3f2125a78360d2" : isolationRelease ? "ac61cbe6460424a1c41b2408627184fe011ef86a" : privacyRelease ? "01ad1a0be25af6bbc837c4d8c19765e8eae9de9f" : pdfPowerPointRelease ? "7c722002db6ba1d699ce3362ca5c17ab5dbed35c" : fileToolsRelease ? "92df80664eb3cfb7fbd61e5e31d769f272ef1b5f" : referenceRelease ? "cdd8aef01d3bffaa388d2a113b70bb21cb596376" : worksheetOnly
   ? "66010cdcb611786cac07a83b6c0e7001049a8cdf"
   : "7054aeb581a2d92e67abccf9d89081b9f1aea48b";
-const approvedBaseline = founderAlertsRelease ? "9f239b2e6c5f1e77d61a4d7bd7838a2422b7fc7d" : generationMemoryRelease ? "6643051c9eed858392344610c2cda72082cb3975" : baseline;
+const approvedBaseline = lessonQualityRelease ? "8659d69ee77d7f958eff8a49bb25ac575608336b" : founderAlertsRelease ? "9f239b2e6c5f1e77d61a4d7bd7838a2422b7fc7d" : generationMemoryRelease ? "6643051c9eed858392344610c2cda72082cb3975" : baseline;
 const sources = managedRelease ? [...JSON.parse(await readFile(path.join(root, "script/managed-library-review-files.json"), "utf8")),
   ...(generationMemoryRelease ? ["server/jobQueue.ts", "server/generation-job-store.ts", "server/generation-memory.test.ts",
     "server/private-access.ts", "server/reference-input.ts", "server/content-retention.ts", "server/storage.ts",
@@ -43,7 +44,8 @@ const sources = managedRelease ? [...JSON.parse(await readFile(path.join(root, "
     "server/founder-alert-monitor.ts", "server/generation-fetch.ts", "server/service-alerts.test.ts",
     "server/generation-budget.ts", "server/replit_integrations/image/client.ts", "server/replit_integrations/audio/client.ts",
     "server/replit_integrations/chat/routes.ts", "script/run-founder-alert-monitor.ts", "script/build-founder-alerts.ts",
-    "scripts/install-founder-alert-monitor.sh", "docs/founder-service-alerts.md", ".gitignore", ".replitignore"] : [])] : accuracyRelease ? [
+    "scripts/install-founder-alert-monitor.sh", "docs/founder-service-alerts.md", ".gitignore", ".replitignore"] : []),
+  ...(lessonQualityRelease ? JSON.parse(await readFile(path.join(root, "script/lesson-quality-release-files.json"), "utf8")) : [])] : accuracyRelease ? [
   "server/accuracy/maths.ts", "server/accuracy/calendar.ts", "server/accuracy/geography.ts",
   "server/accuracy/spelling.ts", "server/accuracy/engine.ts", "server/accuracy/labels.ts",
   "server/accuracy/accuracy.test.ts", "server/accuracy/smoke.ts",
@@ -183,6 +185,7 @@ for (const key of Object.keys(env)) {
 }
 const cleanEnv = { PATH: process.env.PATH, HOME: process.env.HOME };
 const binaries = ["dist/index.cjs", "dist/public/index.html",
+  ...(lessonQualityRelease ? ["dist/unicode-check.cjs"] : []),
   ...(founderAlertsRelease ? ["dist/founder-alert-monitor.cjs"] : []),
   ...(managedRelease ? ["dist/accuracy-check.cjs", "dist/catalog-worker.mjs", "dist/catalog-deploy.mjs", "dist/catalog-schema.json", "dist/public/manifest.json"] : []),
   ...(accuracyRelease ? ["dist/accuracy-check.cjs"] : []),
@@ -294,9 +297,23 @@ printf 'username=x-access-token\\npassword=%s\\n\\n' "$GITHUB_PAT"
     console.log(check.stdout.trim());
   }
   if (managedRelease) {
+    if (lessonQualityRelease) {
+      const beforePackage = JSON.parse((await git(["show", `${head}:package.json`])).stdout);
+      const afterPackage = JSON.parse(await readFile(path.join(repo, "package.json"), "utf8"));
+      delete beforePackage.dependencies?.["@pdf-lib/fontkit"];
+      delete afterPackage.dependencies?.["@pdf-lib/fontkit"];
+      if (JSON.stringify(beforePackage) !== JSON.stringify(afterPackage))
+        throw new Error("Only the new bundled Unicode-font dependency is approved for this release.");
+      await run(process.execPath, ["dist/unicode-check.cjs"], {cwd: repo, env: cleanEnv});
+      const verified = await run(path.join(root, "node_modules/.bin/tsx"), ["--test", "--test-concurrency=1",
+        "server/planned-image-quality.test.ts", "server/generation-quality-baseline.test.ts",
+        "server/flashcard-artwork.test.ts", "server/mindmap-download.test.ts", "server/lesson-quality.test.ts"],
+        {cwd: repo, env: cleanEnv});
+      console.log(verified.stdout.trim());
+    }
     if (founderAlertsRelease) {
       const clientDiff = (await git(["diff", "--cached", "--name-only", "--", "client"])).stdout.trim();
-      if (clientDiff) throw new Error("Founder alerts must not change any client/footer/layout source.");
+      if (clientDiff && !lessonQualityRelease) throw new Error("Founder alerts must not change any client/footer/layout source.");
       await run(process.execPath, ["--check", "dist/founder-alert-monitor.cjs"], {cwd: repo, env: cleanEnv});
       await run("bash", ["-n", "scripts/install-founder-alert-monitor.sh"], {cwd: repo, env: cleanEnv});
       console.log((await run(path.join(root, "node_modules/.bin/tsx"), ["--test",
@@ -367,7 +384,9 @@ printf 'username=x-access-token\\npassword=%s\\n\\n' "$GITHUB_PAT"
       ? "Preserve worksheet layouts during review and restore original export choices"
       : "Fix document sharing, worksheet exports and accuracy; update legal notices"]);
   if (generationMemoryRelease) await git(["-c", "user.name=BrightBoard", "-c", "user.email=agent@brightboardapp.com",
-    "commit", "--quiet", "--amend", "-m", founderAlertsRelease
+    "commit", "--quiet", "--amend", "-m", lessonQualityRelease
+      ? "Deliver checked lesson resources, faithful image settings and exports, and private creation reliability reporting"
+      : founderAlertsRelease
       ? "Notify founder of confirmed API-credit failures and memory incidents with independent private monitoring"
       : "Bound native generation memory and recover private job status across restarts without changing footer"]);
   const revision = (await git(["rev-parse", "HEAD"])).stdout.trim();

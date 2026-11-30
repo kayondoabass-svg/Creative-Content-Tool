@@ -10,15 +10,16 @@ import {CLASSROOM_THEME} from "../shared/lesson-quality";
 
 export async function formatToolIllustration(image: string, options: ImageOptions) {
   const original = Buffer.from(image, "base64");
+  const metadata = await sharp(original).metadata();
+  if (!["png", "jpeg", "webp"].includes(metadata.format || "")) throw new Error("The illustration has an unsupported file encoding.");
   // A real 4K photo can be 32 MB as PNG. Save photographs efficiently at the
   // SAME pixel dimensions, rather than exhausting the VPS on a multi-slide deck.
   if (options.quality === "hd" || options.quality === "4k") {
-    const metadata = await sharp(original).metadata();
-    if (metadata.hasAlpha) return `data:image/png;base64,${image}`;
+    if (metadata.hasAlpha) return `data:image/${metadata.format};base64,${image}`;
     const jpeg = await sharp(original).jpeg({quality: 94, chromaSubsampling: "4:4:4"}).toBuffer();
     if (jpeg.length < original.length) return `data:image/jpeg;base64,${jpeg.toString("base64")}`;
   }
-  return `data:image/png;base64,${image}`;
+  return `data:image/${metadata.format};base64,${image}`;
 }
 
 export async function generateToolIllustration(

@@ -56,3 +56,15 @@ one package version can identify multiple development/hosted builds.
 Do not expose private repository history through standalone metadata. A version
 check must not reload, activate a waiting worker, or clear lesson storage. Before
 an explicit reload, save and recheck any edits made during update preparation.
+
+Credential-free release checks must remain independent of database/bootstrap
+initialization; do not pass production database credentials merely to run an
+image-rendering regression.
+
+**Why:** A planner-path check passed in the configured workspace but failed in
+the clean release environment before it reached its assertions, because importing
+the HTTP route module also initialized the database.
+
+**How to apply:** Exercise the actual generation branch at its focused module
+boundary with the existing provider injected. Keep the production route linked
+to that same implementation and retain credential-free staged-release testing.

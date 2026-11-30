@@ -58802,6 +58802,10 @@ function createGeminiImageGenerator(dependencies) {
 var generateGeminiImage = createGeminiImageGenerator({ getApiKey: () => process.env.GEMINI_API_KEY });
 
 // server/image-settings.ts
+function softwareImageEdge(options) {
+  const edge = options.quality === "4k" ? 3840 : options.quality === "hd" ? 2160 : void 0;
+  return edge && options.layout === "grid" ? edge / 2 : edge;
+}
 function imageProviderSettings(options) {
   const imageSize = options.quality === "4k" ? options.layout === "grid" ? "2K" : "4K" : options.quality === "hd" ? "2K" : options.style === "reallife" || options.quality === "3d" ? "1K" : void 0;
   return { ...imageSize ? { imageSize } : {}, ...options.layout === "grid" ? { aspectRatio: "1:1" } : {} };
@@ -58928,7 +58932,7 @@ async function precisionBackdrop(kind, options, generate = generateGeminiImage) 
 async function renderStyledPrecision(raw, options = {}, variation = 0, generate = generateGeminiImage, review = reviewArtworkBatch) {
   const poster = classroomPosterSchema.safeParse(raw);
   const spec = poster.success ? poster.data : sequenceSchema.parse(raw);
-  const maxEdge = options.layout === "grid" ? options.quality === "4k" ? 1920 : options.quality === "hd" ? 1080 : void 0 : void 0;
+  const maxEdge = softwareImageEdge(options);
   const styled = hasGeneratedArtwork(options);
   return memoizeGenerationImage(`styled-precision:${JSON.stringify([spec, options.style, options.quality, options.layout, variation])}`, async () => {
     if (poster.success) {
@@ -59045,7 +59049,7 @@ async function renderAccuracyItem(raw, student = false, options = {}, variation 
   const height = 640 + legend.length * 24;
   const background = hasGeneratedArtwork(options) ? await precisionBackdrop(item.kind, options) : void 0;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="${height}"><rect width="100%" height="100%" fill="white"/>${background ? `<image href="data:image/png;base64,${background}" width="1000" height="${height}" preserveAspectRatio="xMidYMid slice"/><rect width="1000" height="${height}" fill="white" fill-opacity=".87"/>` : ""}<g font-family="DejaVu Sans, sans-serif" fill="#0f172a"><text x="25" y="35" font-size="22">${escapeXml(title.slice(0, 80))}</text>${body}${legend.map((line, i) => `<text x="25" y="${600 + i * 24}" font-size="16">${escapeXml(line)}</text>`).join("")}<text x="25" y="${height - 12}" font-size="12">BrightBoard \xB7 ${item.kind === "map" ? "Natural Earth 1:110m \xB7 Generalized boundaries; disputed areas exist" : "Computed classroom resource \xB7 Check lesson context"}</text></g></svg>`;
-  const edge = options.quality === "4k" ? 3840 : options.quality === "hd" ? 2160 : void 0;
+  const edge = softwareImageEdge(options);
   const image = (0, import_sharp6.default)(Buffer.from(svg), { limitInputPixels: 2e6 });
   const png = await (edge ? image.resize({ width: edge, height: edge, fit: "inside" }) : image).png().toBuffer();
   return { kind: item.kind, title, lines, source, computedAnswer, image: `data:image/png;base64,${png.toString("base64")}`, spec: item };

@@ -5,7 +5,7 @@ import {renderCalendarSequence, sequenceSchema} from "./calendar-sequence";
 import {classroomPosterSchema} from "../../shared/classroom-poster";
 import {generateGeminiImage} from "../geminiImageService";
 import {assertGenerationActive, generationDeadline, memoizeGenerationImage} from "../generation-budget";
-import {imageProviderSettings} from "../image-settings";
+import {imageProviderSettings, softwareImageEdge} from "../image-settings";
 import {verifyImageResult, reviewArtworkBatch, ArtworkReviewError} from "../reference-input";
 
 export const hasGeneratedArtwork = (options: ImageOptions) => options.style === "reallife" || options.quality === "3d";
@@ -33,8 +33,7 @@ export async function precisionBackdrop(kind: string, options: ImageOptions, gen
 export async function renderStyledPrecision(raw: unknown, options: ImageOptions = {}, variation = 0, generate = generateGeminiImage, review = reviewArtworkBatch) {
   const poster = classroomPosterSchema.safeParse(raw);
   const spec = poster.success ? poster.data : sequenceSchema.parse(raw);
-  const maxEdge = options.layout === "grid"
-    ? options.quality === "4k" ? 1920 : options.quality === "hd" ? 1080 : undefined : undefined;
+  const maxEdge = softwareImageEdge(options);
   const styled = hasGeneratedArtwork(options);
   return memoizeGenerationImage(`styled-precision:${JSON.stringify([spec, options.style, options.quality, options.layout, variation])}`, async () => {
     if (poster.success) {

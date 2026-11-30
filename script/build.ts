@@ -9,6 +9,7 @@ import { buildSharing } from "./build-sharing.mjs";
 // server deps to bundle to reduce openat(2) syscalls
 // which helps cold start times
 const allowlist = [
+  "@pdf-lib/fontkit",
   "@google/generative-ai",
   "axios",
   "connect-pg-simple",

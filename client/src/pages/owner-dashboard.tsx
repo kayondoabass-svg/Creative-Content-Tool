@@ -1220,6 +1220,27 @@ function FunnelSection() {
               })}
             </div>
           )}
+          {!isLoading && <section className="mt-6 border-t pt-4 space-y-3" data-testid="generation-quality-baseline">
+            <h3 className="text-sm font-semibold">Creation reliability · last 24 hours</h3>
+            {funnel?.qualityBaseline?.status === "available" ? <>
+              <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
+                {[
+                  ["Attempts", funnel.qualityBaseline.attempts],
+                  ["Saved results", funnel.qualityBaseline.savedCompletions],
+                  ["Failed attempts", funnel.qualityBaseline.failedAttempts],
+                  ["Queued / processing", funnel.qualityBaseline.queued + funnel.qualityBaseline.processing],
+                  ["Unconfirmed outcomes", funnel.qualityBaseline.unconfirmed],
+                  ["Repeat creators", funnel.qualityBaseline.repeatCreators],
+                ].map(([label, value]) => <div key={label}><dt className="text-muted-foreground">{label}</dt><dd className="font-semibold">{value}</dd></div>)}
+              </dl>
+              <p className="text-xs text-muted-foreground">
+                Saved-result rate among resolved attempts: {funnel.qualityBaseline.savedCompletionRate == null ? "not enough data" : `${Math.round(funnel.qualityBaseline.savedCompletionRate * 100)}%`}.
+                {" "}Repeat creators saved at least two results within this window; this does not prove a return visit.
+              </p>
+              <p className="text-xs text-muted-foreground">A saved result is not proof of a useful lesson. Export completion, repair success and visitor-to-paid attribution are not measured here.</p>
+            </> : <p className="text-sm text-muted-foreground">{funnel?.qualityBaseline?.message || "This release has no available job baseline yet. Missing data is not a zero-failure result."}</p>}
+            <p className="text-xs text-muted-foreground">The funnel shows account stages, not a proven causal conversion rate. Premium can include granted access; use payment reports for verified revenue.</p>
+          </section>}
         </CardContent>
       </Card>
 

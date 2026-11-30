@@ -10,6 +10,7 @@ import { renderClassroomPoster } from "./classroom-poster";
 import type {ImageOptions} from "../../shared/schema";
 import {hasGeneratedArtwork, precisionBackdrop, renderStyledPrecision} from "./styled-precision";
 import {memoizeGenerationImage} from "../generation-budget";
+import {softwareImageEdge} from "../image-settings";
 
 export const ACCURACY_VERSION = "classroom-accuracy-4";
 const mathsSchema = z.object({ kind: z.literal("math"), expression: z.string().min(1).max(160) }).strict();
@@ -44,10 +45,15 @@ export async function composeAccuracyFigures(images: string[], options: ImageOpt
   const sizes = await Promise.all(buffers.map(buffer => sharp(buffer).metadata()));
   const originalWidth = Math.max(...sizes.map(size => size.width || 0));
   const originalHeight = sizes.reduce((sum, size) => sum + (size.height || 0), 0);
-  const edge = options.quality === "4k" ? 3840 : options.quality === "hd" ? 2160 : undefined;
+  const edge = softwareImageEdge(options);
   const scale = edge ? Math.min(1, edge / Math.max(originalWidth, originalHeight)) : 1;
-  const widths = sizes.map(s => Math.max(1, Math.floor(s.width! * scale)));
-  const heights = sizes.map(s => Math.max(1, Math.floor(s.height! * scale)));
+  const widths = sizes.map(s => Math.max(1, Math.round(s.width! * scale)));
+  let originalTop = 0;
+  const heights = sizes.map(s => {
+    const top = Math.round(originalTop * scale);
+    originalTop += s.height!;
+    return Math.max(1, Math.round(originalTop * scale) - top);
+  });
   const width = Math.max(...widths), height = heights.reduce((a, b) => a + b, 0);
   if (!width || !height || width * height > (edge ? 16_000_000 : 8_000_000)) throw new Error("Precision composition is too large.");
   let top = 0;
@@ -88,7 +94,7 @@ export async function renderAccuracyItem(raw: unknown, student = false, options:
   const height = 640 + legend.length * 24;
   const background = hasGeneratedArtwork(options) ? await precisionBackdrop(item.kind, options) : undefined;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="${height}"><rect width="100%" height="100%" fill="white"/>${background ? `<image href="data:image/png;base64,${background}" width="1000" height="${height}" preserveAspectRatio="xMidYMid slice"/><rect width="1000" height="${height}" fill="white" fill-opacity=".87"/>` : ""}<g font-family="DejaVu Sans, sans-serif" fill="#0f172a"><text x="25" y="35" font-size="22">${escapeXml(title.slice(0, 80))}</text>${body}${legend.map((line, i) => `<text x="25" y="${600 + i * 24}" font-size="16">${escapeXml(line)}</text>`).join("")}<text x="25" y="${height - 12}" font-size="12">BrightBoard · ${item.kind === "map" ? "Natural Earth 1:110m · Generalized boundaries; disputed areas exist" : "Computed classroom resource · Check lesson context"}</text></g></svg>`;
-  const edge = options.quality === "4k" ? 3840 : options.quality === "hd" ? 2160 : undefined;
+  const edge = softwareImageEdge(options);
   const image = sharp(Buffer.from(svg), { limitInputPixels: 2_000_000 });
   const png = await (edge ? image.resize({width: edge, height: edge, fit: "inside"}) : image).png().toBuffer();
   return { kind: item.kind, title, lines, source, computedAnswer, image: `data:image/png;base64,${png.toString("base64")}`, spec: item };

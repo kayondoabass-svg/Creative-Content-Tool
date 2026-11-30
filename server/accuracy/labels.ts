@@ -1,6 +1,8 @@
 import sharp from "sharp";
 import { escapeXml } from "./geography";
-export async function overlayCaption(base64: string, headline: string, caption: string, options: {quality?: string} = {}) {
+import type {ImageOptions} from "../../shared/schema";
+import {softwareImageEdge} from "../image-settings";
+export async function overlayCaption(base64: string, headline: string, caption: string, options: Pick<ImageOptions, "quality" | "layout"> = {}) {
   if (headline.length > 120 || caption.length > 500) throw new Error("Image labels exceed the supported length.");
   const text = `${headline}\n${caption}`;
   const lines: string[] = [];
@@ -15,7 +17,7 @@ export async function overlayCaption(base64: string, headline: string, caption: 
   }
   const original = Buffer.from(base64, "base64");
   const originalSize = await sharp(original, {limitInputPixels: 40_000_000}).metadata();
-  const targetEdge = options.quality === "4k" ? 3840 : options.quality === "hd" ? 2160 : Math.max(originalSize.width!, originalSize.height!);
+  const targetEdge = softwareImageEdge(options) ?? Math.max(originalSize.width!, originalSize.height!);
   const labelHeight = 50 + lines.length * 30;
   const artHeight = Math.round(1000 * originalSize.height! / originalSize.width!);
   if (!Number.isFinite(artHeight) || artHeight < 100 || artHeight > 6000) throw new Error("This artwork's aspect ratio cannot fit a readable caption safely.");

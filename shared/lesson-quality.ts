@@ -37,5 +37,8 @@ export function outputImageSize(width: number, height: number, quality?: string)
     throw new Error("Invalid export dimensions.");
   const edge = quality === "4k" ? 3840 : quality === "hd" ? 2160 : Math.max(width, height) * 2;
   const scale = edge / Math.max(width, height);
-  return {width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale))};
+  const output = {width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale))};
+  if (Math.max(output.width, output.height) > 8192 || output.width * output.height > 16_000_000)
+    throw new Error("This export exceeds the safe canvas budget. Use a smaller map or explicitly choose a supported bounded quality.");
+  return output;
 }
