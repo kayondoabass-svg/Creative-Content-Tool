@@ -48,6 +48,45 @@ export class GenerationJobStore implements JobPersistence {
     return record?.userId === ownerId ? record : undefined;
   }
 
+  /** Private founder baseline from the existing, expiring job journal.
+   * Never return user IDs, errors, prompts, or document bodies.
+   */
+  async qualityBaseline() {
+    await this.prepare();
+    const result = await this.query(`WITH recent AS (
+      SELECT user_id, state->>'status' AS status,
+        (state->>'resultId' ~ '^[1-9][0-9]*$') AS has_saved_result
+      FROM generation_jobs WHERE expires_at>now()
+    ), creators AS (
+      SELECT user_id, count(*) FILTER (WHERE status='complete' AND has_saved_result) AS saved
+      FROM recent GROUP BY user_id
+    )
+    SELECT count(*) AS attempts,
+      count(*) FILTER (WHERE status='complete' AND has_saved_result) AS saved,
+      count(*) FILTER (WHERE status='error') AS failed,
+      count(*) FILTER (WHERE status='queued') AS queued,
+      count(*) FILTER (WHERE status='processing') AS processing,
+      (SELECT count(*) FROM creators) AS creators,
+      (SELECT count(*) FROM creators WHERE saved>=2) AS repeat_creators FROM recent`);
+    const row = result.rows[0];
+    const number = (key: string) => {
+      const value = Number(row?.[key]);
+      if (!Number.isSafeInteger(value) || value < 0) throw new Error("The job baseline is unavailable.");
+      return value;
+    };
+    const attempts = number("attempts"), saved = number("saved"), failed = number("failed"),
+      queued = number("queued"), processing = number("processing"), creators = number("creators"),
+      repeatCreators = number("repeat_creators");
+    const unconfirmed = attempts - saved - failed - queued - processing;
+    if (unconfirmed < 0 || repeatCreators > creators || creators > attempts) throw new Error("The job baseline is inconsistent.");
+    return {status: "available" as const, asOf: new Date().toISOString(), windowHours: 24,
+      attempts, savedCompletions: saved, failedAttempts: failed, queued, processing, unconfirmed, creators, repeatCreators,
+      savedCompletionRate: saved + failed ? saved / (saved + failed) : null,
+      repeatCreatorRate: creators ? repeatCreators / creators : null,
+      scope: "Unexpired 24-hour job statuses. Saved results are not certified usable lessons. Repeat creators made at least two saved results in this window, not necessarily a return visit.",
+      unavailableMeasurements: ["educational usefulness", "export completion", "repair success", "visitor-to-paid attribution"]};
+  }
+
   async cleanup() {
     await this.prepare();
     await this.query("DELETE FROM generation_jobs WHERE expires_at<=now()");

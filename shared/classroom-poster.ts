@@ -7,6 +7,11 @@ export const classroomPosterSchema = z.object({
   end: z.number().int().min(0).max(100).default(20),
   letterCase: z.enum(["both", "upper", "lower"]).default("both"),
   language: z.literal("en").default("en"),
+  firstLetter: z.string().regex(/^[A-Z]$/).default("A"),
+  lastLetter: z.string().regex(/^[A-Z]$/).default("Z"),
+  includePhonics: z.boolean().default(false),
+  countObjects: z.boolean().default(false),
+  countUnit: z.enum(["Apple","Ball","Cat","Dog","Egg","Fish","Leaf","Orange","Pencil","Tree"]).default("Apple"),
 }).strict();
 export type ClassroomPosterSpec = z.infer<typeof classroomPosterSchema>;
 
@@ -31,9 +36,12 @@ export function classroomPosterFromPrompt(prompt: string, context = ""): Classro
   const letterCase = lower && !upper ? "lower" : upper && !lower ? "upper" : "both";
   if (alphabet) {
     const subset = prompt.match(/\b([a-z])\s*(?:[-–—]|\bto\b|\bthrough\b)\s*([a-z])\b/i);
-    if ((subset && subset[0].toLowerCase().replace(/[-–—\s]/g, "").replace(/through|to/, "") !== "az") || /\b(?:omit|exclude|without|missing|only\s+letters)\b/i.test(prompt))
-      throw new Error("This checked alphabet chart shows the complete A to Z. Partial or intentionally missing-letter exercises need a separate specification.");
-    return classroomPosterSchema.parse({kind: "poster", topic: subject ? "social-studies" : "alphabet", letterCase});
+    if (/\b(?:omit|exclude|without|missing|only\s+letters)\b/i.test(prompt) && !subset)
+      throw new Error("Specify a consecutive letter range, such as letters A to D.");
+    const firstLetter = subset?.[1].toUpperCase() ?? "A", lastLetter = subset?.[2].toUpperCase() ?? "Z";
+    if (firstLetter > lastLetter) throw new Error("Use an ascending letter range, such as A to D.");
+    return classroomPosterSchema.parse({kind: "poster", topic: subject ? "social-studies" : "alphabet", letterCase,
+      firstLetter, lastLetter, includePhonics: /\b(?:phonic|phonics|phonetic|sounds?)\b/i.test(prompt)});
   }
   if (/(?:^|\s)(?:from\s+|between\s+)?-\d|\d\s*[./]\s*\d/.test(prompt))
     throw new Error("This chart supports whole numbers from 0 to 100, not negative numbers, decimals or fractions.");
@@ -45,7 +53,10 @@ export function classroomPosterFromPrompt(prompt: string, context = ""): Classro
     throw new Error("This chart currently lists every integer in ascending order. Use 'numbers from 1 to 20'; special counting patterns need a separate specification.");
   if (Number(range[1]) > Number(range[2])) throw new Error("Use an ascending number range, such as 1 to 20.");
   if (Number(range[1]) > 100 || Number(range[2]) > 100) throw new Error("This chart supports whole-number ranges from 0 to 100.");
-  return classroomPosterSchema.parse({kind: "poster", topic: "numbers", start: Number(range[1]), end: Number(range[2])});
+  const countUnit = (["Apple","Ball","Cat","Dog","Egg","Fish","Leaf","Orange","Pencil","Tree"] as const)
+    .find(unit => new RegExp(unit === "Leaf" ? "\\b(?:leaf|leaves)\\b" : `\\b${unit}s?\\b`, "i").test(prompt));
+  return classroomPosterSchema.parse({kind: "poster", topic: "numbers", start: Number(range[1]), end: Number(range[2]),
+    countObjects: !!countUnit || /\b(?:counting|count\s+(?:the\s+)?objects|objects)\b/i.test(prompt), countUnit});
 }
 
 export const CLASSROOM_POSTER_NOTICE = "Chart letters, number names and order are set by software. Real-life generates photo-style artwork, including a separate picture for each alphabet entry; 3D generates dimensional artwork. Review generated pictures before teaching: they are not certified by the dictionary. HD/4K applies to the completed chart download. Explicit reference edits are not certified.";

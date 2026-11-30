@@ -17,11 +17,16 @@ export default function Contact() {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState(() => {
+    const query = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
+    const id = query.get("contentId") || "";
+    const linked = /^[A-Za-z0-9_-]{1,100}$/.test(id);
+    return {
     name: "",
     email: "",
-    subject: "general",
-    message: "",
+    subject: linked ? "feedback" : "general",
+    message: linked ? `Creation ID: ${id}\nPlease describe the problem:\n\nOnly this ID is included automatically, not your lesson, prompt or attachments.` : "",
+    };
   });
 
   const handleSubmit = async (e: React.FormEvent) => {

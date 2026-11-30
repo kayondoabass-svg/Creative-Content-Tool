@@ -20,8 +20,10 @@ if ! git diff --quiet "$CURRENT" "$RELEASE" -- package.json; then
 import { execFileSync } from "node:child_process";
 const before=JSON.parse(execFileSync("git",["show",process.argv[2]+":package.json"],{encoding:"utf8"}));
 const after=JSON.parse(execFileSync("git",["show",process.argv[3]+":package.json"],{encoding:"utf8"}));
-for (const name of ["d3-geo","nspell"]) { delete before.dependencies?.[name]; delete after.dependencies?.[name]; }
+const needsUnicode = !!after.dependencies?.["@pdf-lib/fontkit"];
+for (const name of ["d3-geo","nspell","@pdf-lib/fontkit"]) { delete before.dependencies?.[name]; delete after.dependencies?.[name]; }
 if(JSON.stringify(before)!==JSON.stringify(after)) throw new Error("Unapproved dependency changes. Nothing was reset.");
+if (needsUnicode) execFileSync("git", ["cat-file", "-e", process.argv[3]+":dist/unicode-check.cjs"]);
 NODE
   git cat-file -e "$RELEASE:dist/accuracy-check.cjs"
 fi
@@ -51,6 +53,7 @@ fs.writeFileSync("package-lock.json",JSON.stringify(released,null,2)+"\n",{mode:
 NODE
 node --check dist/index.cjs
 if test -f dist/accuracy-check.cjs; then node dist/accuracy-check.cjs; fi
+if test -f dist/unicode-check.cjs; then node dist/unicode-check.cjs; fi
 if test -f dist/pdfExtractWorker.cjs; then
   node --check dist/pdfExtractWorker.cjs
   node scripts/check-pdf-worker.cjs

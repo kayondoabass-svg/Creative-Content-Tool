@@ -1,5 +1,8 @@
 import { Card } from "@/components/ui/card";
 import { worksheetLines } from "@shared/worksheet-quality";
+import {CLASSROOM_THEME, lessonReviewState} from "@shared/lesson-quality";
+import {downloadMindmapImage} from "@/lib/mindmap-export";
+import {referenceMime} from "@shared/reference-file";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Download, Copy, Check, RefreshCw, Loader2, FileDown, Play, Sparkles, FileText, Image as ImageIcon, Film, Gamepad2, Crown, Pencil, Plus, Palette, X } from "lucide-react";
@@ -14,7 +17,7 @@ import { MindmapCanvas, type MindmapData, BRANCH_COLORS } from "./mindmap-canvas
 import { useSubscription } from "@/hooks/use-subscription";
 import { useTranslation } from "react-i18next";
 import pptxgen from "pptxgenjs";
-import {preparePptxImage} from "@/lib/pptx-images";
+import {preparePptxImage, fitPptxImage} from "@/lib/pptx-images";
 import JSZip from "jszip";
 import { apiRequest } from "@/lib/queryClient";
 import { openInBrightboardTV } from "@/lib/brightboard-tv";
@@ -211,40 +214,8 @@ export function GeneratedContentDisplay({
         toast({ title: "Error", description: "Could not find mind map to export.", variant: "destructive" });
         return;
       }
-      const viewBox = svg.getAttribute("viewBox") || "0 0 1500 1300";
-      const parts = viewBox.split(" ");
-      const svgW = parseFloat(parts[2]) || 1500;
-      const svgH = parseFloat(parts[3]) || 1300;
-      const clone = svg.cloneNode(true) as SVGSVGElement;
-      clone.setAttribute("width", String(svgW));
-      clone.setAttribute("height", String(svgH));
-      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-      clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
-      const svgStr = new XMLSerializer().serializeToString(clone);
-      const svgBlob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
-      const svgUrl = URL.createObjectURL(svgBlob);
-      const img = new Image();
-      img.onload = () => {
-        const scale = 2;
-        const canvas = document.createElement("canvas");
-        canvas.width = svgW * scale;
-        canvas.height = svgH * scale;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return;
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.scale(scale, scale);
-        ctx.drawImage(img, 0, 0, svgW, svgH);
-        URL.revokeObjectURL(svgUrl);
-        canvas.toBlob((blob) => {
-          if (!blob) return;
-          const a = document.createElement("a");
-          a.href = URL.createObjectURL(blob);
-          a.download = `brightboard-mindmap-${Date.now()}.jpg`;
-          a.click();
-        }, "image/jpeg", 0.95);
-      };
-      img.src = svgUrl;
+      try { await downloadMindmapImage(svg, JSON.parse(content)); }
+      catch (error) { toast({title: "Download failed", description: error instanceof Error ? error.message : "Could not export the mind map.", variant: "destructive"}); }
       return;
     }
     // For images: decode base64 and save as PNG
@@ -253,13 +224,14 @@ export function GeneratedContentDisplay({
         const data = JSON.parse(content);
         const b64 = data.b64_json || (data.images && data.images[0]);
         if (b64) {
-          const byteChars = atob(b64);
+          const byteChars = atob(b64.replace(/^data:image\/[^;]+;base64,/, ""));
           const byteArr = new Uint8Array(byteChars.length);
           for (let i = 0; i < byteChars.length; i++) byteArr[i] = byteChars.charCodeAt(i);
-          const imgBlob = new Blob([byteArr], { type: "image/png" });
+          const mime = referenceMime(byteArr);
+          const imgBlob = new Blob([byteArr], { type: mime });
           const a = document.createElement("a");
           a.href = URL.createObjectURL(imgBlob);
-          a.download = `brightboard-image-${Date.now()}.png`;
+          a.download = `brightboard-image-${Date.now()}.${mime === "image/jpeg" ? "jpg" : mime === "image/webp" ? "webp" : "png"}`;
           a.click();
           URL.revokeObjectURL(a.href);
           return;
@@ -268,11 +240,16 @@ export function GeneratedContentDisplay({
         if (data.imageUrl) {
           const a = document.createElement("a");
           a.href = data.imageUrl;
-          a.download = `brightboard-image-${Date.now()}.png`;
+          a.download = `brightboard-image-${Date.now()}`;
           a.click();
           return;
         }
-      } catch {}
+      } catch (error) {
+        toast({title: "Image download failed", description: error instanceof Error ? error.message : "The file could not be decoded.", variant: "destructive"});
+        return;
+      }
+      toast({title: "Image unavailable", description: "This result has no downloadable image.", variant: "destructive"});
+      return;
     }
     const blob = new Blob([content], { type: "text/plain" });
     const url = URL.createObjectURL(blob);
@@ -330,6 +307,8 @@ export function GeneratedContentDisplay({
       pptx.title = data.title || "Presentation";
       pptx.author = "BrightBoard";
       pptx.layout = "LAYOUT_16x9";
+      pptx.theme = {headFontFace: CLASSROOM_THEME.font, bodyFontFace: CLASSROOM_THEME.font};
+      if (lessonReviewState(data) === "edited") toast({title: "Edited lesson", description: "The download includes current edits. Earlier accuracy checks no longer certify the edited content."});
 
       const layout = data.layout || "single";
       const slideData = slides as (Slide & { images?: string[] })[];
@@ -488,13 +467,13 @@ export function GeneratedContentDisplay({
           if (hasContent) {
             const imgW = 4.55;
             const txtX = CONTENT_X + imgW + 0.18;
-            pptSlide.addImage({ data: imgData, x: CONTENT_X, y: CONTENT_Y, w: imgW, h: CONTENT_H });
+            pptSlide.addImage(await fitPptxImage(imgData, CONTENT_X, CONTENT_Y, imgW, CONTENT_H));
             pptSlide.addText(
               visibleBullets.map(point => ({ text: point, options: { bullet: true, fontSize: 17, color: "333333", breakLine: true } })),
               { x: txtX, y: CONTENT_Y, w: CONTENT_X + CONTENT_W - txtX, h: CONTENT_H, valign: "top" }
             );
           } else {
-            pptSlide.addImage({ data: imgData, x: CONTENT_X, y: CONTENT_Y, w: CONTENT_W, h: CONTENT_H, sizing: { type: "contain", w: CONTENT_W, h: CONTENT_H } });
+            pptSlide.addImage(await fitPptxImage(imgData, CONTENT_X, CONTENT_Y, CONTENT_W, CONTENT_H));
           }
         } else if (hasImage && layout === "grid" && slide.images && slide.images.length > 0) {
           const imgSize = 2.0;
@@ -507,7 +486,7 @@ export function GeneratedContentDisplay({
           ];
           await Promise.all(slide.images.slice(0, 4).map(async (img, idx) => {
             const imgData = await preparePptxImage(img);
-            pptSlide.addImage({ data: imgData, x: gridPos[idx].x, y: gridPos[idx].y, w: imgSize, h: imgSize });
+            pptSlide.addImage(await fitPptxImage(imgData, gridPos[idx].x, gridPos[idx].y, imgSize, imgSize));
           }));
           if (hasContent) {
             const txtX = CONTENT_X + imgSize * 2 + gapX * 2 + 0.1;
@@ -812,6 +791,7 @@ export function GeneratedContentDisplay({
       </section>}
       <div className="overflow-auto max-h-[600px]">
         <AccuracyDetails content={content} type={type} />
+        {!founderReview && contentId && <Button variant="ghost" size="sm" asChild data-testid="button-report-creation"><a href={`/contact?contentId=${encodeURIComponent(contentId)}&type=${encodeURIComponent(type)}`}>Report a problem with this creation</a></Button>}
         <ContentErrorBoundary>
           {renderContent()}
         </ContentErrorBoundary>
@@ -860,11 +840,20 @@ function AccuracyDetails({ content, type }: { content: string; type: string }) {
   try { data = JSON.parse(content); } catch { return null; }
   const report = data.accuracyReport;
   if (!report) return null;
+  const reviewState = lessonReviewState(data);
   const figures = Array.isArray(data.accuracyFigures) ? data.accuracyFigures.slice(0, 12) : [];
   return <section className="mb-4 space-y-3" aria-label="Accuracy checks">
     <details className="rounded-lg border p-3 text-sm">
       <summary className="cursor-pointer font-medium">Accuracy checks and review notes</summary>
-      <p className="mt-2">{report.scope}</p>
+      <p className="mt-2">{reviewState === "edited" ? "This lesson changed after its recorded checks. Review the edited content before teaching; earlier checks no longer apply to those edits." : report.scope}</p>
+      {report.contract && <div className="mt-2 space-y-1" data-testid="lesson-quality-contract">
+        <p>Quality record: {report.contract.version} · {reviewState === "current" ? "matches this saved version" : "edited since checks"}. General facts and generated pictures still need teacher review.</p>
+        <p>Software checks: {(report.contract.deterministicChecks || []).join("; ")}.</p>
+        {(report.contract.assets || []).map((asset: any, i: number) => <p key={i}>Image {i + 1}: {asset.width} × {asset.height} · {asset.mime}</p>)}
+        <p>Visual review: {report.contract.visualReview?.status || "needs-review"}. Automated review is not proof of correctness.</p>
+        {type === "storyboard" && <p>Video export is currently a 1280 × 720 slideshow. HD/4K artwork does not make it 4K motion video.</p>}
+        {type === "mindmap" && <p>Canvas edits are exported as shown and are not automatically fact-checked. Review edited labels and positions before teaching.</p>}
+      </div>}
       {(Array.isArray(data.accuracyWarnings) ? data.accuracyWarnings : []).filter((s: unknown) => typeof s === "string").map((s: string, i: number) => <p className="mt-2" key={`render-${i}`}>{s}</p>)}
       {(report.spelling?.warnings || []).filter((s: unknown) => typeof s === "string").map((s: string, i: number) => <p className="mt-2" key={i}>{s}</p>)}
       {Array.isArray(report.spelling?.words) && report.spelling.words.length > 0 && <p className="mt-2">Words to review: {report.spelling.words.join(", ")}</p>}
@@ -955,7 +944,7 @@ function PresentationContent({ content, founderReview = false }: { content: stri
 
     if (slides.length > 0) {
       return (
-        <div className="space-y-4">
+        <div className="space-y-4" style={{fontFamily: CLASSROOM_THEME.font}}>
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2">
               <h3 className="font-bold text-xl">{data.title || "Presentation"}</h3>

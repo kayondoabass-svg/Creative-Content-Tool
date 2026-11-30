@@ -1,6 +1,14 @@
 import type {ImageOptions, PresentationOptions} from "../shared/schema";
 import type {ImageGenerationSettings} from "./geminiImageService";
 
+/** Software renderers own panel sizing; callers retain the selected quality.
+ * A four-panel canvas has two panels per edge, not two successive downgrades.
+ */
+export function softwareImageEdge(options: Pick<ImageOptions, "quality" | "layout">): number | undefined {
+  const edge = options.quality === "4k" ? 3840 : options.quality === "hd" ? 2160 : undefined;
+  return edge && options.layout === "grid" ? edge / 2 : edge;
+}
+
 export function imageProviderSettings(options: ImageOptions): ImageGenerationSettings {
   // A 4K four-panel canvas uses four native 2K panels, not four 4K panels.
   const imageSize = options.quality === "4k" ? options.layout === "grid" ? "2K" : "4K"
