@@ -8,7 +8,8 @@ import { fileURLToPath } from "node:url";
 
 const run = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const documentFooterRelease = process.argv.includes("--document-footer");
+const generationMemoryRelease = process.argv.includes("--generation-memory");
+const documentFooterRelease = generationMemoryRelease || process.argv.includes("--document-footer");
 const imageSettingsRelease = documentFooterRelease || process.argv.includes("--image-settings");
 const posterRepairRelease = imageSettingsRelease || process.argv.includes("--poster-repair");
 const classroomPolishRelease = posterRepairRelease || process.argv.includes("--classroom-polish");
@@ -32,7 +33,11 @@ const remote = "https://github.com/kayondoabass-svg/Creative-Content-Tool.git";
 const baseline = documentFooterRelease ? "07fb98fdae0a36a1a44f5d4665ecaef1f0a58e65" : imageSettingsRelease ? "0436e73aed093d075fc33c718d07fff95a002a4f" : posterRepairRelease ? "11317880427c60084d90a0d2c050053f5b325679" : classroomPolishRelease ? "fe821327321dc61e19c3d28ee833fd7e6c963a51" : libraryVisibilityRelease ? "af8ea73bd6a08bf208f8608ad3fb2bea850fcb6f" : workspaceFooterRelease ? "81abf8b7494322f22a06ccf317dba5a2087640ae" : founderAccessRelease ? "ab18e38728be6113296d2402ff2a0d90a6b23dcd" : managedRelease ? "936f97bc2f1f562109cba2a1eaab1498d7684dc5" : accuracyRelease ? "a315b132dae213cfdd7e5273fd3f2125a78360d2" : isolationRelease ? "ac61cbe6460424a1c41b2408627184fe011ef86a" : privacyRelease ? "01ad1a0be25af6bbc837c4d8c19765e8eae9de9f" : pdfPowerPointRelease ? "7c722002db6ba1d699ce3362ca5c17ab5dbed35c" : fileToolsRelease ? "92df80664eb3cfb7fbd61e5e31d769f272ef1b5f" : referenceRelease ? "cdd8aef01d3bffaa388d2a113b70bb21cb596376" : worksheetOnly
   ? "66010cdcb611786cac07a83b6c0e7001049a8cdf"
   : "7054aeb581a2d92e67abccf9d89081b9f1aea48b";
-const sources = managedRelease ? JSON.parse(await readFile(path.join(root, "script/managed-library-review-files.json"), "utf8")) : accuracyRelease ? [
+const approvedBaseline = generationMemoryRelease ? "6643051c9eed858392344610c2cda72082cb3975" : baseline;
+const sources = managedRelease ? [...JSON.parse(await readFile(path.join(root, "script/managed-library-review-files.json"), "utf8")),
+  ...(generationMemoryRelease ? ["server/jobQueue.ts", "server/generation-job-store.ts", "server/generation-memory.test.ts",
+    "server/private-access.ts", "server/reference-input.ts", "server/content-retention.ts", "server/storage.ts",
+    "client/src/lib/recent-creation.ts"] : [])] : accuracyRelease ? [
   "server/accuracy/maths.ts", "server/accuracy/calendar.ts", "server/accuracy/geography.ts",
   "server/accuracy/spelling.ts", "server/accuracy/engine.ts", "server/accuracy/labels.ts",
   "server/accuracy/accuracy.test.ts", "server/accuracy/smoke.ts",
@@ -219,7 +224,7 @@ printf 'username=x-access-token\\npassword=%s\\n\\n' "$GITHUB_PAT"
   await git(["remote", "set-url", "origin", remote]);
   await git(["fetch", "--quiet", "origin", "main"]);
   const head = (await git(["rev-parse", "FETCH_HEAD"])).stdout.trim();
-  if (head !== baseline) throw new Error("Remote advanced; re-evaluate scope before pushing");
+  if (head !== approvedBaseline) throw new Error("Remote advanced; re-evaluate scope before pushing");
   // Reset only this disposable release clone when resuming a failed validation.
   await git(["checkout", "--quiet", "--force", "--detach", head]);
   // Compare file bytes across both trees: a selectively pushed baseline may
@@ -282,6 +287,20 @@ printf 'username=x-access-token\\npassword=%s\\n\\n' "$GITHUB_PAT"
     console.log(check.stdout.trim());
   }
   if (managedRelease) {
+    if (generationMemoryRelease) {
+      const protectedFiles = ["client/src/components/footer.tsx", "client/src/components/authenticated-app-shell-layout.tsx", "client/src/App.tsx", "client/src/index.css"];
+      const diff = (await git(["diff", "--cached", "--name-only", "--", ...protectedFiles])).stdout.trim();
+      if (diff) throw new Error("The approved footer and its shell/theme must remain unchanged.");
+      const before = (await git(["show", `${head}:client/src/pages/home.tsx`])).stdout;
+      const after = await readFile(path.join(repo, "client/src/pages/home.tsx"), "utf8");
+      const marker = '    <div className="flex min-h-full flex-1 flex-col bg-background page-shell" data-testid="home-workspace">';
+      if (!before.includes(marker) || before.slice(before.indexOf(marker)) !== after.slice(after.indexOf(marker))) {
+        throw new Error("The approved workspace/footer markup must remain byte-identical.");
+      }
+      console.log((await run(path.join(root, "node_modules/.bin/tsx"), ["--test",
+        "server/generation-memory.test.ts", "server/generation-isolation.test.ts", "server/reference-sharing.test.ts"],
+        {cwd: root, env: cleanEnv})).stdout);
+    }
     if (classroomPolishRelease) {
       const result = await run(path.join(root, "node_modules/.bin/tsx"), ["--test",
         "server/accuracy/accuracy.test.ts", "server/accuracy/calendar-sequence.test.ts", "server/exactLogoService.test.ts",
@@ -332,18 +351,20 @@ printf 'username=x-access-token\\npassword=%s\\n\\n' "$GITHUB_PAT"
     "commit", "--quiet", "-m", documentFooterRelease ? "Use natural document scrolling for signed-in homepage and end page at full-width footer" : imageSettingsRelease ? "Restore photographic alphabet artwork and native paid resolution across teaching images and PowerPoint exports" : posterRepairRelease ? "Build checked number and alphabet posters and bound workspace history above the footer" : classroomPolishRelease ? "Render calendar vocabulary locally, balance teacher tools and remove repeated troubleshooting notice" : libraryVisibilityRelease ? "Hide flashcard management from ordinary users and preserve founder-assigned staff access" : workspaceFooterRelease ? "Place signed-in workspace footer below both content and recent creations" : founderAccessRelease ? "Simplify private generation troubleshooting to server-verified founder access" : managedRelease ? "Release solid blue theme, managed flashcards and staff, YouTube links and consent-gated founder troubleshooting" : accuracyRelease ? "Integrate local arithmetic, calendars, dictionaries and geographic rendering into existing teaching tools" : isolationRelease ? "Repair generation isolation, PDF references and game-template sources without replacing infrastructure" : privacyRelease ? "Self-host all font families and remove Google AdSense without changing authentication" : pdfPowerPointRelease ? "Process file tools locally with preserved PDF slides, progress and cancellation" : fileToolsRelease ? "Extend file tools with Word conversion, PDF splitting and shareable downloads" : referenceRelease ? "Handle reference intent across tools; add public share viewing and checked playable puzzles" : worksheetOnly
       ? "Preserve worksheet layouts during review and restore original export choices"
       : "Fix document sharing, worksheet exports and accuracy; update legal notices"]);
+  if (generationMemoryRelease) await git(["-c", "user.name=BrightBoard", "-c", "user.email=agent@brightboardapp.com",
+    "commit", "--quiet", "--amend", "-m", "Bound native generation memory and recover private job status across restarts without changing footer"]);
   const revision = (await git(["rev-parse", "HEAD"])).stdout.trim();
   await run(process.execPath, ["scripts/release-manifest.cjs", revision], { cwd: repo, env: cleanEnv });
   await cp(path.join(repo, ".release.json"), path.join(output, "release-check.json"));
   if (prepareOnly) {
-    console.log(JSON.stringify({ revision, baseline, changedPaths: changed, preparedOnly: true, githubPushVerified: false, vpsDeploymentVerified: false }, null, 2));
+    console.log(JSON.stringify({ revision, baseline: approvedBaseline, changedPaths: changed, preparedOnly: true, githubPushVerified: false, vpsDeploymentVerified: false }, null, 2));
     process.exit(0);
   }
   step = "fast-forward push and confirm GitHub head";
   await git(["push", "--quiet", "origin", `${revision}:refs/heads/main`]);
   const confirmed = (await git(["ls-remote", "origin", "refs/heads/main"])).stdout.trim().split(/\s+/)[0];
   if (confirmed !== revision) throw new Error("Remote confirmation failed");
-  const result = { revision, baseline, changedPaths: changed, githubPushVerified: true,
+  const result = { revision, baseline: approvedBaseline, changedPaths: changed, githubPushVerified: true,
     vpsDeploymentVerified: false, dependencyChanges: accuracyRelease, databaseMigration: managedRelease ? "audit table initialized if absent; no content copied or existing tables dropped" : false,
     tvInfrastructureChanged: false, existingAssetsPreserved: true };
   await writeFile(path.join(output, "PUSH-RESULT.json"), JSON.stringify(result, null, 2) + "\n");

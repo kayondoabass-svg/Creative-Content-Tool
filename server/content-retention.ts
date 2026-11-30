@@ -36,12 +36,15 @@ export class RecentContentStore {
       return { ...row, content: JSON.stringify(data) };
     });
   }
-  async getContentByUser(userId: string): Promise<GeneratedContent[]> {
+  async getContentByUser(userId: string, summary = false): Promise<GeneratedContent[]> {
     await prepare();
-    const result = await pool.query(`SELECT ${columns} FROM generated_content
+    // Recent-creations navigation needs metadata, not every deck's base64
+    // images. Fetch the selected creation separately using its existing route.
+    const selected = summary ? columns.replace(",content,", ",'' AS content,") : columns;
+    const result = await pool.query(`SELECT ${selected} FROM generated_content
       WHERE user_id=$1 AND created_at > (now() AT TIME ZONE 'UTC') - interval '24 hours'
       ORDER BY created_at DESC,id DESC`, [userId]);
-    return this.withEditability(result.rows);
+    return summary ? result.rows : this.withEditability(result.rows);
   }
   async getContent(id: number): Promise<GeneratedContent | undefined> {
     await prepare();

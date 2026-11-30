@@ -5,12 +5,15 @@ import {imageProviderSettings} from "./image-settings";
 import {needsPrecisionIllustration} from "./accuracy/calendar-sequence";
 import {verifyImageResult} from "./reference-input";
 import sharp from "sharp";
+import {withIllustrationSlot} from "./image-jobs";
 
 export async function formatToolIllustration(image: string, options: ImageOptions) {
   const original = Buffer.from(image, "base64");
   // A real 4K photo can be 32 MB as PNG. Save photographs efficiently at the
   // SAME pixel dimensions, rather than exhausting the VPS on a multi-slide deck.
-  if (options.style === "reallife" && (options.quality === "hd" || options.quality === "4k")) {
+  if (options.quality === "hd" || options.quality === "4k") {
+    const metadata = await sharp(original).metadata();
+    if (metadata.hasAlpha) return `data:image/png;base64,${image}`;
     const jpeg = await sharp(original).jpeg({quality: 94, chromaSubsampling: "4:4:4"}).toBuffer();
     if (jpeg.length < original.length) return `data:image/jpeg;base64,${jpeg.toString("base64")}`;
   }
@@ -23,6 +26,7 @@ export async function generateToolIllustration(
   precision?: () => Promise<{b64_json: string}>,
   generate = generateGeminiImage,
 ) {
+  return withIllustrationSlot(async () => {
   if (precision && needsPrecisionIllustration(prompt)) {
     const image = (await precision()).b64_json;
     if (!image) throw new Error("The checked illustration could not be created.");
@@ -39,4 +43,5 @@ export async function generateToolIllustration(
   if (!image) throw new Error("The selected illustration style or quality could not be created. No substitute was saved.");
   await verifyImageResult(image);
   return formatToolIllustration(image, options);
+  });
 }

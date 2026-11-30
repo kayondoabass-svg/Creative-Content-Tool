@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { acceptGenerationResult } from "@/lib/generation-result";
+import { openRecentCreation } from "@/lib/recent-creation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearch, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
@@ -141,7 +142,7 @@ function HomeWorkspace() {
 
   const { data: history = [] } = useQuery<GeneratedContent[]>({
     queryKey: ["/api/content", user?.id],
-    queryFn: async () => (await apiRequest("GET", "/api/content")).json(),
+    queryFn: async () => (await apiRequest("GET", "/api/content?summary=1")).json(),
     enabled: !!user?.id,
     staleTime: 60_000,
     refetchOnWindowFocus: true,
@@ -300,13 +301,25 @@ function HomeWorkspace() {
     if (lastPrompt) startGeneration({ type: selectedType, ...lastPrompt });
   };
 
-  const handleSelectHistory = (item: GeneratedContent) => {
+  const handleSelectHistory = async (item: GeneratedContent) => {
     if (generating.current || item.userId !== user?.id) return;
-    setLastPrompt(null); setGenerationError("");
-    setSelectedHistoryItem(item);
-    setGeneratedContent(item.content);
-    setGeneratedContentId(null);
-    setSelectedType(item.type as ContentType);
+    const epoch = ++requestEpoch.current;
+    const controller = new AbortController();
+    pendingRequest.current?.abort();
+    pendingRequest.current = controller;
+    setGenerationError("");
+    try {
+      const saved = await openRecentCreation(item, user!.id, controller.signal);
+      if (!alive.current || controller.signal.aborted || epoch !== requestEpoch.current) return;
+      setLastPrompt(null);
+      setSelectedHistoryItem(saved);
+      setGeneratedContent(saved.content);
+      setGeneratedContentId(null);
+      setSelectedType(saved.type as ContentType);
+    } catch (error) {
+      if (!alive.current || controller.signal.aborted || epoch !== requestEpoch.current) return;
+      setGenerationError(error instanceof Error ? error.message : "The saved creation could not be opened.");
+    }
   };
 
   const handlePromptSelect = (prompt: string, type: ContentType) => {
@@ -324,7 +337,7 @@ function HomeWorkspace() {
 
   const handleLogoSaved = (record: GeneratedContent) => {
     queryClient.setQueriesData<GeneratedContent[]>({ queryKey: ["/api/content"] }, (old) =>
-      old?.map((item) => item.id === record.id ? record : item)
+      old?.map((item) => item.id === record.id ? {...record, content: ""} : item)
     );
     if (selectedHistoryRef.current?.id === record.id) {
       setSelectedHistoryItem(record);

@@ -3,7 +3,7 @@ import { randomUUID } from "crypto";
 import { RecentContentStore } from "./content-retention";
 
 export interface IStorage {
-  getContentByUser(userId: string): Promise<GeneratedContent[]>;
+  getContentByUser(userId: string, summary?: boolean): Promise<GeneratedContent[]>;
   getContent(id: number): Promise<GeneratedContent | undefined>;
   createContent(content: InsertGeneratedContent, sources?: ExactLogoSources): Promise<GeneratedContent>;
   deleteContent(id: number, userId?: string): Promise<void>;
@@ -18,10 +18,11 @@ export class MemStorage implements IStorage {
     this.nextId = 1;
   }
 
-  async getContentByUser(userId: string): Promise<GeneratedContent[]> {
+  async getContentByUser(userId: string, summary = false): Promise<GeneratedContent[]> {
     return Array.from(this.content.values())
       .filter(c => c.userId === userId)
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .map(item => summary ? {...item, content: ""} : item);
   }
 
   async getContent(id: number): Promise<GeneratedContent | undefined> {
@@ -51,7 +52,7 @@ export class MemStorage implements IStorage {
 // Recent creations use the application's existing PostgreSQL database.
 export class DatabaseStorage extends MemStorage {
   private recent = new RecentContentStore();
-  getContentByUser(userId: string) { return this.recent.getContentByUser(userId); }
+  getContentByUser(userId: string, summary = false) { return this.recent.getContentByUser(userId, summary); }
   getContent(id: number) { return this.recent.getContent(id); }
   createContent(content: InsertGeneratedContent, sources?: ExactLogoSources) { return this.recent.createContent(content, sources); }
   getLogoSources(id: number, userId: string) { return this.recent.getLogoSources(id, userId); }
