@@ -77,13 +77,16 @@ test("an oversized generated grid is still delivered and saved without editable 
   // Valid PNG with trailing data models large provider images without allocating
   // enormous decoded canvases. Sharp reads the PNG; original source bytes remain
   // large enough for four tiles to exceed the editing-only storage budget.
-  const largeBackground = Buffer.concat([png, Buffer.alloc(10 * 1024 * 1024)]).toString("base64");
   let calls = 0;
   try {
     const { logoSources, ...finishedImage } = await generateEducationalImage(
       "Synthetic oversized grid", "", "Oversized grid", { logoMode: "exact", layout: "grid" },
       `data:image/png;base64,${png.toString("base64")}`,
-      async () => { calls++; return { data: [{ b64_json: largeBackground }] }; },
+      async () => {
+        const color = ["#ef4444","#22c55e","#3b82f6","#facc15"][calls++];
+        const panel = await sharp({create: {width: 80, height: 40, channels: 4, background: color}}).png().toBuffer();
+        return {data: [{b64_json: Buffer.concat([panel, Buffer.alloc(10 * 1024 * 1024)]).toString("base64")}]};
+      },
     );
     assert.equal(calls, 4);
     const saved = await store.createContent({

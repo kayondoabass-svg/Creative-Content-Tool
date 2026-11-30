@@ -578,3 +578,17 @@ mtime_ms = 1796035449236
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/9d112aba-d492-45c3-b974-906404fd53ce/27562cd7-9d12-451f-b41b-c28758aa56c1"
 storage_version_token = "1796035540339526"
 content_type = "image/jpeg"
+
+[[outputs]]
+id = "H8T5_YTmDubHtxXqJdbQ-"
+uri = "file://generated-artifacts/lesson-quality/acceptance.pptx"
+type = "slides"
+title = "Verified synthetic PowerPoint export"
+description = "A synthetic counting example downloaded through the UI: editable text, accents and phonetic symbols, and a native 3840-pixel chart. This is not a live AI-photo quality test."
+logical_id = "96437f11-8540-45ea-8b63-13e27071071c"
+content_hash = "sha256:b285638f53bab9b7895df89ee0a35a9686dc731d6dfaecec106cd9689388f967"
+size = 326078
+mtime_ms = 1796044637158
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/96437f11-8540-45ea-8b63-13e27071071c/59e380a8-51a1-43f7-9a00-f6cea150a1e1"
+storage_version_token = "1796045101373169"
+content_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"

@@ -100,7 +100,7 @@ test("alphabet coverage, words and illustration identities are fixed together", 
   const upper = buildClassroomPoster(classroomPosterFromPrompt("alphabet uppercase only"));
   assert.deepEqual(upper.labels, letters);
   assert.equal(classroomPosterFromPrompt("A to Z chart")?.topic, "alphabet");
-  assert.throws(() => classroomPosterFromPrompt("letters A to M"), /complete A to Z/);
+  assert.deepEqual(buildClassroomPoster(classroomPosterFromPrompt("letters A to M")).entries.map(e => e.letter), letters.slice(0, 13));
 });
 
 test("subject alphabet preserves Grade 4 terms, definitions and instructional associations", () => {

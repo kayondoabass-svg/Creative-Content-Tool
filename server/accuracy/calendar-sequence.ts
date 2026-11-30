@@ -72,7 +72,7 @@ export async function renderCalendarSequence(raw: unknown, variation = 0, option
   const resource = buildCalendarSequence(raw, variation, options.background);
   const edge = options.maxEdge ?? (options.quality === "4k" ? 3840 : options.quality === "hd" ? 2160 : 1000);
   const png = await sharp(Buffer.from(resource.svg), { limitInputPixels: 2_000_000 }).resize(edge, edge).png().toBuffer();
-  return { kind: "sequence" as const, title: resource.title, lines: resource.labels, source: resource.source,
+  return { kind: "sequence" as const, spec: resource.spec, title: resource.title, lines: resource.labels, source: resource.source,
     image: `data:image/png;base64,${png.toString("base64")}` };
 }
 

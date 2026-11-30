@@ -6,6 +6,7 @@ import {needsPrecisionIllustration} from "./accuracy/calendar-sequence";
 import {verifyImageResult} from "./reference-input";
 import sharp from "sharp";
 import {withIllustrationSlot} from "./image-jobs";
+import {CLASSROOM_THEME} from "../shared/lesson-quality";
 
 export async function formatToolIllustration(image: string, options: ImageOptions) {
   const original = Buffer.from(image, "base64");
@@ -37,7 +38,7 @@ export async function generateToolIllustration(
     : options.style === "reallife" ? "A genuine real-life photographic image with natural surfaces, realistic proportions and camera lighting. Not a cartoon, icon or drawing. Do not turn subjects into toy replicas; actual requested toys may be photographed normally."
     : "A clear animated educational illustration.";
   const result = await generate(
-    `Illustrate the requested subjects: ${prompt}\nSELECTED STYLE (takes priority over conflicting incidental style words above): ${direction} Audience-appropriate does not mean cartoon. This is an illustration alongside software-rendered lesson text: do NOT paint any letters, numbers, words, captions, alphabet charts, logos or labels.`,
+    `Illustrate the requested subjects: ${prompt}\n${CLASSROOM_THEME.instruction}\nSELECTED STYLE (takes priority over conflicting incidental style words above): ${direction} Audience-appropriate does not mean cartoon. This is an illustration alongside software-rendered lesson text: do NOT paint any letters, numbers, words, captions, alphabet charts, logos or labels.`,
     undefined, Math.min(generationDeadline(), Date.now() + 150_000), imageProviderSettings(options));
   const image = result.data[0]?.b64_json;
   if (!image) throw new Error("The selected illustration style or quality could not be created. No substitute was saved.");

@@ -253,10 +253,19 @@ export function PromptInput({ selectedType, onGenerate, isGenerating, defaultGam
   useEffect(() => {
     if (previousUserId.current !== user?.id) {
       previousUserId.current = user?.id;
+      uploadVersion.current++;
+      keyPointVersion.current++;
+      slotVersions.current = slotVersions.current.map(v => v + 1);
+      setPendingSlots([]);
+      setIsReadingImage(false);
+      setReferenceError("");
+      setMindmapImages(Array(mindmapImageSlots).fill(null));
       setReferenceImage(null);
       setImagePreview(null);
       setUsingSavedLogo(false);
       setLogoMode("creative");
+      setReferencePurpose("content");
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   }, [user?.id]);
 
@@ -795,8 +804,12 @@ export function PromptInput({ selectedType, onGenerate, isGenerating, defaultGam
             <div className="rounded-lg border border-dashed p-4 space-y-3">
               <p className="text-sm font-medium">Reference image</p>
               <p className="text-xs text-muted-foreground">Use a photo as lesson content or style inspiration. Unclear text will be flagged, not silently copied.</p>
-              <input aria-label="Upload lesson reference" type="file" accept="image/png,image/jpeg,image/webp" onChange={handleImageUpload} disabled={isGenerating || isReadingImage} />
-              {imagePreview && <div className="flex gap-3 items-center"><img src={imagePreview} alt="Lesson reference" className="h-20 w-20 object-contain" /><Button type="button" variant="outline" onClick={clearImage}>Remove reference</Button></div>}
+              <input ref={fileInputRef} aria-label="Upload lesson reference" type="file" accept="image/png,image/jpeg,image/webp" onChange={handleImageUpload} disabled={isGenerating || isReadingImage} className="hidden" data-testid="input-reference-image" />
+              {imagePreview && <img src={imagePreview} alt="Lesson reference" className="h-20 w-20 object-contain" data-testid="img-reference-preview" />}
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isGenerating || isReadingImage} data-testid="button-upload-reference"><Upload className="h-4 w-4 mr-2" />{isReadingImage ? t("home.loadingAttachment") : imagePreview ? "Replace reference" : t("home.uploadPhoto")}</Button>
+                {(imagePreview || isReadingImage) && <Button type="button" variant="outline" onClick={clearImage} disabled={isGenerating} data-testid="button-clear-image">Remove reference</Button>}
+              </div>
             </div>
           )}
           {(referenceImage || mindmapImages.some(Boolean)) && !(selectedType === "image" && logoMode === "exact") && <div className="space-y-2">
@@ -1681,59 +1694,6 @@ export function PromptInput({ selectedType, onGenerate, isGenerating, defaultGam
             </div>
           )}
 
-          {/* Reference image upload for presentations */}
-          {selectedType === "presentation" && (
-            <div className="pt-2">
-              <p className="text-sm text-muted-foreground mb-2">
-                <ImageIcon className="h-4 w-4 inline mr-1" />
-                {t('home.referencePhotoHint')}
-              </p>
-              <div className="flex items-start gap-3">
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  accept="image/*"
-                  onChange={handleImageUpload}
-                  className="hidden"
-                  data-testid="input-reference-image"
-                />
-                {imagePreview ? (
-                  <div className="relative inline-block">
-                    <img 
-                      src={imagePreview} 
-                      alt="Reference" 
-                      className="w-24 h-24 object-cover rounded-lg border"
-                      data-testid="img-reference-preview"
-                    />
-                    <button
-                      type="button"
-                      className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1"
-                      onClick={clearImage}
-                      data-testid="button-clear-image"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </div>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="lg"
-                    onClick={() => fileInputRef.current?.click()}
-                    data-testid="button-upload-reference"
-                  >
-                    <Upload className="h-4 w-4 mr-2" />
-                    {t('home.uploadPhoto')}
-                  </Button>
-                )}
-                {imagePreview && (
-                  <p className="text-xs text-muted-foreground">
-                    {t('home.referencePhotoAnalysis')}
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
 
           {selectedType === "storyboard" && (
             <div className="flex flex-wrap items-center gap-3 pt-1">

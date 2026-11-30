@@ -11,6 +11,8 @@ import {generateToolIllustration, formatToolIllustration} from "./tool-illustrat
 import {applyAccuracy, renderAccuracyItem} from "./accuracy/engine";
 import {buildClassroomPoster} from "./accuracy/classroom-poster";
 import {renderStyledPrecision} from "./accuracy/styled-precision";
+const fixtureReview = async (cells: {id: string}[]) => ({method: "recorded-test-fixture", status: "automated-review",
+  reviewedCells: cells.length, uncertainCells: 0, scope: "Local fixture only; no model was called."});
 import {runGeneration, generatedImageCount} from "./generation-budget";
 import {preparePptxImage} from "../client/src/lib/pptx-images";
 import {recomposeExactLogo} from "./exactLogoService";
@@ -120,7 +122,7 @@ test("Real-life alphabet uses 26 separate picture requests; four-image/logo expo
       calls.push(prompt);
       return {data: [{b64_json: await png(512, calls.length === 1 ? "#bc3434" : "#226b4d")}]};
     };
-    const result = await generateEducationalImage("English alphabet chart", "", "Alphabet", options, logo, generate);
+    const result = await generateEducationalImage("English alphabet chart", "", "Alphabet", options, logo, generate, "English alphabet chart", fixtureReview);
     assert.equal(calls.length, 26);
     assert.ok(calls.every(p => /Real-life photograph/.test(p) && /ONE assigned alphabet cell/.test(p)));
     assert.equal(result.generationMethod, "hybrid-precision-artwork");
@@ -135,7 +137,7 @@ test("Real-life alphabet uses 26 separate picture requests; four-image/logo expo
     const pixel = await sharp(picture).extract({left: Math.round(145 * scale), top: Math.round(277 * scale), width: 1, height: 1}).removeAlpha().raw().toBuffer();
     assert.ok(pixel[0] > 150 && pixel[1] < 100); // Photo pixels survived the PNG export, not just HTML.
     const checked = await applyAccuracy(JSON.parse(JSON.stringify(result)), options,
-      (raw, _student, selected) => renderStyledPrecision(raw, selected, 0, generate));
+      (raw, _student, selected) => renderStyledPrecision(raw, selected, 0, generate, fixtureReview));
     assert.equal(calls.length, 26); // Request-scoped cache prevents a second round of 26 calls.
     assert.equal(checked.b64_json, result.b64_json);
     assert.equal(checked.accuracyFigures[0].image, `data:image/png;base64,${result.logoSources!.backgrounds[0]}`);

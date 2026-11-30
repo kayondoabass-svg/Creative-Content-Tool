@@ -11,7 +11,7 @@ import type {ImageOptions} from "../../shared/schema";
 import {hasGeneratedArtwork, precisionBackdrop, renderStyledPrecision} from "./styled-precision";
 import {memoizeGenerationImage} from "../generation-budget";
 
-export const ACCURACY_VERSION = "classroom-accuracy-3";
+export const ACCURACY_VERSION = "classroom-accuracy-4";
 const mathsSchema = z.object({ kind: z.literal("math"), expression: z.string().min(1).max(160) }).strict();
 export const itemSchema = z.discriminatedUnion("kind", [mathsSchema, calendarSchema, mapSchema, sequenceSchema, classroomPosterSchema]);
 export const ACCURACY_INSTRUCTIONS = `
@@ -21,7 +21,8 @@ PRECISION TOOLS: When your JSON lesson includes arithmetic, month calendars or c
 {"kind":"map","countries":["UGA","VNM"]} (uppercase ISO alpha-3 country codes; no invented coordinates or map image prompts).
 {"kind":"sequence","sequence":"weekdays","layout":"wheel","weekStartsOn":1,"locale":"en-US"} (exactly 7 full day names; use sequence:"months" for 12 full month names, layout:"list" for a chart).
 {"kind":"poster","topic":"numbers","start":1,"end":20,"language":"en"} (every inclusive integer in order; a requested 1-20 chart is NOT subtraction).
-Do NOT attach a full A-Z poster to a slide about only selected letters (such as A-D). On partial alphabet/phonics slides, keep the requested letter/word text in the slide and request photographs or illustrations of those specific objects, without painted lettering. Do not substitute the fixed alphabet bank for the slide's own examples.
+Use firstLetter/lastLetter for a requested consecutive alphabet subset, e.g. {"kind":"poster","topic":"alphabet","firstLetter":"A","lastLetter":"D","includePhonics":true}. includePhonics shows British-English initial sounds for the bank's example words, not letter names. Do not substitute the bank for different examples specified by the teacher: keep those words as native slide text with matching text-free object illustrations.
+For numbers with countable objects use {"kind":"poster","topic":"numbers","start":0,"end":10,"countObjects":true}; this bounded board repeats exactly one apple per unit, supports 0–20, and zero has no objects.
 {"kind":"poster","topic":"alphabet","letterCase":"both","language":"en"} (English A-Z with reviewed word/symbol associations; topic:"social-studies" uses the Grade 4 starter bank).
 Alphabet and number charts MUST use these tools, never whole image-model lettering. Do not silently use this English bank for another language or subject. Social-studies symbols are not photographs or factual boundary maps.
 Keep the existing required content schema and all requested activities. These items supplement, not replace, the lesson.
@@ -57,9 +58,9 @@ export async function composeAccuracyFigures(images: string[], options: ImageOpt
   }
   return (await sharp({ create: { width, height, channels: 4, background: "white" } }).composite(layers).png().toBuffer()).toString("base64");
 }
-export async function renderAccuracyItem(raw: unknown, student = false, options: ImageOptions = {}) {
+export async function renderAccuracyItem(raw: unknown, student = false, options: ImageOptions = {}, variation = 0) {
   const item = itemSchema.parse(raw);
-  if (item.kind === "poster" || item.kind === "sequence") return renderStyledPrecision(item, options);
+  if (item.kind === "poster" || item.kind === "sequence") return renderStyledPrecision(item, options, variation);
   let title = "", body = "", lines: string[] = [], source = "", legend: string[] = [];
   let computedAnswer: string | undefined;
   if (item.kind === "math") {
@@ -81,7 +82,7 @@ export async function renderAccuracyItem(raw: unknown, student = false, options:
     }).join("");
     source = cal.convention + " Event labels are supplied, not verified holidays.";
   } else {
-    const map = buildMap(item); title = map.names.join(", "); body = map.svgBody;
+    const map = buildMap(item, variation); title = map.names.join(", "); body = map.svgBody;
     lines = map.names; source = map.source;
   }
   const height = 640 + legend.length * 24;
@@ -158,7 +159,7 @@ export async function applyAccuracy(document: any, options: ImageOptions = {}, r
       if (Array.isArray(value.content) && !/\b(?:full|complete)\b|A\s*(?:-|–|—|to|through)\s*Z/i.test(title) &&
           (scopedLetters.length >= 2 || (scopedLetters.length === 1 && /\bletter\b/i.test(title)))) {
         const before = items.length;
-        items = items.filter(item => item.kind !== "poster" || item.topic === "numbers");
+        items = items.filter(item => item.kind !== "poster" || item.topic === "numbers" || item.firstLetter !== "A" || item.lastLetter !== "Z");
         value.accuracyItems = items;
         if (items.length < before && !value.imagePrompt && !value.imagePrompts?.length) {
           value.imagePrompt = `Show the physical objects mentioned in these teaching examples, without written characters: ${value.content.filter((line: unknown) => typeof line === "string").join(" ").slice(0, 1800)}`;

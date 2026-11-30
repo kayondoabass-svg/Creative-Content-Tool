@@ -13,6 +13,9 @@ import { reviewWorksheet } from "./worksheet-review";
 import { generateEducationalImage } from "./educationalImageService";
 import {requireImageQualityAccess, presentationImageOptions, worksheetImageOptions} from "./image-settings";
 import {generateToolIllustration} from "./tool-illustration";
+import {finalizeLessonQuality} from "./lesson-quality";
+import {checkedPdfText, embedUnicodeFont, PdfTextError} from "./unicode-pdf";
+import {compositeExactLogo, composeImageGrid, prepareExactLogo, resolveLogoPosition} from "./exactLogoService";
 import { registerLogoAdjustmentRoutes } from "./logoAdjustmentRoutes";
 import type { ExactLogoSources } from "@shared/schema";
 import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
@@ -3425,6 +3428,19 @@ This should look like it was designed by a world-class branding agency. Make it 
         let title: string;
 
         // Always generate for this request; never read shared generation output.
+        const creationContract = {
+          version: "lesson-contract-1", tool: type,
+          selections: {imageOptions, videoOptions,
+            presentationOptions: presentationOptions ? {
+              style: presentationOptions.style, layout: presentationOptions.layout,
+              imageStyle: presentationOptions.imageStyle, imageQuality: presentationOptions.imageQuality,
+              transition: presentationOptions.transition, transitionDelay: presentationOptions.transitionDelay,
+              tapToReveal: presentationOptions.tapToReveal,
+            } : undefined,
+            worksheetOptions, textOptions, activityOptions,
+            mindmapOptions: mindmapOptions ? {...mindmapOptions, referenceImages: undefined} : undefined},
+          references: {purpose, imageCount: references.length, hasPdf: !!presentationOptions?.documentContext},
+        };
 
         switch (type) {
           case "image": {
@@ -3547,8 +3563,10 @@ This should look like it was designed by a world-class branding agency. Make it 
           : type === "worksheet" ? worksheetImageOptions(worksheetOptions?.includeImages === true, originalPrompt) : {};
         const parsed = await applyAccuracy(validateGeneratedContent(type, title, generatedContent), accuracyOptions);
         parsed.showLogo = true;
+        parsed.creationContract = creationContract;
         if (referenceWarnings.length) parsed.referenceWarnings = referenceWarnings;
         if (!isPremium) parsed.watermark = "brightboardapp.com";
+        await finalizeLessonQuality(parsed, type, accuracyOptions);
         generatedContent = JSON.stringify(parsed);
 
         // Save to storage — always attach userId so content is private per user
@@ -3900,12 +3918,11 @@ async function generateImage(prompt: string, gradeLevel?: string, subject?: stri
   }
   // Existing explicit image edits and exact logos keep their established path.
   // New factual maps/calendars/arithmetic illustrations use data, not painted lettering.
-  if (!referenceImage && options?.logoMode !== "exact" &&
-      needsPrecisionImage(prompt)) {
+  if (!referenceImage || options?.logoMode === "exact") {
     const planned = await geminiCreate({
       messages: [{ role: "system", content: `Plan the requested educational image as JSON. ${ACCURACY_INSTRUCTIONS}
 Return {"accuracyItems":[...],"headline":"","caption":"","language":"en-US"}. Set language to the actual language requested, not always English. Use a supported precision item for a country map, monthly calendar or arithmetic expression.
-Use at most 4 items. For other labelled artwork leave accuracyItems empty and return exactly the requested headline/caption (max 120/500 characters). Do not invent names, dates or coordinates.
+Use at most 4 items. For an ordinary photograph or illustration return empty accuracyItems, headline and caption; do not add unsolicited text. For other labelled artwork leave accuracyItems empty and return exactly the requested headline/caption (max 120/500 characters). All requested instructional text must be typeset separately, never painted into artwork. If a requested structured teaching chart cannot be represented by these tools, explain the limitation in unsupported instead of flattening it into a caption. Do not invent names, dates or coordinates.
 Do not use country maps for city, river, historical or street maps. Return {"unsupported":"reason"} for a requested precision map/calendar you cannot represent using these tools. An ambiguous calendar year/month needs clarification, not a guess.` },
       { role: "user", content: prompt }],
       response_format: { type: "json_object" }, max_tokens: 2000, temperature: 0.1,
@@ -3914,19 +3931,28 @@ Do not use country maps for city, river, historical or street maps. Return {"uns
     if (plan.unsupported) throw new Error(`This precision resource needs clarification: ${String(plan.unsupported).slice(0, 250)}`);
     if (!Array.isArray(plan.accuracyItems) || plan.accuracyItems.length > 4) throw new Error("The precision resource could not be planned safely.");
     if (plan.accuracyItems.length) {
-      const figures = [];
-      for (const item of plan.accuracyItems) figures.push(await renderAccuracyItem(item, false, options));
-      const image = figures.length === 1 ? figures[0].image.split(",")[1] : await composeAccuracyFigures(figures.map(f => f.image), options);
-      return { title: extractTitle(prompt), description: prompt, b64_json: image, options,
-        accuracyItems: plan.accuracyItems, language: typeof plan.language === "string" ? plan.language : "und", logoSources: undefined };
+      const backgrounds: string[] = [], images: string[] = [];
+      const exact = options?.logoMode === "exact", logo = exact ? await prepareExactLogo(referenceImage) : undefined;
+      const position = resolveLogoPosition(intentPrompt, options?.logoPosition);
+      const panelOptions: ImageOptions | undefined = options?.layout === "grid" ? {...options, quality: options.quality === "4k" ? "hd" : "2d"} : options;
+      for (let variation = 0; variation < (options?.layout === "grid" ? 4 : 1); variation++) {
+        const figures = [];
+        for (const item of plan.accuracyItems) figures.push(await renderAccuracyItem(item, false, panelOptions, variation));
+        const image = figures.length === 1 ? figures[0].image.split(",")[1] : await composeAccuracyFigures(figures.map(f => f.image), panelOptions);
+        backgrounds.push(image);
+        images.push(logo ? await compositeExactLogo(image, logo, options || {}, position) : image);
+      }
+      return { title: extractTitle(intentPrompt), description: intentPrompt,
+        b64_json: images.length === 1 ? images[0] : await composeImageGrid(images),
+        ...(images.length === 4 ? {images} : {}), options,
+        accuracyItems: plan.accuracyItems, language: typeof plan.language === "string" ? plan.language : "und",
+        ...(exact ? {logoSources: {backgrounds, logo: referenceImage!}} : {}) };
     }
     if (requiresPrecisionImage(prompt)) throw new Error("A supported precision specification is required; no AI-painted substitute was saved.");
-    const { overlayCaption } = await import("./accuracy/labels");
     const headline = typeof plan.headline === "string" ? plan.headline : "";
     const caption = typeof plan.caption === "string" ? plan.caption : "";
     verifyAssertions(`${headline}\n${caption}`);
-    const artwork = await generateEducationalImage(`${prompt}\nGenerate artwork only. NO lettering, words, labels or numerals: BrightBoard adds the requested text separately.`, buildContext(gradeLevel, subject), extractTitle(prompt), options);
-    artwork.b64_json = await overlayCaption(artwork.b64_json, headline, caption);
+    const artwork = await generateEducationalImage(`${prompt}\nGenerate artwork only. NO lettering, words, labels or numerals: BrightBoard adds the requested text separately.`, buildContext(gradeLevel, subject), extractTitle(intentPrompt), options, referenceImage, undefined, intentPrompt, undefined, {headline, caption});
     return { ...artwork, renderedLabels: { headline, caption }, language: typeof plan.language === "string" ? plan.language : "und" };
   }
   return generateEducationalImage(prompt, buildContext(gradeLevel, subject), extractTitle(prompt), options, referenceImage);
@@ -5561,46 +5587,22 @@ Rules:
   app.post("/api/studio/generate-report-pdf", isAuthenticated, async (req: any, res: any) => {
     try {
       const { students, categories, ratingScale, schoolInfo, comments } = req.body;
+      if (!Array.isArray(students) || !students.length || students.length > 80 ||
+          !Array.isArray(categories) || categories.length > 24 ||
+          !Array.isArray(ratingScale) || !ratingScale.length || ratingScale.length > 8)
+        throw new PdfTextError("Use 1–80 students, at most 24 categories and 1–8 rating choices per report export.");
 
-      // pdf-lib's built-in fonts only support Latin-1 (chars 0-255).
-      // Strip/transliterate anything outside that range to prevent crashes.
-      // Transliteration map for characters that WinAnsi (pdf-lib standard fonts) cannot encode.
-      // Covers Romanian, Vietnamese, and other common languages teachers use.
-      const WANSI_MAP: Record<string, string> = {
-        // Romanian
-        'ă':'a','Ă':'A','â':'a','Â':'A','î':'i','Î':'I',
-        'ș':'s','Ș':'S','ş':'s','Ş':'S',  // both U+015F and U+0219 forms
-        'ț':'t','Ț':'T','ţ':'t','Ţ':'T',  // both U+0163 and U+021B forms
-        // Vietnamese vowels
-        'ơ':'o','Ơ':'O','ư':'u','Ư':'U',
-        'đ':'d','Đ':'D',
-        'ạ':'a','Ạ':'A','ả':'a','Ả':'A','ấ':'a','Ấ':'A','ầ':'a','Ầ':'A','ắ':'a','Ắ':'A','ặ':'a','Ặ':'A',
-        'ẻ':'e','Ẻ':'E','ề':'e','Ề':'E','ế':'e','Ế':'E','ệ':'e','Ệ':'E',
-        'ị':'i','Ị':'I','ỉ':'i','Ỉ':'I',
-        'ọ':'o','Ọ':'O','ổ':'o','Ổ':'O','ộ':'o','Ộ':'O','ớ':'o','Ớ':'O','ợ':'o','Ợ':'O',
-        'ụ':'u','Ụ':'U','ừ':'u','Ừ':'U','ứ':'u','Ứ':'U','ự':'u','Ự':'U',
-        // Central European
-        'ł':'l','Ł':'L','ő':'o','Ő':'O','ű':'u','Ű':'U',
-        // Other common
-        'ß':'ss','æ':'ae','Æ':'AE','ø':'o','Ø':'O','å':'a','Å':'A',
-      };
-      const safePdf = (str: string, max = 999): string => {
-        if (!str) return "";
-        const s = str
-          .replace(/[^\u0000-\u00FF]/g, c => WANSI_MAP[c] ?? '?') // map known chars, replace unknowns
-          .normalize("NFD")                          // decompose any remaining accented chars
-          .replace(/[\u0300-\u036f]/g, "")           // strip combining diacritics
-          .replace(/[\u2018\u2019]/g, "'")           // smart quotes
-          .replace(/[\u201c\u201d]/g, '"')
-          .replace(/\u2013|\u2014/g, "-")            // en/em dash
-          .replace(/\u2026/g, "...")                 // ellipsis
-          .replace(/[^\x00-\xff]/g, "?");            // belt-and-suspenders: drop anything remaining
-        return s.substring(0, max);
-      };
+      const safePdf = checkedPdfText;
+      for (const student of students) {
+        safePdf(student.name || "", 50);
+        safePdf(comments?.[student.id] || "", 2000);
+      }
+      for (const category of categories) safePdf(category, 36);
+      for (const rating of ratingScale) safePdf(rating, 100);
 
       const pdfDoc = await PDFDocument.create();
-      const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
-      const boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+      const font = await embedUnicodeFont(pdfDoc);
+      const boldFont = font;
       const W = 612, H = 792, mg = 40;
 
       for (const student of students) {
@@ -5657,7 +5659,7 @@ Rules:
 
           // Category rows
           for (let ci = 0; ci < (categories as string[]).length; ci++) {
-            if (y < 130) break;
+            if (y < 130) throw new PdfTextError("The ratings table does not fit this page. Use fewer categories or a larger template; no rows were omitted.");
             const cat = categories[ci];
             const selIdx = (ratingScale as string[]).indexOf(student.ratings?.[cat] || "");
             if (ci % 2 === 0) page.drawRectangle({ x: mg, y: y - ROW_H + 3, width: tableW, height: ROW_H, color: rgb(0.97, 0.95, 1) });
@@ -5678,11 +5680,16 @@ Rules:
 
           // Rating scale legend
           const legend = "Key: " + (ratingScale as string[]).map((r: string) => r.split(" ").map((w: string) => w.charAt(0)).join("") + "=" + r).join("  ");
-          if (y > 148) { try { page.drawText(safePdf(legend, 100), { x: mg, y, size: 6.5, font, color: rgb(0.55, 0.5, 0.68) }); } catch {} y -= 14; }
+          for (const line of wrapText(safePdf(legend, 2000), font, 6.5, tableW)) {
+            if (y < 130) throw new PdfTextError("The full rating key does not fit on this report page. Choose fewer rating choices or a larger template.");
+            page.drawText(line, {x: mg, y, size: 6.5, font, color: rgb(0.55, 0.5, 0.68)});
+            y -= 10;
+          }
           y -= 4;
 
           // Teacher's comment
           const comment = comments?.[student.id] || "";
+          if (comment && y <= 130) throw new PdfTextError("There is no room for the comment on this page. Use fewer categories or a larger template.");
           if (comment && y > 130) {
             page.drawRectangle({ x: mg, y: y - 14, width: tableW, height: 16, color: rgb(0.49, 0.23, 0.93), opacity: 0.08 });
             try { page.drawText("Teacher's Comment", { x: mg + 3, y: y - 8, size: 8, font: boldFont, color: rgb(0.32, 0.18, 0.52) }); } catch {}
@@ -5690,7 +5697,7 @@ Rules:
             const safeComment = safePdf(comment, 2000);
             const lines = wrapText(safeComment, font, 9.5, tableW - 6);
             for (const line of lines) {
-              if (y < 110) break;
+              if (y < 110) throw new PdfTextError("The comment does not fit this report page. Shorten it or choose a larger template; no text was omitted.");
               try { page.drawText(line, { x: mg + 3, y, size: 9.5, font, color: rgb(0.12, 0.1, 0.22) }); } catch {}
               y -= 13;
             }
@@ -5707,14 +5714,14 @@ Rules:
           // BrightBoard footer
           try { page.drawText("Generated by BrightBoard  \xb7  brightboardapp.com", { x: mg, y: 18, size: 6.5, font, color: rgb(0.49, 0.23, 0.93), opacity: 0.45 }); } catch {}
         } catch (pageErr) {
-          console.error(`[PDF] Error on page for student ${student.name}:`, pageErr);
+          throw pageErr;
         }
       }
 
       const pdfBytes = await pdfDoc.save();
       const safeName = safePdf(schoolInfo?.schoolName || "Report-Cards").replace(/[^a-z0-9\-]/gi, "_");
       res.json({ file: `data:application/pdf;base64,${Buffer.from(pdfBytes).toString("base64")}`, fileName: `${safeName}_${new Date().toLocaleDateString("en-US", { month: "short", year: "numeric" }).replace(" ", "_")}.pdf` });
-    } catch (err) { console.error("generate-report-pdf:", err); res.status(500).json({ error: "Failed to generate PDF" }); }
+    } catch (err) { console.error("generate-report-pdf:", err instanceof PdfTextError ? err.message : "Report rendering failed"); res.status(err instanceof PdfTextError ? 422 : 500).json({ error: err instanceof PdfTextError ? err.message : "Failed to generate PDF" }); }
   });
 
   // Fill the school's own PDF template with student data, preserving all logos and branding
@@ -5722,28 +5729,9 @@ Rules:
     try {
       const { templatePdfBase64, students, fieldMap, comments, schoolInfo } = req.body;
       if (!templatePdfBase64 || !students?.length) return res.status(400).json({ error: "Missing template or students" });
+      if (!Array.isArray(students) || students.length > 80) throw new PdfTextError("Export at most 80 students at a time.");
 
-      const WANSI_MAP2: Record<string, string> = {
-        'ă':'a','Ă':'A','â':'a','Â':'A','î':'i','Î':'I',
-        'ș':'s','Ș':'S','ş':'s','Ş':'S','ț':'t','Ț':'T','ţ':'t','Ţ':'T',
-        'ơ':'o','Ơ':'O','ư':'u','Ư':'U','đ':'d','Đ':'D',
-        'ạ':'a','Ạ':'A','ả':'a','Ả':'A','ấ':'a','Ấ':'A','ầ':'a','Ầ':'A','ắ':'a','Ắ':'A','ặ':'a','Ặ':'A',
-        'ẻ':'e','Ẻ':'E','ề':'e','Ề':'E','ế':'e','Ế':'E','ệ':'e','Ệ':'E',
-        'ị':'i','Ị':'I','ỉ':'i','Ỉ':'I',
-        'ọ':'o','Ọ':'O','ổ':'o','Ổ':'O','ộ':'o','Ộ':'O','ớ':'o','Ớ':'O','ợ':'o','Ợ':'O',
-        'ụ':'u','Ụ':'U','ừ':'u','Ừ':'U','ứ':'u','Ứ':'U','ự':'u','Ự':'U',
-        'ł':'l','Ł':'L','ő':'o','Ő':'O','ű':'u','Ű':'U',
-        'ß':'ss','æ':'ae','Æ':'AE','ø':'o','Ø':'O','å':'a','Å':'A',
-      };
-      const safePdfFill = (str: string, max = 999): string => {
-        if (!str) return "";
-        return str
-          .replace(/[^\u0000-\u00FF]/g, c => WANSI_MAP2[c] ?? '?')
-          .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-          .replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"')
-          .replace(/\u2013|\u2014/g, "-").replace(/\u2026/g, "...")
-          .replace(/[^\x00-\xff]/g, "?").substring(0, max);
-      };
+      const safePdfFill = checkedPdfText;
 
       const templateBytes = Buffer.from(templatePdfBase64, "base64");
       // Get page size from template
@@ -5772,8 +5760,10 @@ Rules:
         // Load a fresh copy of the template for each student so branding is fully preserved
         const studentDoc = await PDFDocument.load(templateBytes);
         const page = studentDoc.getPage(0);
-        const stdFont = await studentDoc.embedFont(StandardFonts.Helvetica);
-        const stdBoldFont = await studentDoc.embedFont(StandardFonts.HelveticaBold);
+        const stdFont = await embedUnicodeFont(studentDoc);
+        const stdBoldFont = stdFont;
+        safePdfFill(student.name, 50);
+        safePdfFill(comments?.[student.id] || "", 2000);
 
         // Overlay student name — draw white background first to prevent overlap with template text
         try {
@@ -5817,7 +5807,7 @@ Rules:
           const lines = wrapText(safePdfFill(comment, 2000), stdFont, 9.5, cfW);
           for (let li = 0; li < lines.length; li++) {
             const ly = cfY - li * 13;
-            if (ly < 15) break;
+            if (ly < 15) throw new PdfTextError("The comment does not fit the template. Choose a larger comment field or shorten it; no text was omitted.");
             try { page.drawText(lines[li], { x: cfX, y: ly, size: 9.5, font: stdFont, color: rgb(0.07, 0.07, 0.07) }); } catch {}
           }
         }
@@ -5837,7 +5827,7 @@ Rules:
         : `${safeName}_Report_Cards.pdf`;
 
       res.json({ file: `data:application/pdf;base64,${Buffer.from(pdfBytes).toString("base64")}`, fileName });
-    } catch (err) { console.error("fill-template-pdf:", err); res.status(500).json({ error: "Failed to fill template PDF" }); }
+    } catch (err) { console.error("fill-template-pdf:", err instanceof PdfTextError ? err.message : "Template rendering failed"); res.status(err instanceof PdfTextError ? 422 : 500).json({ error: err instanceof PdfTextError ? err.message : "Failed to fill template PDF" }); }
   });
 
   // ───────────────────────────────────────────────────────────────────────────

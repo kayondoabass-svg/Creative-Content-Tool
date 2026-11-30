@@ -620,7 +620,7 @@ function StudioForAccount() {
       const a = document.createElement("a"); a.href = data.file; a.download = data.fileName; a.click();
       toast({ title: "PDF downloaded!", description: `${rcStudents.filter(s => s.name.trim()).length} student reports generated.` });
     },
-    onError: () => toast({ title: "Failed to generate PDF", variant: "destructive" }),
+    onError: (error: Error) => toast({ title: "Could not generate PDF", description: error.message, variant: "destructive" }),
   });
 
   const handleRcUploadTemplateFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -697,7 +697,7 @@ function StudioForAccount() {
       a.click();
       toast({ title: "PDF downloaded!", description: singleName ? `${singleName}'s report card saved.` : `${rcStudents.filter(s => s.name.trim()).length} report cards downloaded.` });
     },
-    onError: () => toast({ title: "Failed to generate PDF", variant: "destructive" }),
+    onError: (error: Error) => toast({ title: "Could not generate PDF", description: error.message, variant: "destructive" }),
   });
   // ─────────────────────────────────────────────────────────────────────────
 

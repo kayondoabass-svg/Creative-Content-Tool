@@ -37,3 +37,14 @@ Puzzles published from Games should share the checked grid, not regenerate a ran
 **Why:** The user asked to incorporate puzzles into generation and sharing, then requested a Puzzles entry under Games.
 
 **How to apply:** Validate actual letters at answer coordinates as well as word-bank coverage and key parity. Strip private keys from public snapshots without removing the playable grid. Unsupported writing systems must fail clearly, not silently lose letters.
+
+Teacher edits may invalidate a prior accuracy review without disabling the
+teacher's ability to export their work.
+
+**Why:** Preserving teacher control and avoiding a misleading verification claim
+are separate requirements; treating a stale review as an export permission check
+would break existing editing workflows.
+
+**How to apply:** Associate review claims with the content version, label changed
+or unreviewed work honestly, and keep ownership/access checks independent. A
+review record must not become a universal certificate for illustrations or facts.
