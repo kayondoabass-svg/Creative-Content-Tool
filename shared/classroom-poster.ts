@@ -18,9 +18,10 @@ export function classroomPosterFromPrompt(prompt: string, context = ""): Classro
   if (alphabet && numbers) throw new Error("Please create the alphabet and number chart as separate resources so both remain complete.");
   // Do not turn an incidental number mentioned in a story/scene into a chart.
   if (!alphabet && !/\b(?:chart|poster|image|picture|display|board|from|between|through|to)\b|\d\s*[-–—]\s*\d/i.test(prompt)) return null;
-  const language = prompt.match(/\b(?:in|using|language\s*[:=])\s+(?:the\s+)?([a-z-]+)(?:\s+language)?\b/i);
-  const unsupportedLanguage = /\b(?:French|Spanish|German|Arabic|Swahili|Kiswahili|Luganda|Vietnamese|Chinese|Japanese|Portuguese|Hindi|Russian|Korean|Cyrillic|Greek|Hebrew|Thai|Italian|Dutch|Turkish)\b/i.test(prompt);
-   if (unsupportedLanguage || (/(?=[^\x00-\x7F])\p{L}/u.test(prompt) && !/\bEnglish\b/i.test(prompt)) || (language && !/^(?:english|en|en-us|en-gb|a|an|the|class|classroom|social|order|sequence|rows|columns|colour|color|both|upper|lower|uppercase|lowercase|capital|capitals|small|print|blue|red|green|bold|black|white|large|big|bright|landscape|portrait|boxes|circles|grid|3d|2d)$/i.test(language[1])))
+  // “Using photographs” and “in photorealistic style” are not language choices.
+  const language = prompt.match(/\blanguage\s*[:=]\s*([a-z-]+)\b/i) ?? prompt.match(/\b(?:in|using)\s+(?:the\s+)?([a-z-]+)\s+language\b/i);
+  const unsupportedLanguage = /\b(?:French|Spanish|German|Arabic|Swahili|Kiswahili|Luganda|Lusoga|Runyankole|Acholi|Zulu|Yoruba|Igbo|Amharic|Somali|Bengali|Tamil|Urdu|Persian|Indonesian|Vietnamese|Chinese|Japanese|Portuguese|Hindi|Russian|Korean|Cyrillic|Greek|Hebrew|Thai|Italian|Dutch|Turkish)\b/i.test(prompt);
+   if (unsupportedLanguage || (/(?=[^\x00-\x7F])\p{L}/u.test(prompt) && !/\bEnglish\b/i.test(prompt)) || (language && !/^(?:english|en|en-us|en-gb)$/i.test(language[1])))
     throw new Error("These checked vocabulary posters currently support English only. Choose English, or use an explicit image edit without claiming its lettering is checked.");
   const subject = /\bsocial[\s-]+studies\b/i.test(`${prompt} ${context}`);
   const otherSubject = context.match(/\bSubject area:\s*([^.\n]+)/i)?.[1];
@@ -47,4 +48,4 @@ export function classroomPosterFromPrompt(prompt: string, context = ""): Classro
   return classroomPosterSchema.parse({kind: "poster", topic: "numbers", start: Number(range[1]), end: Number(range[2])});
 }
 
-export const CLASSROOM_POSTER_NOTICE = "Number and English alphabet charts use software-set labels and reviewed line illustrations, not AI-painted words or photographs. Real-life/3D choices use a shaded paper treatment; downloads keep the same labels. Explicit image edits keep the reference-edit path and are not certified.";
+export const CLASSROOM_POSTER_NOTICE = "Chart letters, number names and order are set by software. Real-life generates photo-style artwork, including a separate picture for each alphabet entry; 3D generates dimensional artwork. Review generated pictures before teaching: they are not certified by the dictionary. HD/4K applies to the completed chart download. Explicit reference edits are not certified.";

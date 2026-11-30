@@ -809,7 +809,7 @@ export function PromptInput({ selectedType, onGenerate, isGenerating, defaultGam
           </div>}
           {selectedType === "image" && (
             <div className="flex flex-wrap items-center gap-3 p-3 bg-muted/50 rounded-lg">
-              <p className="w-full text-xs text-muted-foreground">Number and English alphabet charts use software-set labels and reviewed line illustrations, not AI-painted words or photographs. Real-life/3D choices use a shaded paper treatment. HD/4K sizes the completed chart download, including four-image grids. Downloads keep the same labels. Explicit reference edits are not certified.</p>
+              <p className="w-full text-xs text-muted-foreground">Charts keep software-set letters, number names and order. Real-life creates photo-style artwork, with a separate picture for every alphabet entry; 3D creates dimensional artwork. Alphabet artwork can require up to 26 images and take longer. Review generated pictures before teaching. HD/4K sizes the completed chart download, including four-image grids. Explicit reference edits are not certified.</p>
               <p className="w-full text-xs text-muted-foreground">For checked puzzle grids, exercises and answer keys, choose Worksheet → Word Search; those puzzles can be downloaded and shared.</p>
               <FormField
                 control={form.control}

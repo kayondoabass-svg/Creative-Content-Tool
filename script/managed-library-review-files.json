@@ -108,5 +108,13 @@
   "docs/solid-blue-theme-audit.md",
   "docs/managed-flashcard-library.md",
   "docs/founder-generation-review.md",
-  "docs/classroom-accuracy.md"
+  "docs/classroom-accuracy.md",
+  "server/geminiImageService.ts",
+  "server/generation-budget.ts",
+  "server/image-settings.ts",
+  "server/image-settings.test.ts",
+  "server/image-jobs.ts",
+  "server/tool-illustration.ts",
+  "server/accuracy/styled-precision.ts",
+  "client/src/lib/pptx-images.ts"
 ]

@@ -7,9 +7,11 @@ import { PrivateOrganizationSettings, registerOrganizationSettingsRoutes } from 
 import { generateGeminiImage } from "./geminiImageService";
 import { analyseReferences, validateReferenceImage } from "./reference-input";
 import { referenceInstructions } from "../shared/reference-policy";
-import { runGeneration, generationDeadline, assertGenerationActive } from "./generation-budget";
+import { runGeneration, generationDeadline, assertGenerationActive, generatedImageCount } from "./generation-budget";
 import { reviewWorksheet } from "./worksheet-review";
 import { generateEducationalImage } from "./educationalImageService";
+import {requireImageQualityAccess, presentationImageOptions, worksheetImageOptions} from "./image-settings";
+import {generateToolIllustration} from "./tool-illustration";
 import { registerLogoAdjustmentRoutes } from "./logoAdjustmentRoutes";
 import type { ExactLogoSources } from "@shared/schema";
 import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
@@ -3331,6 +3333,14 @@ This should look like it was designed by a world-class branding agency. Make it 
         // Check subscription status
         const subscriptionStatus = await paymentService.getSubscriptionStatus(userId);
         const isPremium = isCEO || subscriptionStatus.isPremium;
+        requireImageQualityAccess(type === "image" ? imageOptions
+          : type === "presentation" ? {quality: presentationOptions?.imageQuality}
+          : type === "storyboard" ? {quality: videoOptions?.quality}
+          : type === "mindmap" ? {quality: mindmapOptions?.imageQuality} : undefined, isPremium);
+        // Absent options use the free default; an explicit paid quality is never
+        // silently changed. Authorized paid selections remain untouched.
+        if (type === "presentation" && !isPremium && !presentationOptions?.imageQuality) presentationOptions = {...presentationOptions, imageQuality: "2d"};
+        if (type === "storyboard" && !isPremium && !videoOptions?.quality) videoOptions = {...videoOptions, quality: "2d"};
 
         // Check free tier usage limits
         if (!isPremium) {
@@ -3371,7 +3381,6 @@ This should look like it was designed by a world-class branding agency. Make it 
         if (usesPremiumFeatures && !isPremium) {
           if (videoOptions) videoOptions.quality = '2d';
           if (presentationOptions) { presentationOptions.imageQuality = '2d'; presentationOptions.transition = 'none'; presentationOptions.transitionDelay = 0; presentationOptions.tapToReveal = false; }
-          if (imageOptions) imageOptions.quality = '2d';
         }
 
         // Validate referenceImage
@@ -3518,7 +3527,12 @@ This should look like it was designed by a world-class branding agency. Make it 
         onProgress("Finalising your content...", 88);
 
         // Add watermark/logo
-        const parsed = await applyAccuracy(validateGeneratedContent(type, title, generatedContent));
+        const accuracyOptions: ImageOptions = type === "image" ? imageOptions || {}
+          : type === "presentation" ? presentationImageOptions(presentationOptions)
+          : type === "storyboard" ? {style: videoOptions?.style, quality: videoOptions?.quality ?? "hd"}
+          : type === "mindmap" ? {style: mindmapOptions?.imageStyle, quality: mindmapOptions?.imageQuality}
+          : type === "worksheet" ? worksheetImageOptions(worksheetOptions?.includeImages === true, originalPrompt) : {};
+        const parsed = await applyAccuracy(validateGeneratedContent(type, title, generatedContent), accuracyOptions);
         parsed.showLogo = true;
         if (referenceWarnings.length) parsed.referenceWarnings = referenceWarnings;
         if (!isPremium) parsed.watermark = "brightboardapp.com";
@@ -3547,12 +3561,14 @@ This should look like it was designed by a world-class branding agency. Make it 
         // Image gen (Imagen 4 Fast): ~$0.04/image. All values in cents.
         const costMap: Record<string, number> = { image: 4, text: 1, activity: 1, worksheet: 1, mindmap: 2 };
         let estimatedCostCents = costMap[type] ?? 1;
+        const imageCalls = generatedImageCount();
+        if (imageCalls) estimatedCostCents = imageCalls * 4 + (type === "image" ? 0 : 1);
         // A fully local calendar-vocabulary render incurs no image-provider cost.
         // Existing product usage limits remain unchanged; never invent a Gemini charge.
         if (type === "image" && parsed.generationMethod === "local-calendar-sequence") estimatedCostCents = 0;
         if (type === "image" && parsed.generationMethod === "local-classroom-poster") estimatedCostCents = 0;
         let costDescription = `${type} generation: "${title?.substring(0, 50) || prompt.substring(0, 50)}..."`;
-        if (type === 'presentation') { const sn = slideCount || 5; estimatedCostCents = sn * 1 + 1; costDescription = `Presentation (${sn} slides): "${title?.substring(0, 50)}..."`; }
+        if (type === 'presentation') { const sn = slideCount || 5; estimatedCostCents = imageCalls ? imageCalls * 4 + 1 : sn * 1 + 1; costDescription = `Presentation (${sn} slides): "${title?.substring(0, 50)}..."`; }
         if (type === 'storyboard') { const fc = ({ "30sec":3,"1min":6,"2min":10,"3min":12,"4min":15,"5min":18,"10min":25,"30min":50 } as any)[videoOptions?.length||"1min"]||6; estimatedCostCents = fc*1+1; costDescription = `Storyboard (${fc} frames): "${title?.substring(0,50)}..."`; }
         if (estimatedCostCents > 0) {
           // Record safe request settings, not original reference bitmaps, credentials
@@ -3567,7 +3583,7 @@ This should look like it was designed by a world-class branding agency. Make it 
             imageOptions: recordedSettings(imageOptions),
           };
           await logAutomaticExpense("gemini", costDescription, estimatedCostCents, {
-            contentType: type, contentId: saved.id, userId, slideCount,
+            contentType: type, contentId: saved.id, userId, slideCount, imageCalls,
             videoOptions: recordedSettings(videoOptions), requestOptions,
           });
         }
@@ -3886,8 +3902,8 @@ Do not use country maps for city, river, historical or street maps. Return {"uns
     if (!Array.isArray(plan.accuracyItems) || plan.accuracyItems.length > 4) throw new Error("The precision resource could not be planned safely.");
     if (plan.accuracyItems.length) {
       const figures = [];
-      for (const item of plan.accuracyItems) figures.push(await renderAccuracyItem(item));
-      const image = figures.length === 1 ? figures[0].image.split(",")[1] : await composeAccuracyFigures(figures.map(f => f.image));
+      for (const item of plan.accuracyItems) figures.push(await renderAccuracyItem(item, false, options));
+      const image = figures.length === 1 ? figures[0].image.split(",")[1] : await composeAccuracyFigures(figures.map(f => f.image), options);
       return { title: extractTitle(prompt), description: prompt, b64_json: image, options,
         accuracyItems: plan.accuracyItems, language: typeof plan.language === "string" ? plan.language : "und", logoSources: undefined };
     }
@@ -3911,7 +3927,7 @@ async function generateGamePresentation(
   gradeLevel?: string,
   subject?: string,
   slideCount?: number,
-  options?: Pick<PresentationOptions, "documentContext" | "keyPoints">,
+  options?: PresentationOptions,
 ): Promise<any> {
   const ageGroup = gradeLevel || "elementary school";
   const ctxNote = subject ? `Subject: ${subject}. ` : "";
@@ -3972,27 +3988,15 @@ Create exactly 9 questions related to the topic.`,
   validateGameContent(gameContent, gameType);
 
   if (gameType === "hiddenPicture" && gameContent.imagePrompt) {
-    try {
-      const imgResult = await generateGeminiImage(
-        `${gameContent.imagePrompt}. Colorful cartoon illustration, child-friendly, no text, no words.`
-      );
-      const b64 = imgResult?.data?.[0]?.b64_json;
-      if (b64) gameContent.imageB64 = `data:image/png;base64,${b64}`;
-    } catch (e) {
-      console.error("Hidden picture image error:", e);
-    }
+    const image = await generateToolIllustration(gameContent.imagePrompt, presentationImageOptions(options));
+    gameContent.imageB64 = image;
   }
 
   if (gameType === "pictureMatch" && Array.isArray(gameContent.pairs)) {
     await Promise.all(
       gameContent.pairs.slice(0, 8).map(async (pair: any) => {
-        try {
-          const imgResult = await generateGeminiImage(
-            `${pair.imagePrompt}. Colorful cartoon, child-friendly, no text, no labels.`
-          );
-          const b64 = imgResult?.data?.[0]?.b64_json;
-          if (b64) pair.image = `data:image/png;base64,${b64}`;
-        } catch { /* skip */ }
+        const image = await generateToolIllustration(pair.imagePrompt, presentationImageOptions(options));
+        pair.image = image;
       })
     );
   }
@@ -4390,7 +4394,7 @@ CRITICAL IMAGE DESCRIPTION RULES:
   });
 
   const content = response.choices[0]?.message?.content || "{}";
-  const presentationData = await applyAccuracy(JSON.parse(content));
+  const presentationData = await applyAccuracy(JSON.parse(content), presentationImageOptions(options));
   
   // Store options in the result
   presentationData.style = style;
@@ -4406,19 +4410,6 @@ CRITICAL IMAGE DESCRIPTION RULES:
     return presentationData;
   }
   
-  // Build style/quality prompts once (not per image)
-  const stylePrompt = imageStyle === "reallife" 
-    ? "Photorealistic, educational photography style, high quality stock photo look"
-    : "Colorful animated style, cartoon-like, Pixar/Disney quality, child-friendly";
-  
-  const qualityPrompt = imageQuality === "4k" ? "Ultra high definition, 4K quality, extremely detailed" :
-    imageQuality === "3d" ? "3D rendered, CGI quality, depth and lighting effects" :
-    imageQuality === "2d" ? "Flat 2D illustration, clean simple shapes, minimal shadows" :
-    "High definition, crisp and clear, professional quality";
-
-  // Use smaller image size for faster generation (512x512 for slides, 1024x1024 only for 4K)
-  const imageSize = imageQuality === "4k" ? "1024x1024" as const : "1024x1024" as const;
-
   // Collect ALL image generation tasks across all slides for maximum parallelism
   const allImageTasks: { slideIndex: number; promptIndex: number; prompt: string }[] = [];
   
@@ -4434,20 +4425,10 @@ CRITICAL IMAGE DESCRIPTION RULES:
   // Generate ALL images in parallel (across all slides at once)
   const imageResults = await Promise.all(
     allImageTasks.map(async (task) => {
-      if (needsPrecisionImage(task.prompt)) {
-        const precise = await generateImage(task.prompt, gradeLevel, subject);
-        if (!precise.b64_json) throw new Error("A precision illustration could not be produced.");
-        return { ...task, image: `data:image/png;base64,${precise.b64_json}` };
-      }
-      try {
-        const imageResponse = await generateGeminiImage(`${stylePrompt}. ${qualityPrompt}. Educational illustration for children: ${task.prompt}. Suitable for classroom presentation. IMPORTANT: Do NOT include any text, words, letters, numbers, labels, or captions in the image. The image should be purely visual with no written text whatsoever.`);
-        
-        const imageData = imageResponse.data?.[0]?.b64_json;
-        return { ...task, image: imageData ? `data:image/png;base64,${imageData}` : null };
-      } catch (error) {
-        console.error(`Failed to generate image for slide ${task.slideIndex}:`, error);
-        return { ...task, image: null };
-      }
+      const imageOptions: ImageOptions = {style: imageStyle, quality: imageQuality};
+      const image = await generateToolIllustration(task.prompt, imageOptions,
+        () => generateImage(task.prompt, gradeLevel, subject, imageOptions));
+      return {...task, image};
     })
   );
 
@@ -4765,25 +4746,10 @@ async function generateStoryboard(prompt: string, gradeLevel?: string, subject?:
   const framesWithImages = await Promise.all(
     framesToGenerate.map(async (frame: StoryboardFrame & { image?: string }) => {
       if (frame.imagePrompt) {
-        if (classroomPosterFromPrompt(frame.imagePrompt, buildContext(gradeLevel, subject))) {
-          const precise = await generateImage(frame.imagePrompt, gradeLevel, subject, {style, quality});
-          frame.image = `data:image/png;base64,${precise.b64_json}`;
-          return frame;
-        }
-        try {
-          const stylePrompt = style === "reallife" 
-            ? "Photorealistic, educational photography style"
-            : "Colorful animated style like Pixar or Cocomelon";
-          
-          const imageResponse = await generateGeminiImage(`${stylePrompt}: ${frame.imagePrompt}. Child-friendly, educational, vibrant colors. Do NOT include any text, words, or labels in the image.`);
-          
-          const imageData = imageResponse.data?.[0]?.b64_json;
-          if (imageData) {
-            frame.image = `data:image/png;base64,${imageData}`;
-          }
-        } catch (error) {
-          console.error("Failed to generate image for frame:", error);
-        }
+        const imageOptions: ImageOptions = {style, quality};
+        const image = await generateToolIllustration(frame.imagePrompt, imageOptions,
+          () => generateImage(frame.imagePrompt, gradeLevel, subject, imageOptions));
+        frame.image = image;
       }
       return frame;
     })
@@ -4964,7 +4930,8 @@ ${typePrompts[worksheetType] || typePrompts.mixed}` },
     });
     return JSON.parse(review.choices[0]?.message?.content || "");
   });
-  worksheetData = await applyAccuracy(worksheetData);
+  const worksheetArtOptions = worksheetImageOptions(includeImages, originalRequest);
+  worksheetData = await applyAccuracy(worksheetData, worksheetArtOptions);
 
   // Generate illustrations only after text/puzzle validation.
   if (includeImages) {
@@ -4977,26 +4944,11 @@ ${typePrompts[worksheetType] || typePrompts.mixed}` },
     const tryGenImage = async (imagePrompt: string): Promise<string | null> => {
       if (imageCount >= MAX_IMAGES) return null;
       if (Date.now() - imageStart > IMAGE_BUDGET_MS) return null;
-      if (needsPrecisionImage(imagePrompt)) {
-        const precise = await generateImage(imagePrompt, gradeLevel, subject);
-        if (!precise.b64_json) throw new Error("The worksheet precision illustration could not be produced.");
-        imageCount++;
-        return `data:image/png;base64,${precise.b64_json}`;
-      }
-      try {
-        const imgResult = await generateGeminiImage(
-          `Educational illustration for children: ${imagePrompt}. Colourful, cartoon style, no text, no labels, no words in the image.`
-        );
-        const b64 = imgResult.data?.[0]?.b64_json;
-        if (b64) {
-          onProgress?.(`Adding image ${imageCount + 1}...`, imageProgressSteps[imageCount] ?? 78);
-          imageCount++;
-          return `data:image/png;base64,${b64}`;
-        }
-      } catch (e) {
-        console.error("Worksheet image gen error:", e);
-      }
-      return null;
+      const b64 = await generateToolIllustration(imagePrompt, worksheetArtOptions,
+        () => generateImage(imagePrompt, gradeLevel, subject, worksheetArtOptions));
+      onProgress?.(`Adding image ${imageCount + 1}...`, imageProgressSteps[imageCount] ?? 78);
+      imageCount++;
+      return b64;
     };
 
     if ((worksheetType === "pictureGrid" || worksheetType === "fillBlank") && Array.isArray(worksheetData.questions)) {
@@ -5212,31 +5164,13 @@ async function generateMindmap(prompt: string, gradeLevel?: string, subject?: st
 
     const imageResults = await Promise.all(
       imagePrompts.map(async (item) => {
-        if (classroomPosterFromPrompt(item.prompt, buildContext(gradeLevel, subject))) {
-          const precise = await generateImage(item.prompt, gradeLevel, subject, {
-            style: imageStyle === "reallife" ? "reallife" : "animation",
-            quality: (["2d", "3d", "hd", "4k"] as const).find(q => q === imageQuality),
-          });
-          return {key: item.key, url: `data:image/png;base64,${precise.b64_json}`};
-        }
-        try {
-          const styleAddition = imageStyle === "reallife" 
-            ? " Realistic photograph, high quality, professional photography." 
-            : " Cute cartoon illustration, colorful, educational style, bright colors.";
-          const imgResponse = await generateGeminiImage(item.prompt + styleAddition + " IMPORTANT: Do NOT include any text, words, letters, numbers, or labels in the image. Show ONE clear recognizable object or scene.");
-          const imageData = imgResponse.data[0];
-          if (!imageData) return { key: item.key, url: null };
-          if (imageData.b64_json) {
-            return { key: item.key, url: `data:image/png;base64,${imageData.b64_json}` };
-          } else if (imageData.url) {
-            const b64 = await fetchImageAsBase64(imageData.url);
-            return { key: item.key, url: b64 };
-          }
-          return { key: item.key, url: null };
-        } catch (err) {
-          console.error(`Failed to generate mind map image for ${item.key}:`, err);
-          return { key: item.key, url: null };
-        }
+        const imageOptions: ImageOptions = {
+          style: imageStyle === "reallife" ? "reallife" : "animation",
+          quality: (["2d", "3d", "hd", "4k"] as const).find(q => q === imageQuality),
+        };
+        const image = await generateToolIllustration(item.prompt, imageOptions,
+          () => generateImage(item.prompt, gradeLevel, subject, imageOptions));
+        return {key: item.key, url: image};
       })
     );
 

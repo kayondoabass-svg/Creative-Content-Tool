@@ -14,6 +14,7 @@ import { MindmapCanvas, type MindmapData, BRANCH_COLORS } from "./mindmap-canvas
 import { useSubscription } from "@/hooks/use-subscription";
 import { useTranslation } from "react-i18next";
 import pptxgen from "pptxgenjs";
+import {preparePptxImage} from "@/lib/pptx-images";
 import JSZip from "jszip";
 import { apiRequest } from "@/lib/queryClient";
 import { openInBrightboardTV } from "@/lib/brightboard-tv";
@@ -324,33 +325,6 @@ export function GeneratedContentDisplay({
         return;
       }
 
-      // Compress + re-encode images via canvas so they embed cleanly in PPTX
-      // (raw 1024x1024 PNGs from gpt-image-1 can be 3-5 MB each and cause corruption)
-      const compressImageForPptx = (src: string): Promise<string> => {
-        return new Promise((resolve) => {
-          if (!src) { resolve(src); return; }
-          const img = new Image();
-          img.onload = () => {
-            try {
-              const MAX = 900;
-              const scale = Math.min(1, MAX / Math.max(img.naturalWidth || MAX, img.naturalHeight || MAX));
-              const w = Math.round((img.naturalWidth || MAX) * scale);
-              const h = Math.round((img.naturalHeight || MAX) * scale);
-              const canvas = document.createElement("canvas");
-              canvas.width = w;
-              canvas.height = h;
-              const ctx = canvas.getContext("2d");
-              if (!ctx) { resolve(src); return; }
-              ctx.drawImage(img, 0, 0, w, h);
-              resolve(canvas.toDataURL("image/jpeg", 0.88));
-            } catch {
-              resolve(src);
-            }
-          };
-          img.onerror = () => resolve(src);
-          img.src = src;
-        });
-      };
 
       const pptx = new pptxgen();
       pptx.title = data.title || "Presentation";
@@ -510,7 +484,7 @@ export function GeneratedContentDisplay({
         });
 
         if (hasImage && layout === "single" && slide.image) {
-          const imgData = await compressImageForPptx(slide.image);
+          const imgData = await preparePptxImage(slide.image);
           if (hasContent) {
             const imgW = 4.55;
             const txtX = CONTENT_X + imgW + 0.18;
@@ -532,7 +506,7 @@ export function GeneratedContentDisplay({
             { x: CONTENT_X + imgSize + gapX, y: CONTENT_Y + imgSize + gapX },
           ];
           await Promise.all(slide.images.slice(0, 4).map(async (img, idx) => {
-            const imgData = await compressImageForPptx(img);
+            const imgData = await preparePptxImage(img);
             pptSlide.addImage({ data: imgData, x: gridPos[idx].x, y: gridPos[idx].y, w: imgSize, h: imgSize });
           }));
           if (hasContent) {

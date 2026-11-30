@@ -5,6 +5,8 @@ import { verifyImageResult } from "./reference-input";
 import { renderCalendarSequence, sequenceSpecFromPrompt } from "./accuracy/calendar-sequence";
 import { classroomPosterFromPrompt, CLASSROOM_POSTER_NOTICE } from "../shared/classroom-poster";
 import { renderClassroomPoster } from "./accuracy/classroom-poster";
+import { imageProviderSettings } from "./image-settings";
+import { hasGeneratedArtwork, renderStyledPrecision } from "./accuracy/styled-precision";
 
 export async function generateEducationalImage(
   prompt: string,
@@ -28,8 +30,7 @@ export async function generateEducationalImage(
     for (let i = 0; i < (layout === "grid" ? 4 : 1); i++) {
       // Resolution applies to the completed grid, not four separate 4K canvases.
       // This keeps the bounded local renderer usable on the shared small VPS.
-      const maxEdge = layout === "grid" ? quality === "4k" ? 1920 : quality === "hd" ? 1080 : undefined : undefined;
-      const figure = poster ? await renderClassroomPoster(poster, i, {...options, maxEdge}) : await renderCalendarSequence(sequence, i);
+      const figure = await renderStyledPrecision(poster ?? sequence, options, i, generate);
       if ("entries" in figure) posterEntries = figure.entries;
       const background = figure.image.split(",")[1];
       backgrounds.push(background);
@@ -40,9 +41,9 @@ export async function generateEducationalImage(
       ...(layout === "grid" ? { images } : {}),
       options: { ...options, style, quality, layout, ...(exact ? { resolvedLogoPosition: position } : {}) },
       accuracyItems: [poster ?? sequence], language: poster ? "en" : sequence!.locale,
-      generationMethod: poster ? "local-classroom-poster" : "local-calendar-sequence",
+      generationMethod: hasGeneratedArtwork(options) ? "hybrid-precision-artwork" : poster ? "local-classroom-poster" : "local-calendar-sequence",
       ...(poster ? {posterEntries} : {}),
-      accuracyWarnings: [poster ? CLASSROOM_POSTER_NOTICE : "Calendar names and order were typeset by software. This precision resource uses a clear diagram instead of AI-painted photorealistic lettering."],
+      accuracyWarnings: [poster ? CLASSROOM_POSTER_NOTICE : "Calendar names and order are typeset by software. Selected Real-life/3D artwork is generated separately; review the artwork before teaching."],
       ...(exact ? { logoSources: { backgrounds, logo: referenceImage! } } : {}),
     };
   }
@@ -66,6 +67,7 @@ export async function generateEducationalImage(
       `${enhancedPrompt}${layout === "grid" ? `\nVariation ${i + 1} of 4: use a distinct composition and focal subject. Direction: ${["wide contextual scene", "close-up of a key subject with a different arrangement", "action scene with a new viewpoint", "contrasting composition with different supporting details"][i]}. Follow any user-specified variation instead. Do not duplicate the reference or previous panel.` : ""}`,
       exact ? undefined : referenceImage,
       deadline,
+      imageProviderSettings(options),
     );
     const image = response.data?.[0]?.b64_json;
     if (!image) throw new Error("Image generation is temporarily unavailable. Please try again in a moment.");

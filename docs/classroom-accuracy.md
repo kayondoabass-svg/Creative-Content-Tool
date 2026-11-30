@@ -43,11 +43,30 @@ or publish a document by itself.
   Social Studies starter bank with explicit symbol definitions. This is editorial
   vocabulary, not accreditation or a substitute for a local curriculum.
 - The chart is software-composed into the exported PNG, not overlaid only in the
-  browser. Real-life and 3D selections use shaded paper, not claimed photorealistic
-  subject pictures; this limitation is shown before generation. HD and 4K change
-  the completed download's long-edge resolution (including a four-image grid,
-  not four separate 4K canvases). Logo adjustment sources retain the
-  finished chart, and brand originals never go to an image model in exact mode.
+  browser. Real-life requests a separate generated photo-style picture for every
+  alphabet entry; 3D requests dimensional artwork, not shaded paper. Pictures are
+  not dictionary-certified and require teacher review. Number/calendar/computed
+  diagrams retain software-rendered facts over generated decorative backgrounds.
+  HD and 4K size the completed download, including a four-image grid, rather than
+  four separate 4K canvases. Per-entry artwork is reused only within the same
+  generation request; exact brand originals never go to an image model.
+- Native provider requests use `generationConfig.imageConfig.imageSize` with
+  capable models for HD/4K, ignore thought/draft images and check actual dimensions.
+  A failed paid-resolution request fails explicitly instead of saving a 1K
+  substitute. Provider calls share a three-request limit, bounded response-body
+  timeouts and cancellation. A photo alphabet may require 26 image generations.
+- Slides, storyboards and mindmaps carry the selected image options through
+  precision and ordinary illustration paths. Worksheets respect their image
+  switch and explicit real-photo wording; they do not invent a paid-quality
+  setting that their form does not have. An A–D slide is not replaced by a whole
+  fixed A–Z bank: its own text/examples and ordinary object illustrations remain.
+- PowerPoint retains original PNG/JPEG image dimensions and bytes, correcting a
+  mislabeled MIME type when needed. It no longer silently re-encodes at 900 pixels.
+  High-resolution photographic illustrations may be saved as high-quality JPEG
+  at the same native dimensions to bound multi-slide memory/storage; computed
+  charts keep lossless PNG and its crisp text.
+  Existing low-resolution pictures must be regenerated; export does not add
+  photographic detail or upscale an old file into genuine 4K.
 - Explicit reference edits preserve the original edit workflow and are not
   presented as checked charts. Content/style reference analysis does not override
   the explicit original number/alphabet request. Unsupported subject/language

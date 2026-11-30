@@ -135,7 +135,7 @@ test("real service entry produces downloadable PNGs and explicit local-render me
     assert.equal(bytes.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
     assert.equal((await sharp(bytes).metadata()).width, 1200);
     assert.equal(output.posterEntries?.length, prompt.includes("numbers") ? 20 : 26);
-    assert.match(output.accuracyWarnings![0], /reviewed line illustrations/);
+    assert.match(output.accuracyWarnings![0], /letters, number names and order are set by software/);
     const saved = await applyAccuracy(output);
     assert.ok(saved.accuracyFigures[0].entries.length);
   }
@@ -183,7 +183,8 @@ test("HD/4K requests change real exported resolution and style treatment is disc
   const grid = await generateEducationalImage("numbers 1-20", "", "Numbers", {quality: "4k", layout: "grid"}, undefined, noModel);
   const gridSize = await sharp(pngBytes(grid.b64_json)).metadata();
   assert.equal(Math.max(gridSize.width!, gridSize.height!), 3840);
-  assert.match(readFileSync("client/src/components/prompt-input.tsx", "utf8"), /Real-life\/3D choices use a shaded paper treatment/);
+  assert.match(readFileSync("client/src/components/prompt-input.tsx", "utf8"), /separate picture for every alphabet entry/);
+  assert.doesNotMatch(readFileSync("client/src/components/prompt-input.tsx", "utf8"), /shaded paper treatment/);
   const routes = readFileSync("server/routes.ts", "utf8");
   assert.match(routes, /generateImage\(prompt, gradeLevel, subject, imageOptions, referenceImage, originalPrompt\)/);
   assert.match(routes, /parsed\.generationMethod === "local-classroom-poster"\) estimatedCostCents = 0/);

@@ -2,35 +2,49 @@
  * Gemini image generation via raw REST API — no SDK, no external dependencies.
  * Returns { data: [{ b64_json }] } so all callers work unchanged.
  *
- * Strategy (in order):
- *  1. gemini-2.5-flash-image  → generateContent with responseModalities IMAGE
- *  2. gemini-3.1-flash-image-preview → same
- *  3. imagen-4.0-fast-generate-001  → predict endpoint
- *  4. imagen-4.0-generate-001       → predict endpoint
- *
- * Each fetch has a 25-second abort timeout so a slow/unreachable API never
- * blocks the job queue indefinitely.
+ * HD/4K use capable Gemini 3 image models with generationConfig.imageConfig.
+ * Validate actual dimensions and ignore thought/draft images; never substitute
+ * a low-resolution model for a requested paid resolution.
+ * Other requests retain legacy-compatible Gemini/Imagen fallbacks.
+ * Every call shares the job's deadline, cancellation signal and three-slot
+ * concurrency limit; explicit-resolution work gets a longer bounded timeout.
  */
 
-import { generationDeadline } from "./generation-budget";
+import { generationDeadline, generationAbortSignal, recordImageGeneration } from "./generation-budget";
+import sharp from "sharp";
+import { withImageSlot } from "./image-jobs";
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 const FETCH_TIMEOUT_MS = 10_000; // 10s per model — fail fast, move on
 
-function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = FETCH_TIMEOUT_MS): Promise<Response> {
+export type ImageGenerationSettings = {
+  imageSize?: "1K" | "2K" | "4K";
+  aspectRatio?: "1:1" | "4:3" | "3:4" | "16:9" | "9:16";
+};
+
+function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = FETCH_TIMEOUT_MS, request: typeof fetch = fetch): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
-  return fetch(url, { ...init, signal: controller.signal }).finally(() =>
+  const sharedSignal = generationAbortSignal();
+  return request(url, { ...init, signal: sharedSignal ? AbortSignal.any([controller.signal, sharedSignal]) : controller.signal }).then(async response => {
+    // Keep the timer active through the body, not only until HTTP headers arrive.
+    const body = response.body ? await response.arrayBuffer() : undefined;
+    return new Response(body, {status: response.status, statusText: response.statusText, headers: response.headers});
+  }).finally(() =>
     clearTimeout(timer)
   );
 }
 
-export async function generateGeminiImage(
+// Injectable transport keeps contract tests independent of credentials and paid APIs.
+export function createGeminiImageGenerator(dependencies: {getApiKey: () => string | undefined; request?: typeof fetch}) {
+return async function generateGeminiImage(
   prompt: string,
   referenceImage?: string,
   deadline = Date.now() + 90_000,
+  settings: ImageGenerationSettings = {},
 ): Promise<{ data: Array<{ b64_json?: string }> }> {
+  return withImageSlot(async () => {
   deadline = Math.min(deadline, generationDeadline());
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = dependencies.getApiKey();
   if (!apiKey || apiKey === "missing-key") {
     console.warn("[ImageGen] GEMINI_API_KEY not set");
     return { data: [{}] };
@@ -44,8 +58,12 @@ export async function generateGeminiImage(
   }
 
   // ── 1. Gemini native image models (generateContent + responseModalities) ──
-  const geminiImageModels = [
+  const nativeResolution = settings.imageSize === "2K" || settings.imageSize === "4K";
+  const geminiImageModels = nativeResolution ? [
+    "gemini-3.1-flash-image", "gemini-3.1-flash-image-preview", "gemini-3-pro-image",
+  ] : [
     "gemini-2.5-flash-image",
+    "gemini-3.1-flash-image",
     "gemini-3.1-flash-image-preview",
   ];
 
@@ -58,27 +76,50 @@ export async function generateGeminiImage(
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ role: "user", parts }],
-          generationConfig: { responseModalities: ["IMAGE", "TEXT"] },
+          generationConfig: {
+            responseModalities: ["IMAGE", "TEXT"],
+            ...(model !== "gemini-2.5-flash-image" && (settings.imageSize || settings.aspectRatio) ? {
+              imageConfig: {...(settings.imageSize ? {imageSize: settings.imageSize} : {}),
+                ...(settings.aspectRatio ? {aspectRatio: settings.aspectRatio} : {})},
+            } : {}),
+          },
         }),
-      }, Math.max(1, Math.min(referenceImage ? 45_000 : FETCH_TIMEOUT_MS, deadline - Date.now())));
+      }, Math.max(1, Math.min(nativeResolution ? 75_000 : referenceImage || settings.imageSize ? 45_000 : FETCH_TIMEOUT_MS, deadline - Date.now())), dependencies.request);
 
       if (!resp.ok) {
-        const err = await resp.text();
-        console.warn(`[ImageGen] ${model} HTTP ${resp.status}: ${err.slice(0, 200)}`);
+        console.warn(`[ImageGen] ${model} HTTP ${resp.status}`);
         continue;
       }
 
       const data = await resp.json() as any;
       const responseParts = data.candidates?.[0]?.content?.parts || [];
-      const imgPart = responseParts.find((p: any) => p.inlineData?.data);
+      // Thinking models can return draft images; only a final non-thought image
+      // is a candidate for the user's download.
+      const imgPart = responseParts.filter((p: any) => !p.thought && p.inlineData?.data).at(-1);
       if (imgPart?.inlineData?.data) {
+        const imageBytes = Buffer.from(imgPart.inlineData.data, "base64");
+        const size = await sharp(imageBytes, {limitInputPixels: 40_000_000}).metadata();
+        if (!["png", "jpeg", "webp"].includes(size.format || "")) throw new Error("The provider did not return a supported raster image.");
+        const minimum = settings.imageSize === "4K" ? 3840 : settings.imageSize === "2K" ? 1920 : settings.imageSize === "1K" ? 960 : 0;
+        if (minimum) {
+          if (Math.max(size.width || 0, size.height || 0) < minimum) {
+            console.warn(`[ImageGen] ${model} did not meet the requested ${settings.imageSize} resolution`);
+            continue;
+          }
+        }
         console.log(`[ImageGen] Success: ${model}`);
-        return { data: [{ b64_json: imgPart.inlineData.data }] };
+        recordImageGeneration();
+        const png = size.format === "png" ? imgPart.inlineData.data : (await sharp(imageBytes).rotate().png().toBuffer()).toString("base64");
+        return { data: [{ b64_json: png }] };
       }
       console.warn(`[ImageGen] ${model} returned no inline image data`);
-    } catch (err: any) {
-      console.warn(`[ImageGen] ${model} error: ${err.message?.slice(0, 150)}`);
+    } catch {
+      console.warn(`[ImageGen] ${model} request failed or timed out`);
     }
+  }
+
+  if (nativeResolution) {
+    throw new Error(`${settings.imageSize} image creation is temporarily unavailable. No lower-resolution substitute was saved. Please retry or explicitly choose another quality.`);
   }
 
   // Imagen's text-only fallback cannot use attachments. Never silently drop a logo.
@@ -103,11 +144,10 @@ export async function generateGeminiImage(
           instances: [{ prompt }],
           parameters: { sampleCount: 1, outputMimeType: "image/png" },
         }),
-      }, Math.max(1, Math.min(FETCH_TIMEOUT_MS, deadline - Date.now())));
+      }, Math.max(1, Math.min(FETCH_TIMEOUT_MS, deadline - Date.now())), dependencies.request);
 
       if (!resp.ok) {
-        const err = await resp.text();
-        console.warn(`[ImageGen] ${model} HTTP ${resp.status}: ${err.slice(0, 200)}`);
+        console.warn(`[ImageGen] ${model} HTTP ${resp.status}`);
         continue;
       }
 
@@ -124,14 +164,19 @@ export async function generateGeminiImage(
 
       if (b64) {
         console.log(`[ImageGen] Success: ${model}`);
+        recordImageGeneration();
         return { data: [{ b64_json: b64 }] };
       }
       console.warn(`[ImageGen] ${model} returned no image — keys: ${JSON.stringify(pred ? Object.keys(pred) : [])}`);
-    } catch (err: any) {
-      console.warn(`[ImageGen] ${model} error: ${err.message?.slice(0, 150)}`);
+    } catch {
+      console.warn(`[ImageGen] ${model} request failed or timed out`);
     }
   }
 
   console.warn("[ImageGen] All models failed — returning empty");
   return { data: [{}] };
+  });
+};
 }
+
+export const generateGeminiImage = createGeminiImageGenerator({getApiKey: () => process.env.GEMINI_API_KEY});

@@ -34,7 +34,7 @@ export function sequenceSpecFromPrompt(prompt: string) {
   });
 }
 
-export function buildCalendarSequence(raw: unknown, variation = 0) {
+export function buildCalendarSequence(raw: unknown, variation = 0, background?: string) {
   const spec = sequenceSchema.parse(raw);
   const days = spec.sequence === "weekdays";
   const count = days ? 7 : 12;
@@ -64,13 +64,14 @@ export function buildCalendarSequence(raw: unknown, variation = 0) {
       return `<g><rect x="${x}" y="${y}" width="${width}" height="${days ? 84 : 140}" rx="18" fill="${palette[(i + variation) % palette.length]}"/><text x="${x + width / 2}" y="${y + (days ? 53 : 82)}" text-anchor="middle" font-size="${days ? 32 : 25}" font-weight="700">${escapeXml(label)}</text></g>`;
     }).join("");
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000"><rect width="1000" height="1000" rx="28" fill="#f8fafc"/><g font-family="DejaVu Sans, sans-serif" fill="#0f172a"><text x="500" y="90" text-anchor="middle" font-size="42" font-weight="700">${title}</text>${body}<text x="500" y="970" text-anchor="middle" font-size="17" fill="#475569">BrightBoard · ${spec.layout === "wheel" ? "Read clockwise from 1" : "In calendar order"} · ${escapeXml(spec.locale)}</text></g></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000"><rect width="1000" height="1000" rx="28" fill="#f8fafc"/>${background ? `<image href="data:image/png;base64,${background}" width="1000" height="1000" preserveAspectRatio="xMidYMid slice"/><rect width="1000" height="1000" fill="white" fill-opacity=".3"/><rect y="30" width="1000" height="85" fill="white" fill-opacity=".95"/><rect y="938" width="1000" height="62" fill="white" fill-opacity=".95"/>` : ""}<g font-family="DejaVu Sans, sans-serif" fill="#0f172a"><text x="500" y="90" text-anchor="middle" font-size="42" font-weight="700">${title}</text>${body}<text x="500" y="970" text-anchor="middle" font-size="17" fill="#475569">BrightBoard · ${spec.layout === "wheel" ? "Read clockwise from 1" : "In calendar order"} · ${escapeXml(spec.locale)}</text></g></svg>`;
   return { spec, title, labels, svg, source: "Full calendar names from the installed Intl/CLDR locale data; ordered and typeset by software, not painted by an image model." };
 }
 
-export async function renderCalendarSequence(raw: unknown, variation = 0) {
-  const resource = buildCalendarSequence(raw, variation);
-  const png = await sharp(Buffer.from(resource.svg), { limitInputPixels: 2_000_000 }).png().toBuffer();
+export async function renderCalendarSequence(raw: unknown, variation = 0, options: {quality?: string; maxEdge?: number; background?: string} = {}) {
+  const resource = buildCalendarSequence(raw, variation, options.background);
+  const edge = options.maxEdge ?? (options.quality === "4k" ? 3840 : options.quality === "hd" ? 2160 : 1000);
+  const png = await sharp(Buffer.from(resource.svg), { limitInputPixels: 2_000_000 }).resize(edge, edge).png().toBuffer();
   return { kind: "sequence" as const, title: resource.title, lines: resource.labels, source: resource.source,
     image: `data:image/png;base64,${png.toString("base64")}` };
 }
@@ -84,4 +85,11 @@ export function requiresPrecisionImage(prompt: string) {
 
 export function needsPrecisionImage(prompt: string) {
   return requiresPrecisionImage(prompt) || /\b(label(?:led|ed)?|caption)\b/i.test(prompt);
+}
+
+/** A slide's object illustration is not a request to replace it with a full A–Z chart. */
+export function needsPrecisionIllustration(prompt: string) {
+  if (/\b(?:alphabet|abc|letters?)\b/i.test(prompt) &&
+      !/\b(?:chart|poster|wheel|complete|full|a\s*(?:-|–|to)\s*z)\b/i.test(prompt)) return false;
+  return needsPrecisionImage(prompt);
 }

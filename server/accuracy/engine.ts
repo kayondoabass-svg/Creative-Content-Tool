@@ -7,6 +7,9 @@ import { checkSpelling } from "./spelling";
 import { sequenceSchema, renderCalendarSequence } from "./calendar-sequence";
 import { classroomPosterSchema } from "../../shared/classroom-poster";
 import { renderClassroomPoster } from "./classroom-poster";
+import type {ImageOptions} from "../../shared/schema";
+import {hasGeneratedArtwork, precisionBackdrop, renderStyledPrecision} from "./styled-precision";
+import {memoizeGenerationImage} from "../generation-budget";
 
 export const ACCURACY_VERSION = "classroom-accuracy-3";
 const mathsSchema = z.object({ kind: z.literal("math"), expression: z.string().min(1).max(160) }).strict();
@@ -18,6 +21,7 @@ PRECISION TOOLS: When your JSON lesson includes arithmetic, month calendars or c
 {"kind":"map","countries":["UGA","VNM"]} (uppercase ISO alpha-3 country codes; no invented coordinates or map image prompts).
 {"kind":"sequence","sequence":"weekdays","layout":"wheel","weekStartsOn":1,"locale":"en-US"} (exactly 7 full day names; use sequence:"months" for 12 full month names, layout:"list" for a chart).
 {"kind":"poster","topic":"numbers","start":1,"end":20,"language":"en"} (every inclusive integer in order; a requested 1-20 chart is NOT subtraction).
+Do NOT attach a full A-Z poster to a slide about only selected letters (such as A-D). On partial alphabet/phonics slides, keep the requested letter/word text in the slide and request photographs or illustrations of those specific objects, without painted lettering. Do not substitute the fixed alphabet bank for the slide's own examples.
 {"kind":"poster","topic":"alphabet","letterCase":"both","language":"en"} (English A-Z with reviewed word/symbol associations; topic:"social-studies" uses the Grade 4 starter bank).
 Alphabet and number charts MUST use these tools, never whole image-model lettering. Do not silently use this English bank for another language or subject. Social-studies symbols are not photographs or factual boundary maps.
 Keep the existing required content schema and all requested activities. These items supplement, not replace, the lesson.
@@ -30,24 +34,32 @@ export function clockContext(now = new Date()) {
   return `Server UTC timestamp: ${now.toISOString()}. This is NOT the teacher's local date. Resolve relative dates only when a timezone or explicit date is supplied; otherwise state the UTC assumption.`;
 }
 /** Stack 1–4 precision figures without resizing text or duplicating panels. */
-export async function composeAccuracyFigures(images: string[]) {
+export async function composeAccuracyFigures(images: string[], options: ImageOptions = {}) {
   if (!images.length || images.length > 4) throw new Error("Use 1–4 precision figures per composition.");
   const buffers = images.map(image => {
     if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(image)) throw new Error("A precision figure is not a local PNG.");
     return Buffer.from(image.split(",")[1], "base64");
   });
   const sizes = await Promise.all(buffers.map(buffer => sharp(buffer).metadata()));
-  const width = Math.max(...sizes.map(size => size.width || 0));
-  const height = sizes.reduce((sum, size) => sum + (size.height || 0), 0);
-  if (!width || !height || width * height > 8_000_000) throw new Error("Precision composition is too large.");
+  const originalWidth = Math.max(...sizes.map(size => size.width || 0));
+  const originalHeight = sizes.reduce((sum, size) => sum + (size.height || 0), 0);
+  const edge = options.quality === "4k" ? 3840 : options.quality === "hd" ? 2160 : undefined;
+  const scale = edge ? Math.min(1, edge / Math.max(originalWidth, originalHeight)) : 1;
+  const widths = sizes.map(s => Math.max(1, Math.floor(s.width! * scale)));
+  const heights = sizes.map(s => Math.max(1, Math.floor(s.height! * scale)));
+  const width = Math.max(...widths), height = heights.reduce((a, b) => a + b, 0);
+  if (!width || !height || width * height > (edge ? 16_000_000 : 8_000_000)) throw new Error("Precision composition is too large.");
   let top = 0;
-  const layers = buffers.map((input, i) => { const layer = { input, left: 0, top }; top += sizes[i].height!; return layer; });
+  const layers = [];
+  for (const [i, buffer] of buffers.entries()) {
+    const input = scale === 1 ? buffer : await sharp(buffer).resize(widths[i], heights[i]).png().toBuffer();
+    layers.push({input, left: 0, top}); top += heights[i];
+  }
   return (await sharp({ create: { width, height, channels: 4, background: "white" } }).composite(layers).png().toBuffer()).toString("base64");
 }
-export async function renderAccuracyItem(raw: unknown, student = false) {
+export async function renderAccuracyItem(raw: unknown, student = false, options: ImageOptions = {}) {
   const item = itemSchema.parse(raw);
-  if (item.kind === "poster") return renderClassroomPoster(item);
-  if (item.kind === "sequence") return renderCalendarSequence(item);
+  if (item.kind === "poster" || item.kind === "sequence") return renderStyledPrecision(item, options);
   let title = "", body = "", lines: string[] = [], source = "", legend: string[] = [];
   let computedAnswer: string | undefined;
   if (item.kind === "math") {
@@ -73,8 +85,11 @@ export async function renderAccuracyItem(raw: unknown, student = false) {
     lines = map.names; source = map.source;
   }
   const height = 640 + legend.length * 24;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="${height}"><rect width="100%" height="100%" fill="white"/><g font-family="DejaVu Sans, sans-serif" fill="#0f172a"><text x="25" y="35" font-size="22">${escapeXml(title.slice(0, 80))}</text>${body}${legend.map((line, i) => `<text x="25" y="${600 + i * 24}" font-size="16">${escapeXml(line)}</text>`).join("")}<text x="25" y="${height - 12}" font-size="12">BrightBoard · ${item.kind === "map" ? "Natural Earth 1:110m · Generalized boundaries; disputed areas exist" : "Computed classroom resource · Check lesson context"}</text></g></svg>`;
-  const png = await sharp(Buffer.from(svg), { limitInputPixels: 2_000_000 }).png().toBuffer();
+  const background = hasGeneratedArtwork(options) ? await precisionBackdrop(item.kind, options) : undefined;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="${height}"><rect width="100%" height="100%" fill="white"/>${background ? `<image href="data:image/png;base64,${background}" width="1000" height="${height}" preserveAspectRatio="xMidYMid slice"/><rect width="1000" height="${height}" fill="white" fill-opacity=".87"/>` : ""}<g font-family="DejaVu Sans, sans-serif" fill="#0f172a"><text x="25" y="35" font-size="22">${escapeXml(title.slice(0, 80))}</text>${body}${legend.map((line, i) => `<text x="25" y="${600 + i * 24}" font-size="16">${escapeXml(line)}</text>`).join("")}<text x="25" y="${height - 12}" font-size="12">BrightBoard · ${item.kind === "map" ? "Natural Earth 1:110m · Generalized boundaries; disputed areas exist" : "Computed classroom resource · Check lesson context"}</text></g></svg>`;
+  const edge = options.quality === "4k" ? 3840 : options.quality === "hd" ? 2160 : undefined;
+  const image = sharp(Buffer.from(svg), { limitInputPixels: 2_000_000 });
+  const png = await (edge ? image.resize({width: edge, height: edge, fit: "inside"}) : image).png().toBuffer();
   return { kind: item.kind, title, lines, source, computedAnswer, image: `data:image/png;base64,${png.toString("base64")}`, spec: item };
 }
 
@@ -118,7 +133,7 @@ function verifyQuestion(value: any) {
   if (expected.numerator !== actual.numerator || expected.denominator !== actual.denominator) throw new Error("An arithmetic exercise has an incorrect answer key.");
 }
 const privateOrNonText = /^(?:image|images|imageUrl|imagePrompt|imagePrompts|b64_json|file|url|src|reference|logo|accuracy|dictionaryExceptions|language|spec)/i;
-export async function applyAccuracy(document: any) {
+export async function applyAccuracy(document: any, options: ImageOptions = {}, renderItem = renderAccuracyItem) {
   // A root-level precision request in a presentation belongs to an existing
   // slide, so its PNG is included by the established PPT and TV exporters.
   if (Array.isArray(document.slides) && document.slides.length && Array.isArray(document.accuracyItems) && document.accuracyItems.length) {
@@ -137,14 +152,27 @@ export async function applyAccuracy(document: any) {
     verifyQuestion(value);
     const isQuestion = value.answer !== undefined || value.correct !== undefined || value.options !== undefined || value.isTrue !== undefined;
     if (value.accuracyItems !== undefined) {
-      const items = z.array(itemSchema).max(4).parse(value.accuracyItems);
+      let items = z.array(itemSchema).max(4).parse(value.accuracyItems);
+      const title = String(value.title || "");
+      const scopedLetters = title.match(/\b[A-Z]\b/g) || [];
+      if (Array.isArray(value.content) && !/\b(?:full|complete)\b|A\s*(?:-|–|—|to|through)\s*Z/i.test(title) &&
+          (scopedLetters.length >= 2 || (scopedLetters.length === 1 && /\bletter\b/i.test(title)))) {
+        const before = items.length;
+        items = items.filter(item => item.kind !== "poster" || item.topic === "numbers");
+        value.accuracyItems = items;
+        if (items.length < before && !value.imagePrompt && !value.imagePrompts?.length) {
+          value.imagePrompt = `Show the physical objects mentioned in these teaching examples, without written characters: ${value.content.filter((line: unknown) => typeof line === "string").join(" ").slice(0, 1800)}`;
+        }
+      }
       budget -= items.length;
       if (budget < 0) throw new Error("Use at most 12 precision figures per lesson.");
       const rendered = [];
-      for (const item of items) rendered.push(await renderAccuracyItem(item, !!document.layout && !document.slides));
+      for (const item of items) rendered.push(await memoizeGenerationImage(
+        `accuracy-render:${JSON.stringify([item, options.style, options.quality, !!document.layout && !document.slides])}`,
+        () => renderItem(item, !!document.layout && !document.slides, options)));
       // Existing slide image fields survive preview, PPT export, TV and sharing.
       if (Array.isArray(value.content) && value.title && rendered.length) {
-        value.image = rendered.length === 1 ? rendered[0].image : `data:image/png;base64,${await composeAccuracyFigures(rendered.map(r => r.image))}`;
+        value.image = rendered.length === 1 ? rendered[0].image : `data:image/png;base64,${await composeAccuracyFigures(rendered.map(r => r.image), options)}`;
         value.images = rendered.map(r => r.image);
         for (const result of rendered) if (result.kind === "math") value.content.push(...result.lines.filter(line => !value.content.includes(line)));
       } else figures.push(...rendered);

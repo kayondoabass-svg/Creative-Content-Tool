@@ -58110,7 +58110,7 @@ function checkSpelling(texts, locale, allowed = []) {
 }
 
 // server/accuracy/engine.ts
-var import_sharp3 = __toESM(require("sharp"), 1);
+var import_sharp6 = __toESM(require("sharp"), 1);
 
 // server/accuracy/calendar-sequence.ts
 var import_sharp = __toESM(require("sharp"), 1);
@@ -58130,9 +58130,9 @@ function classroomPosterFromPrompt(prompt, context = "") {
   if (!alphabet && !numbers) return null;
   if (alphabet && numbers) throw new Error("Please create the alphabet and number chart as separate resources so both remain complete.");
   if (!alphabet && !/\b(?:chart|poster|image|picture|display|board|from|between|through|to)\b|\d\s*[-–—]\s*\d/i.test(prompt)) return null;
-  const language = prompt.match(/\b(?:in|using|language\s*[:=])\s+(?:the\s+)?([a-z-]+)(?:\s+language)?\b/i);
-  const unsupportedLanguage = /\b(?:French|Spanish|German|Arabic|Swahili|Kiswahili|Luganda|Vietnamese|Chinese|Japanese|Portuguese|Hindi|Russian|Korean|Cyrillic|Greek|Hebrew|Thai|Italian|Dutch|Turkish)\b/i.test(prompt);
-  if (unsupportedLanguage || /(?=[^\x00-\x7F])\p{L}/u.test(prompt) && !/\bEnglish\b/i.test(prompt) || language && !/^(?:english|en|en-us|en-gb|a|an|the|class|classroom|social|order|sequence|rows|columns|colour|color|both|upper|lower|uppercase|lowercase|capital|capitals|small|print|blue|red|green|bold|black|white|large|big|bright|landscape|portrait|boxes|circles|grid|3d|2d)$/i.test(language[1]))
+  const language = prompt.match(/\blanguage\s*[:=]\s*([a-z-]+)\b/i) ?? prompt.match(/\b(?:in|using)\s+(?:the\s+)?([a-z-]+)\s+language\b/i);
+  const unsupportedLanguage = /\b(?:French|Spanish|German|Arabic|Swahili|Kiswahili|Luganda|Lusoga|Runyankole|Acholi|Zulu|Yoruba|Igbo|Amharic|Somali|Bengali|Tamil|Urdu|Persian|Indonesian|Vietnamese|Chinese|Japanese|Portuguese|Hindi|Russian|Korean|Cyrillic|Greek|Hebrew|Thai|Italian|Dutch|Turkish)\b/i.test(prompt);
+  if (unsupportedLanguage || /(?=[^\x00-\x7F])\p{L}/u.test(prompt) && !/\bEnglish\b/i.test(prompt) || language && !/^(?:english|en|en-us|en-gb)$/i.test(language[1]))
     throw new Error("These checked vocabulary posters currently support English only. Choose English, or use an explicit image edit without claiming its lettering is checked.");
   const subject = /\bsocial[\s-]+studies\b/i.test(`${prompt} ${context}`);
   const otherSubject = context.match(/\bSubject area:\s*([^.\n]+)/i)?.[1];
@@ -58194,7 +58194,7 @@ function sequenceSpecFromPrompt(prompt) {
     locale
   });
 }
-function buildCalendarSequence(raw, variation = 0) {
+function buildCalendarSequence(raw, variation = 0, background) {
   const spec = sequenceSchema.parse(raw);
   const days = spec.sequence === "weekdays";
   const count = days ? 7 : 12;
@@ -58222,12 +58222,13 @@ function buildCalendarSequence(raw, variation = 0) {
       return `<g><rect x="${x}" y="${y}" width="${width}" height="${days ? 84 : 140}" rx="18" fill="${palette[(i + variation) % palette.length]}"/><text x="${x + width / 2}" y="${y + (days ? 53 : 82)}" text-anchor="middle" font-size="${days ? 32 : 25}" font-weight="700">${escapeXml(label)}</text></g>`;
     }).join("");
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000"><rect width="1000" height="1000" rx="28" fill="#f8fafc"/><g font-family="DejaVu Sans, sans-serif" fill="#0f172a"><text x="500" y="90" text-anchor="middle" font-size="42" font-weight="700">${title}</text>${body}<text x="500" y="970" text-anchor="middle" font-size="17" fill="#475569">BrightBoard \xB7 ${spec.layout === "wheel" ? "Read clockwise from 1" : "In calendar order"} \xB7 ${escapeXml(spec.locale)}</text></g></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000"><rect width="1000" height="1000" rx="28" fill="#f8fafc"/>${background ? `<image href="data:image/png;base64,${background}" width="1000" height="1000" preserveAspectRatio="xMidYMid slice"/><rect width="1000" height="1000" fill="white" fill-opacity=".3"/><rect y="30" width="1000" height="85" fill="white" fill-opacity=".95"/><rect y="938" width="1000" height="62" fill="white" fill-opacity=".95"/>` : ""}<g font-family="DejaVu Sans, sans-serif" fill="#0f172a"><text x="500" y="90" text-anchor="middle" font-size="42" font-weight="700">${title}</text>${body}<text x="500" y="970" text-anchor="middle" font-size="17" fill="#475569">BrightBoard \xB7 ${spec.layout === "wheel" ? "Read clockwise from 1" : "In calendar order"} \xB7 ${escapeXml(spec.locale)}</text></g></svg>`;
   return { spec, title, labels, svg, source: "Full calendar names from the installed Intl/CLDR locale data; ordered and typeset by software, not painted by an image model." };
 }
-async function renderCalendarSequence(raw, variation = 0) {
-  const resource = buildCalendarSequence(raw, variation);
-  const png = await (0, import_sharp.default)(Buffer.from(resource.svg), { limitInputPixels: 2e6 }).png().toBuffer();
+async function renderCalendarSequence(raw, variation = 0, options = {}) {
+  const resource = buildCalendarSequence(raw, variation, options.background);
+  const edge = options.maxEdge ?? (options.quality === "4k" ? 3840 : options.quality === "hd" ? 2160 : 1e3);
+  const png = await (0, import_sharp.default)(Buffer.from(resource.svg), { limitInputPixels: 2e6 }).resize(edge, edge).png().toBuffer();
   return {
     kind: "sequence",
     title: resource.title,
@@ -58236,6 +58237,9 @@ async function renderCalendarSequence(raw, variation = 0) {
     image: `data:image/png;base64,${png.toString("base64")}`
   };
 }
+
+// server/accuracy/styled-precision.ts
+var import_sharp5 = __toESM(require("sharp"), 1);
 
 // server/accuracy/classroom-poster.ts
 var import_sharp2 = __toESM(require("sharp"), 1);
@@ -58363,7 +58367,7 @@ function wrap(text, max = 26) {
   }
   return lines;
 }
-function buildClassroomPoster(raw, variation = 0, shaded = false) {
+function buildClassroomPoster(raw, variation = 0, shaded = false, artwork = {}) {
   const spec = classroomPosterSchema.parse(raw);
   if (spec.start > spec.end) throw new Error("Use an ascending number range, such as 1 to 20.");
   const numbers = spec.topic === "numbers", social = spec.topic === "social-studies";
@@ -58384,26 +58388,27 @@ function buildClassroomPoster(raw, variation = 0, shaded = false) {
   const body = entries2.map((entry, i) => {
     const x = left + i % columns * (cellWidth + gap), y = 175 + Math.floor(i / columns) * (cellHeight + gap);
     const color = ink[(i + variation) % ink.length];
-    const picture = numbers ? "" : `<g transform="translate(${(cellWidth - 92) / 2} 51)">${vocabularyIcon(entry, color)}</g>`;
+    const photo = artwork.pictures?.[entry.letter];
+    const picture = numbers ? "" : photo ? `<image x="${(cellWidth - 106) / 2}" y="49" width="106" height="106" href="data:image/png;base64,${photo}" preserveAspectRatio="xMidYMid meet"/>` : `<g transform="translate(${(cellWidth - 92) / 2} 51)">${vocabularyIcon(entry, color)}</g>`;
     const maxWordSize = numbers && columns === 10 ? 11 : entry.word.length > 11 ? 18 : 23;
     const wordSize = Math.min(maxWordSize, (cellWidth - 24) / (Math.max(1, entry.word.length) * 0.7));
     const meaning = social && entry.meaning ? wrap(entry.meaning).map((line, j) => `<text x="${cellWidth / 2}" y="${193 + j * 18}" text-anchor="middle" font-size="14" fill="#475569">${escapeXml(line)}</text>`).join("") : "";
     return `<g transform="translate(${x} ${y})" data-entry="${escapeXml(entry.letter)}">
-      <rect width="${cellWidth}" height="${cellHeight}" rx="16" fill="${shaded ? "url(#paper)" : palette[(i + variation) % palette.length]}" stroke="#cbd5e1"/>
+      <rect width="${cellWidth}" height="${cellHeight}" rx="16" fill="${shaded ? "url(#paper)" : palette[(i + variation) % palette.length]}" fill-opacity="${artwork.background ? ".92" : "1"}" stroke="#cbd5e1"/>
       <text x="${numbers ? cellWidth / 2 : 15}" y="${numbers ? 59 : 36}" ${numbers ? 'text-anchor="middle"' : ""} font-size="${numbers ? 44 : 30}" font-weight="700" fill="${color}">${escapeXml(labels[i])}</text>
       ${picture}<text x="${cellWidth / 2}" y="${numbers ? 88 : 173}" text-anchor="middle" font-size="${wordSize}" font-weight="600" fill="#0f172a">${escapeXml(entry.word)}</text>${meaning}</g>`;
   }).join("");
-  const subtitle = social ? "Grade 4 starter vocabulary \xB7 Symbols represent ideas" : numbers ? "Read each number in order" : "Read the letter, say the word";
-  const source = social ? "BrightBoard editorial starter vocabulary with explicit term-to-symbol associations; not an official national curriculum or factual map." : numbers ? "Inclusive integers and English number names computed locally." : "English A\u2013Z with fixed, reviewed word-to-symbol associations.";
-  const footer = social ? "Teacher review: align terms with your local curriculum. Symbols are not photographs or country boundaries." : "Names, order and lettering rendered by software \xB7 Illustrations are learning symbols";
+  const subtitle = social ? "Grade 4 starter vocabulary \xB7 Pictures represent ideas" : numbers ? "Read each number in order" : "Read the letter, say the word";
+  const source = artwork.photographic ? "Software-set labels and order. Individually generated pictures are assigned to their requested entries, not certified by a dictionary or a second model; review them before teaching." : social ? "BrightBoard editorial starter vocabulary with explicit term-to-symbol associations; not an official national curriculum or factual map." : numbers ? "Inclusive integers and English number names computed locally." : "English A\u2013Z with fixed, reviewed word-to-symbol associations.";
+  const footer = artwork.photographic ? "Words and order set by software \xB7 Review generated pictures and local curriculum before teaching" : social ? "Teacher review: align terms with your local curriculum. Symbols are not photographs or country boundaries." : "Names, order and lettering rendered by software \xB7 Illustrations are learning symbols";
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><defs><linearGradient id="paper" x2="0.2" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="${palette[variation % palette.length]}"/></linearGradient></defs>
-    <rect width="100%" height="100%" fill="#f8fafc"/><g font-family="DejaVu Sans, sans-serif"><text x="600" y="70" text-anchor="middle" font-size="43" font-weight="700" fill="#0f172a">${escapeXml(title)}</text>
+    <rect width="100%" height="100%" fill="#f8fafc"/>${artwork.background ? `<image href="data:image/png;base64,${artwork.background}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice"/><rect width="${width}" height="137" fill="#fff" fill-opacity=".95"/><rect y="${height - 76}" width="${width}" height="76" fill="#fff" fill-opacity=".95"/>` : ""}<g font-family="DejaVu Sans, sans-serif"><text x="600" y="70" text-anchor="middle" font-size="43" font-weight="700" fill="#0f172a">${escapeXml(title)}</text>
     <text x="600" y="112" text-anchor="middle" font-size="21" fill="#475569">${escapeXml(subtitle)}</text>${body}
     <text x="600" y="${height - 45}" text-anchor="middle" font-size="15" fill="#475569">BrightBoard \xB7 ${escapeXml(footer)}</text></g></svg>`;
   return { spec, title, subtitle, entries: entries2.map((e) => ({ letter: e.letter, word: e.word, meaning: e.meaning })), labels, source, svg, width, height };
 }
 async function renderClassroomPoster(raw, variation = 0, options = {}) {
-  const resource = buildClassroomPoster(raw, variation, options.style === "reallife" || options.quality === "3d");
+  const resource = buildClassroomPoster(raw, variation, false, options.artwork);
   const edge = options.maxEdge ?? (options.quality === "4k" ? 3840 : options.quality === "hd" ? 2160 : Math.max(resource.width, resource.height));
   const png = await (0, import_sharp2.default)(Buffer.from(resource.svg), { limitInputPixels: 2e7 }).resize({ width: edge, height: edge, fit: "inside" }).png().toBuffer();
   return {
@@ -58418,13 +58423,286 @@ async function renderClassroomPoster(raw, variation = 0, options = {}) {
   };
 }
 
+// server/generation-budget.ts
+var import_node_async_hooks = require("node:async_hooks");
+var deadlines = new import_node_async_hooks.AsyncLocalStorage();
+var generationDeadline = () => deadlines.getStore()?.abort.signal.aborted ? 0 : deadlines.getStore()?.deadline ?? Infinity;
+var generationAbortSignal = () => deadlines.getStore()?.abort.signal;
+function recordImageGeneration() {
+  const context = deadlines.getStore();
+  if (context) context.imageCalls++;
+}
+async function memoizeGenerationImage(key, create) {
+  const context = deadlines.getStore();
+  if (!context) return create();
+  let result = context.images.get(key);
+  if (!result) {
+    result = create();
+    context.images.set(key, result);
+  }
+  return result;
+}
+function assertGenerationActive() {
+  if (Date.now() >= generationDeadline()) throw new Error("Generation reached its time limit. No incomplete result was saved. Please try a smaller request.");
+}
+
+// server/geminiImageService.ts
+var import_sharp3 = __toESM(require("sharp"), 1);
+
+// server/image-jobs.ts
+var active = 0;
+var waiting = [];
+async function withImageSlot(work) {
+  await new Promise((resolve) => {
+    const enter = () => {
+      active++;
+      resolve();
+    };
+    if (active < 3) enter();
+    else waiting.push(enter);
+  });
+  try {
+    return await work();
+  } finally {
+    active--;
+    waiting.shift()?.();
+  }
+}
+
+// server/geminiImageService.ts
+var GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
+var FETCH_TIMEOUT_MS = 1e4;
+function fetchWithTimeout(url2, init, timeoutMs = FETCH_TIMEOUT_MS, request = fetch) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const sharedSignal = generationAbortSignal();
+  return request(url2, { ...init, signal: sharedSignal ? AbortSignal.any([controller.signal, sharedSignal]) : controller.signal }).then(async (response) => {
+    const body = response.body ? await response.arrayBuffer() : void 0;
+    return new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
+  }).finally(
+    () => clearTimeout(timer)
+  );
+}
+function createGeminiImageGenerator(dependencies) {
+  return async function generateGeminiImage2(prompt, referenceImage, deadline = Date.now() + 9e4, settings = {}) {
+    return withImageSlot(async () => {
+      deadline = Math.min(deadline, generationDeadline());
+      const apiKey = dependencies.getApiKey();
+      if (!apiKey || apiKey === "missing-key") {
+        console.warn("[ImageGen] GEMINI_API_KEY not set");
+        return { data: [{}] };
+      }
+      const parts = [{ text: prompt }];
+      if (referenceImage) {
+        const match = referenceImage.match(/^data:(image\/(?:png|jpeg|jpg|webp));base64,([A-Za-z0-9+/=\r\n]+)$/);
+        if (!match) throw new Error("Invalid reference image. Please attach a PNG, JPG, or WebP image.");
+        parts.push({ inlineData: { mimeType: match[1].replace("image/jpg", "image/jpeg"), data: match[2].replace(/[\r\n]/g, "") } });
+      }
+      const nativeResolution = settings.imageSize === "2K" || settings.imageSize === "4K";
+      const geminiImageModels = nativeResolution ? [
+        "gemini-3.1-flash-image",
+        "gemini-3.1-flash-image-preview",
+        "gemini-3-pro-image"
+      ] : [
+        "gemini-2.5-flash-image",
+        "gemini-3.1-flash-image",
+        "gemini-3.1-flash-image-preview"
+      ];
+      for (const model of geminiImageModels) {
+        if (Date.now() >= deadline) break;
+        try {
+          const url2 = `${GEMINI_BASE}/${model}:generateContent?key=${apiKey}`;
+          const resp = await fetchWithTimeout(url2, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ role: "user", parts }],
+              generationConfig: {
+                responseModalities: ["IMAGE", "TEXT"],
+                ...model !== "gemini-2.5-flash-image" && (settings.imageSize || settings.aspectRatio) ? {
+                  imageConfig: {
+                    ...settings.imageSize ? { imageSize: settings.imageSize } : {},
+                    ...settings.aspectRatio ? { aspectRatio: settings.aspectRatio } : {}
+                  }
+                } : {}
+              }
+            })
+          }, Math.max(1, Math.min(nativeResolution ? 75e3 : referenceImage || settings.imageSize ? 45e3 : FETCH_TIMEOUT_MS, deadline - Date.now())), dependencies.request);
+          if (!resp.ok) {
+            console.warn(`[ImageGen] ${model} HTTP ${resp.status}`);
+            continue;
+          }
+          const data = await resp.json();
+          const responseParts = data.candidates?.[0]?.content?.parts || [];
+          const imgPart = responseParts.filter((p) => !p.thought && p.inlineData?.data).at(-1);
+          if (imgPart?.inlineData?.data) {
+            const imageBytes = Buffer.from(imgPart.inlineData.data, "base64");
+            const size = await (0, import_sharp3.default)(imageBytes, { limitInputPixels: 4e7 }).metadata();
+            if (!["png", "jpeg", "webp"].includes(size.format || "")) throw new Error("The provider did not return a supported raster image.");
+            const minimum = settings.imageSize === "4K" ? 3840 : settings.imageSize === "2K" ? 1920 : settings.imageSize === "1K" ? 960 : 0;
+            if (minimum) {
+              if (Math.max(size.width || 0, size.height || 0) < minimum) {
+                console.warn(`[ImageGen] ${model} did not meet the requested ${settings.imageSize} resolution`);
+                continue;
+              }
+            }
+            console.log(`[ImageGen] Success: ${model}`);
+            recordImageGeneration();
+            const png = size.format === "png" ? imgPart.inlineData.data : (await (0, import_sharp3.default)(imageBytes).rotate().png().toBuffer()).toString("base64");
+            return { data: [{ b64_json: png }] };
+          }
+          console.warn(`[ImageGen] ${model} returned no inline image data`);
+        } catch {
+          console.warn(`[ImageGen] ${model} request failed or timed out`);
+        }
+      }
+      if (nativeResolution) {
+        throw new Error(`${settings.imageSize} image creation is temporarily unavailable. No lower-resolution substitute was saved. Please retry or explicitly choose another quality.`);
+      }
+      if (referenceImage) {
+        throw new Error("Image generation with your attachment is temporarily unavailable. Please try again.");
+      }
+      const imagenModels = [
+        "imagen-4.0-fast-generate-001",
+        "imagen-4.0-generate-001"
+      ];
+      for (const model of imagenModels) {
+        if (Date.now() >= deadline) break;
+        try {
+          const url2 = `${GEMINI_BASE}/${model}:predict?key=${apiKey}`;
+          const resp = await fetchWithTimeout(url2, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              instances: [{ prompt }],
+              parameters: { sampleCount: 1, outputMimeType: "image/png" }
+            })
+          }, Math.max(1, Math.min(FETCH_TIMEOUT_MS, deadline - Date.now())), dependencies.request);
+          if (!resp.ok) {
+            console.warn(`[ImageGen] ${model} HTTP ${resp.status}`);
+            continue;
+          }
+          const data = await resp.json();
+          console.log(`[ImageGen] ${model} raw keys:`, JSON.stringify(Object.keys(data.predictions?.[0] || {})));
+          const pred = data.predictions?.[0];
+          const b64 = pred?.bytesBase64Encoded || pred?.imageBytes || pred?.image?.imageBytes || pred?.image?.bytesBase64Encoded || null;
+          if (b64) {
+            console.log(`[ImageGen] Success: ${model}`);
+            recordImageGeneration();
+            return { data: [{ b64_json: b64 }] };
+          }
+          console.warn(`[ImageGen] ${model} returned no image \u2014 keys: ${JSON.stringify(pred ? Object.keys(pred) : [])}`);
+        } catch {
+          console.warn(`[ImageGen] ${model} request failed or timed out`);
+        }
+      }
+      console.warn("[ImageGen] All models failed \u2014 returning empty");
+      return { data: [{}] };
+    });
+  };
+}
+var generateGeminiImage = createGeminiImageGenerator({ getApiKey: () => process.env.GEMINI_API_KEY });
+
+// server/image-settings.ts
+function imageProviderSettings(options) {
+  const imageSize = options.quality === "4k" ? options.layout === "grid" ? "2K" : "4K" : options.quality === "hd" ? "2K" : options.style === "reallife" || options.quality === "3d" ? "1K" : void 0;
+  return { ...imageSize ? { imageSize } : {}, ...options.layout === "grid" ? { aspectRatio: "1:1" } : {} };
+}
+
+// server/reference-input.ts
+var import_sharp4 = __toESM(require("sharp"), 1);
+var import_node_crypto = require("node:crypto");
+var MAX_BYTES = 10 * 1024 * 1024;
+async function fingerprint(base643) {
+  const bytes = Buffer.from(base643.replace(/^data:image\/[^;]+;base64,/, "").replace(/\s/g, ""), "base64");
+  const decoded = (0, import_sharp4.default)(bytes, { limitInputPixels: 4e7 }).rotate().toColourspace("srgb").ensureAlpha();
+  const { data, info } = await decoded.raw().toBuffer({ resolveWithObject: true });
+  const thumb = await (0, import_sharp4.default)(bytes, { limitInputPixels: 4e7 }).rotate().resize(32, 32, { fit: "fill" }).greyscale().raw().toBuffer();
+  return { hash: (0, import_node_crypto.createHash)("sha256").update(`${info.width}:${info.height}:`).update(data).digest("hex"), thumb };
+}
+async function verifyImageResult(generated, reference, previous = []) {
+  const current = await fingerprint(generated);
+  if (reference && (await fingerprint(reference)).hash === current.hash) {
+    throw new Error("The generator returned the reference unchanged. No edited result was created. Please retry.");
+  }
+  for (const image of previous) {
+    const other = await fingerprint(image);
+    const difference = current.thumb.reduce((sum, pixel, i) => sum + Math.abs(pixel - other.thumb[i]), 0) / current.thumb.length;
+    if (current.hash === other.hash || difference < 2) {
+      throw new Error("The generator repeated an earlier variation. Four-image creation was stopped rather than returning near-identical copies. Please specify distinct variations or choose a single image.");
+    }
+  }
+}
+
+// server/accuracy/styled-precision.ts
+var hasGeneratedArtwork = (options) => options.style === "reallife" || options.quality === "3d";
+function artDirection(options) {
+  return options.quality === "3d" ? `${options.style === "reallife" ? "Photorealistic" : "Animated"} three-dimensional rendered object, convincing volume, physical materials, perspective and studio lighting` : "Real-life photograph of a real physical subject, natural textures, realistic proportions and camera lighting. Not a cartoon, vector icon or drawing. Do not turn the subject into a toy replica; if the requested subject itself is a toy, photograph that real toy";
+}
+async function precisionBackdrop(kind, options, generate = generateGeminiImage) {
+  const settings = imageProviderSettings(options);
+  return memoizeGenerationImage(`photo-backdrop:${JSON.stringify([kind, options.style, options.quality, options.layout])}`, async () => {
+    assertGenerationActive();
+    const result = await generate(
+      `${artDirection(options)}. A quiet classroom tabletop with a clean wooden display surface and softly out-of-focus classroom surroundings. Leave the central area empty. Decorative background for a ${kind} resource; no charts, maps, divisions, facts, letters, numbers, captions, symbols, signs, watermarks or logos. Software adds every educational element separately.`,
+      void 0,
+      Math.min(generationDeadline(), Date.now() + 15e4),
+      settings
+    );
+    const image = result.data[0]?.b64_json;
+    if (!image) throw new Error("The selected artwork style could not be generated. No plain-diagram substitute was saved.");
+    await verifyImageResult(image);
+    return (await (0, import_sharp5.default)(Buffer.from(image, "base64")).png().toBuffer()).toString("base64");
+  });
+}
+async function renderStyledPrecision(raw, options = {}, variation = 0, generate = generateGeminiImage) {
+  const poster = classroomPosterSchema.safeParse(raw);
+  const spec = poster.success ? poster.data : sequenceSchema.parse(raw);
+  const maxEdge = options.layout === "grid" ? options.quality === "4k" ? 1920 : options.quality === "hd" ? 1080 : void 0 : void 0;
+  const styled = hasGeneratedArtwork(options);
+  return memoizeGenerationImage(`styled-precision:${JSON.stringify([spec, options.style, options.quality, options.layout, variation])}`, async () => {
+    if (poster.success) {
+      const resource = buildClassroomPoster(poster.data);
+      const pictures = {};
+      if (styled && poster.data.topic !== "numbers") {
+        const artwork = await Promise.all(resource.entries.map((entry) => memoizeGenerationImage(`entry-photo:${JSON.stringify([poster.data.topic, entry, options.style, options.quality === "3d"])}`, async () => {
+          assertGenerationActive();
+          const subject = entry.word === "Question" ? "A realistic scene of a learner raising a hand to ask a question, representing asking for information. No speech bubbles or writing." : entry.meaning ? `A single recognizable physical illustration of "${entry.word}", meaning: ${entry.meaning}. For an abstract concept, use a realistic physical teaching prop or scene that represents that definition. Do not invent geographic or historical facts.` : `One clearly recognizable ${entry.word}.`;
+          const response = await generate(
+            `${artDirection(options)}. ${subject} Isolated central subject with a quiet plain background. This picture goes in ONE assigned alphabet cell. No letters, text, numerals, labels, captions, logos, other alphabet objects or collage. Do not draw an alphabet chart.`,
+            void 0,
+            Math.min(generationDeadline(), Date.now() + 22e4),
+            { imageSize: "1K", aspectRatio: "1:1" }
+          );
+          const image = response.data[0]?.b64_json;
+          if (!image) throw new Error(`The picture for ${entry.word} could not be created. No icon substitute or incomplete alphabet was saved.`);
+          await verifyImageResult(image);
+          const tile = await (0, import_sharp5.default)(Buffer.from(image, "base64")).resize(384, 384, { fit: "contain", withoutEnlargement: true, background: "white" }).png().toBuffer();
+          return tile.toString("base64");
+        })));
+        artwork.forEach((image, i) => {
+          pictures[resource.entries[i].letter] = image;
+        });
+      }
+      const background2 = styled && poster.data.topic === "numbers" ? await precisionBackdrop("number chart", options, generate) : void 0;
+      const result = await renderClassroomPoster(poster.data, variation, {
+        quality: options.quality,
+        maxEdge,
+        artwork: styled ? { pictures, background: background2, photographic: true } : void 0
+      });
+      return { ...result, artworkGenerated: styled };
+    }
+    const background = styled ? await precisionBackdrop("calendar vocabulary", options, generate) : void 0;
+    return { ...await renderCalendarSequence(spec, variation, { quality: options.quality, maxEdge, background }), artworkGenerated: styled };
+  });
+}
+
 // server/accuracy/engine.ts
 var mathsSchema = external_exports.object({ kind: external_exports.literal("math"), expression: external_exports.string().min(1).max(160) }).strict();
 var itemSchema = external_exports.discriminatedUnion("kind", [mathsSchema, calendarSchema, mapSchema, sequenceSchema, classroomPosterSchema]);
-async function renderAccuracyItem(raw, student = false) {
+async function renderAccuracyItem(raw, student = false, options = {}) {
   const item = itemSchema.parse(raw);
-  if (item.kind === "poster") return renderClassroomPoster(item);
-  if (item.kind === "sequence") return renderCalendarSequence(item);
+  if (item.kind === "poster" || item.kind === "sequence") return renderStyledPrecision(item, options);
   let title = "", body = "", lines = [], source = "", legend = [];
   let computedAnswer;
   if (item.kind === "math") {
@@ -58453,8 +58731,11 @@ async function renderAccuracyItem(raw, student = false) {
     source = map2.source;
   }
   const height = 640 + legend.length * 24;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="${height}"><rect width="100%" height="100%" fill="white"/><g font-family="DejaVu Sans, sans-serif" fill="#0f172a"><text x="25" y="35" font-size="22">${escapeXml(title.slice(0, 80))}</text>${body}${legend.map((line, i) => `<text x="25" y="${600 + i * 24}" font-size="16">${escapeXml(line)}</text>`).join("")}<text x="25" y="${height - 12}" font-size="12">BrightBoard \xB7 ${item.kind === "map" ? "Natural Earth 1:110m \xB7 Generalized boundaries; disputed areas exist" : "Computed classroom resource \xB7 Check lesson context"}</text></g></svg>`;
-  const png = await (0, import_sharp3.default)(Buffer.from(svg), { limitInputPixels: 2e6 }).png().toBuffer();
+  const background = hasGeneratedArtwork(options) ? await precisionBackdrop(item.kind, options) : void 0;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="${height}"><rect width="100%" height="100%" fill="white"/>${background ? `<image href="data:image/png;base64,${background}" width="1000" height="${height}" preserveAspectRatio="xMidYMid slice"/><rect width="1000" height="${height}" fill="white" fill-opacity=".87"/>` : ""}<g font-family="DejaVu Sans, sans-serif" fill="#0f172a"><text x="25" y="35" font-size="22">${escapeXml(title.slice(0, 80))}</text>${body}${legend.map((line, i) => `<text x="25" y="${600 + i * 24}" font-size="16">${escapeXml(line)}</text>`).join("")}<text x="25" y="${height - 12}" font-size="12">BrightBoard \xB7 ${item.kind === "map" ? "Natural Earth 1:110m \xB7 Generalized boundaries; disputed areas exist" : "Computed classroom resource \xB7 Check lesson context"}</text></g></svg>`;
+  const edge = options.quality === "4k" ? 3840 : options.quality === "hd" ? 2160 : void 0;
+  const image = (0, import_sharp6.default)(Buffer.from(svg), { limitInputPixels: 2e6 });
+  const png = await (edge ? image.resize({ width: edge, height: edge, fit: "inside" }) : image).png().toBuffer();
   return { kind: item.kind, title, lines, source, computedAnswer, image: `data:image/png;base64,${png.toString("base64")}`, spec: item };
 }
 
