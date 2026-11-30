@@ -19,9 +19,11 @@ await build({
 execFileSync(path.join(root, "node_modules/.bin/tailwindcss"), ["-i", "client/src/index.css", "-o", path.join(output, "fixture.css")], {stdio: "pipe"});
 writeFileSync(path.join(output, "index.html"), '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="./fixture.css"></head><body><div id="root"></div><script src="./fixture.js"></script></body></html>');
 const results = [];
-for (const width of [1440, 390]) for (const theme of ["light", "dark"]) for (const content of ["short", "long"]) {
+for (const width of [1440, 1024, 390]) for (const flow of ["document", "internal"])
+  for (const theme of ["light", "dark"]) for (const content of ["minimal", "short", "long"]) {
   const profile = mkdtempSync(path.join(tmpdir(), "bb-workspace-"));
   const query = new URLSearchParams({theme, content, history: content === "long" ? "24" : "0",
+    flow,
     mobileHistory: width < 1024 && content === "long" ? "1" : "0"});
   const url = `file://${output}/index.html?${query}`;
   try {
@@ -33,10 +35,10 @@ for (const width of [1440, 390]) for (const theme of ["light", "dark"]) for (con
     const result = JSON.parse(payload.replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">"));
     results.push(result);
     writeFileSync(path.join(output, "results.json"), JSON.stringify(results, null, 2));
-    assert.equal(result.passed, true, `${width}/${theme}/${content}: ${JSON.stringify(result.checks)}`);
+    assert.equal(result.passed, true, `${width}/${flow}/${theme}/${content}: ${JSON.stringify(result.checks)}`);
   } finally {
     rmSync(profile, {recursive: true, force: true});
   }
 }
 writeFileSync(path.join(output, "results.json"), JSON.stringify(results, null, 2));
-console.log(`PASS: ${results.length} local rendered workspace cases. Footer spans workspace and reaches scrollport bottom. API responses were fixture data, not a production login.`);
+console.log(`PASS: ${results.length} local rendered workspace cases across document and internal scroll modes. Home footer reaches the true document bottom with no body gap; internal scroll geometry remains available for editor routes. API responses were fixture data, not a production login.`);

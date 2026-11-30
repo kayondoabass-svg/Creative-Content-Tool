@@ -350,7 +350,7 @@ function HomeWorkspace() {
   };
 
   return (
-    <div className="flex min-h-full flex-col bg-background page-shell" data-testid="home-workspace">
+    <div className="flex min-h-full flex-1 flex-col bg-background page-shell" data-testid="home-workspace">
       <div className="flex flex-1 items-stretch" data-testid="home-workspace-columns">
       {/* Main Content */}
       <div className="flex-1 min-w-0" data-testid="home-workspace-main">
@@ -537,7 +537,7 @@ function HomeWorkspace() {
       </div>
 
       {/* History Sidebar */}
-      <div className="sticky top-0 w-72 max-h-[calc(100dvh-4rem)] shrink-0 border-l bg-card/50 hidden lg:block overflow-hidden" data-testid="home-workspace-history">
+      <div className="sticky top-16 w-72 max-h-[calc(100dvh-4rem)] shrink-0 border-l bg-card/50 hidden lg:block overflow-hidden" data-testid="home-workspace-history">
         <div className="absolute inset-0 flex flex-col" data-testid="home-workspace-history-panel">
           <div className="p-4 border-b shrink-0">
             <h2 className="font-semibold text-sm">{t("home.recentCreations")}</h2>

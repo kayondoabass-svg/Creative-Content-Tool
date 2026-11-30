@@ -20,3 +20,9 @@ The user selected “Option 1 — Board & Sunshine” as the new BrightBoard log
 **Why:** The user explicitly chose this sample over the B-monogram alternative and reiterated that the white-background version is better, saying “Dark isn't good.”
 
 **How to apply:** The user authorized applying this identity across BrightBoard and its locally managed emails while preparing the AfroAI side separately. Keep BrightboardTV and users’ organisation logos separate.
+
+For footer corrections, leave the public homepage footer unchanged. The signed-in footer must span beneath both the creation area and Recent Creations, and the page must end at the footer without a blank region underneath.
+
+**Why:** The user repeatedly supplied screenshots of the signed-in clipping/blank-space problem and explicitly said the homepage footer was fine.
+
+**How to apply:** Check the complete page boundary and both columns against the attachment, including short content and dark mode; reaching the bottom of an inner scroll pane alone is not sufficient evidence.

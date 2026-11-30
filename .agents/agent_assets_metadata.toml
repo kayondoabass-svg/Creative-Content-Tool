@@ -564,3 +564,17 @@ mtime_ms = 1796005948243
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/4b652276-6cd0-464f-be0a-6dbdbc8e7896/98079924-dbbc-44e2-8867-52127d55723c"
 storage_version_token = "1796006098343644"
 content_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+
+[[outputs]]
+id = "vgsD6CS7k-4i2wTS3CXW-"
+uri = "file://generated-artifacts/workspace-geometry/footer-desktop-dark.jpg"
+type = "image"
+title = "Footer layout after the correction"
+description = "Local rendering of the actual workspace component with sample history and a simplified test header. The footer spans both columns and the page ends at its bottom; this is not a screenshot of your live account."
+logical_id = "9d112aba-d492-45c3-b974-906404fd53ce"
+content_hash = "sha256:3df72b31daa4a61241cdb0774e2980880c46d3ce6c8a713c8a62177eab9848aa"
+size = 84201
+mtime_ms = 1796035449236
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/9d112aba-d492-45c3-b974-906404fd53ce/27562cd7-9d12-451f-b41b-c28758aa56c1"
+storage_version_token = "1796035540339526"
+content_type = "image/jpeg"
