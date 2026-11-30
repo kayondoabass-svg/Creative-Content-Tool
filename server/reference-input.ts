@@ -2,6 +2,7 @@ import sharp from "sharp";
 import { createHash } from "node:crypto";
 import { referenceInstructions, type ReferencePurpose } from "../shared/reference-policy";
 import { generationDeadline } from "./generation-budget";
+import {generationFetch} from "./generation-fetch";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 export async function validateReferenceImage(value: string) {
@@ -33,7 +34,7 @@ export async function analyseReferences(
     const remaining = deadline - Date.now();
     if (remaining <= 0) break;
     try {
-      const response = await call(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
+      const response = await generationFetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         signal: AbortSignal.timeout(Math.min(30_000, remaining)),
         body: JSON.stringify({
@@ -44,7 +45,7 @@ export async function analyseReferences(
           ] }],
           generationConfig: { responseMimeType: "application/json", maxOutputTokens: 2200, temperature: 0.2 },
         }),
-      });
+      }, call);
       if (!response.ok) continue;
       const body: any = await response.json();
       const text = body.candidates?.[0]?.content?.parts?.map((p: any) => p.text || "").join("");

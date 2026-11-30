@@ -5,6 +5,7 @@ import { generateContentSchema, fileConversionSchema, videoExportSchema, type Co
 import { pool } from "./db";
 import { PrivateOrganizationSettings, registerOrganizationSettingsRoutes } from "./organizationSettings";
 import { generateGeminiImage } from "./geminiImageService";
+import {generationFetch} from "./generation-fetch";
 import { analyseReferences, validateReferenceImage } from "./reference-input";
 import { referenceInstructions } from "../shared/reference-policy";
 import { runGeneration, generationDeadline, assertGenerationActive, generatedImageCount } from "./generation-budget";
@@ -169,7 +170,7 @@ async function geminiCreate(opts: {
       if (Date.now() >= deadline) throw new Error("Content generation timed out. Please try again.");
       try {
         const url = `${GEMINI_BASE}/${model}:generateContent?key=${apiKey}`;
-        const resp = await fetch(url, {
+        const resp = await generationFetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
@@ -3601,7 +3602,7 @@ This should look like it was designed by a world-class branding agency. Make it 
         }
 
         return { data: saved };
-      }));
+      }, {jobId, contentType: validatedData.type}));
 
     } catch (error: any) {
       console.error("Error starting generation:", error);

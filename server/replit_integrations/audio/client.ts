@@ -5,8 +5,10 @@ import { writeFile, unlink, readFile } from "fs/promises";
 import { randomUUID } from "crypto";
 import { tmpdir } from "os";
 import { join } from "path";
+import {generationFetch} from "../../generation-fetch";
 
 export const openai = new OpenAI({
+  fetch: generationFetch,
   apiKey: process.env.GEMINI_API_KEY,
   baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
 });

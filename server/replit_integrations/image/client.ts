@@ -2,8 +2,10 @@ import fs from "node:fs";
 import OpenAI from "openai";
 import { Buffer } from "node:buffer";
 import { generateGeminiImage } from "../../geminiImageService";
+import {generationFetch} from "../../generation-fetch";
 
 export const openai = new OpenAI({
+  fetch: generationFetch,
   apiKey: process.env.GEMINI_API_KEY,
   baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
 });
