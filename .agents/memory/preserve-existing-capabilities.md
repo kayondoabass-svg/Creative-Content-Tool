@@ -8,6 +8,12 @@ Keep existing BrightBoard infrastructure and functions when adding developments.
 
 **How to apply:** Compare the existing entry points, available formats, and actual tool behavior against the previous release. Preserve established tools and make any new or simplified interface an explicit choice.
 
+During lesson-quality work, audit existing controls and shared services before adding replacements, so the changes do not introduce duplicate functionality.
+
+**Why:** The user reported two attachment buttons and requested an audit before starting the quality repairs.
+
+**How to apply:** Identify what can be reused, extended or consolidated. Preserve distinct PDF, image-reference, branding and intentional multi-reference capabilities rather than removing useful features just to reduce the number of buttons.
+
 File-tools additions must include Word documents and shareable outputs alongside the existing tools.
 
 **Why:** The user said, “Build on top of what we have. I need it to be shareable too. But word docs are being ignored.”
