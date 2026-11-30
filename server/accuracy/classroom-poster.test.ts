@@ -15,6 +15,42 @@ const noModel = async () => { throw new Error("A supported classroom chart must 
 const letters = Array.from({length: 26}, (_, i) => String.fromCharCode(65 + i));
 const pngBytes = (value: string) => Buffer.from(value.replace(/^data:image\/png;base64,/, ""), "base64");
 
+test("actual Reading and Language Arts subject contexts render through the image service without a model", async () => {
+  // Exact buildContext outputs for the values in the existing subject selector.
+  const contexts = [
+    "Subject area: Reading.", "Subject area: Language Arts.",
+    "Target grade level: Grade 4. Subject area: Reading.",
+    "Target grade level: Kindergarten. Subject area: Language Arts.",
+  ];
+  const ui = readFileSync("client/src/components/prompt-input.tsx", "utf8");
+  for (const subject of ["Reading", "Language Arts"]) assert.ok(ui.includes(`value: "${subject}"`));
+  for (const context of contexts) {
+    const result = await generateEducationalImage("English alphabet chart", context, "Alphabet", {}, undefined, noModel);
+    assert.equal(result.generationMethod, "local-classroom-poster");
+    assert.deepEqual(result.posterEntries?.map(e => e.letter), letters);
+    assert.equal(result.posterEntries?.length, 26);
+    assert.ok((await sharp(pngBytes(result.b64_json)).metadata()).width);
+  }
+  assert.equal(classroomPosterFromPrompt("alphabet chart for reading using uppercase")?.letterCase, "upper");
+});
+
+test("the full 0–100 range keeps every measured number name inside its narrow cell", async () => {
+  const poster = buildClassroomPoster(classroomPosterFromPrompt("numbers 0-100"));
+  assert.equal(poster.entries.length, 101);
+  const cellWidth = Number(poster.svg.match(/<rect width="([\d.]+)" height="\d+" rx="16"/)?.[1]);
+  assert.ok(Number.isFinite(cellWidth));
+  const labels = [...poster.svg.matchAll(/y="88"[^>]*font-size="([\d.]+)"[^>]*>([^<]+)<\/text>/g)];
+  assert.equal(labels.length, 101);
+  for (const [, size, word] of labels) {
+    assert.ok(Number(size) <= 11);
+    const measured = await sharp({text: {text: word, font: `DejaVu Sans Semi-Bold ${size}`, dpi: 72}}).metadata();
+    assert.ok(measured.width! <= cellWidth - 20, `${word} exceeded its cell: ${measured.width}/${cellWidth}`);
+  }
+  const rendered = await renderClassroomPoster(poster.spec, 0, {quality: "4k"});
+  const size = await sharp(pngBytes(rendered.image)).metadata();
+  assert.equal(Math.max(size.width!, size.height!), 3840);
+});
+
 test("the exact failed request and equivalent classroom ranges use a number specification", () => {
   for (const prompt of ["i need an image about numbers from 1-20", "numbers 1–20", "Number chart from 1 through 20", "counting poster between 1 and 20", "Show numerals 1 to 20"]) {
     const spec = classroomPosterFromPrompt(prompt)!;

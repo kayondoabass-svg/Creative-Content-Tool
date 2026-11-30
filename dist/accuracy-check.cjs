@@ -58132,11 +58132,11 @@ function classroomPosterFromPrompt(prompt, context = "") {
   if (!alphabet && !/\b(?:chart|poster|image|picture|display|board|from|between|through|to)\b|\d\s*[-–—]\s*\d/i.test(prompt)) return null;
   const language = prompt.match(/\b(?:in|using|language\s*[:=])\s+(?:the\s+)?([a-z-]+)(?:\s+language)?\b/i);
   const unsupportedLanguage = /\b(?:French|Spanish|German|Arabic|Swahili|Kiswahili|Luganda|Vietnamese|Chinese|Japanese|Portuguese|Hindi|Russian|Korean|Cyrillic|Greek|Hebrew|Thai|Italian|Dutch|Turkish)\b/i.test(prompt);
-  if (unsupportedLanguage || /(?=[^\x00-\x7F])\p{L}/u.test(prompt) && !/\bEnglish\b/i.test(prompt) || language && !/^(?:english|en|en-us|en-gb|a|an|the|class|classroom|social|order|sequence|rows|columns|colour|color|both|upper|lower|capital|small|print|blue|red|green|bold|black|white|large|big|bright|landscape|portrait|boxes|circles|grid|3d|2d)$/i.test(language[1]))
+  if (unsupportedLanguage || /(?=[^\x00-\x7F])\p{L}/u.test(prompt) && !/\bEnglish\b/i.test(prompt) || language && !/^(?:english|en|en-us|en-gb|a|an|the|class|classroom|social|order|sequence|rows|columns|colour|color|both|upper|lower|uppercase|lowercase|capital|capitals|small|print|blue|red|green|bold|black|white|large|big|bright|landscape|portrait|boxes|circles|grid|3d|2d)$/i.test(language[1]))
     throw new Error("These checked vocabulary posters currently support English only. Choose English, or use an explicit image edit without claiming its lettering is checked.");
   const subject = /\bsocial[\s-]+studies\b/i.test(`${prompt} ${context}`);
   const otherSubject = context.match(/\bSubject area:\s*([^.\n]+)/i)?.[1];
-  if (alphabet && !subject && (otherSubject && !/^(?:english|language|literacy|general)$/i.test(otherSubject.trim()) || /\b(?:alphabet|abc)(?:\s+(?:chart|poster|board|image|cards))?\s+(?:of|for|about)\s+(?!the\b|children\b|kids\b|kindergarten\b|nursery\b|preschool\b|grade\b|class\b|primary\b|young\b|english\b)([a-z]+)/i.test(prompt)))
+  if (alphabet && !subject && (otherSubject && !/^(?:english(?:\s+language(?:\s+arts)?)?|language(?:\s+arts)?|literacy|reading|general)$/i.test(otherSubject.trim()) || /\b(?:alphabet|abc)(?:\s+(?:chart|poster|board|image|cards))?\s+(?:of|for|about)\s+(?!the\b|children\b|kids\b|kindergarten\b|nursery\b|preschool\b|grade\b|class\b|primary\b|young\b|english\b|reading\b|language\b|literacy\b)([a-z]+)/i.test(prompt)))
     throw new Error("This checked alphabet supports everyday English words or Social Studies. Please choose one; another subject needs a reviewed word list.");
   const lower = /\b(?:lowercase|lower.case|small letters)\b/i.test(prompt), upper = /\b(?:uppercase|upper.case|capital letters)\b/i.test(prompt);
   const letterCase = lower && !upper ? "lower" : upper && !lower ? "upper" : "both";
@@ -58385,7 +58385,8 @@ function buildClassroomPoster(raw, variation = 0, shaded = false) {
     const x = left + i % columns * (cellWidth + gap), y = 175 + Math.floor(i / columns) * (cellHeight + gap);
     const color = ink[(i + variation) % ink.length];
     const picture = numbers ? "" : `<g transform="translate(${(cellWidth - 92) / 2} 51)">${vocabularyIcon(entry, color)}</g>`;
-    const wordSize = entry.word.length > 11 ? 18 : numbers && columns === 10 ? 11 : 23;
+    const maxWordSize = numbers && columns === 10 ? 11 : entry.word.length > 11 ? 18 : 23;
+    const wordSize = Math.min(maxWordSize, (cellWidth - 24) / (Math.max(1, entry.word.length) * 0.7));
     const meaning = social && entry.meaning ? wrap(entry.meaning).map((line, j) => `<text x="${cellWidth / 2}" y="${193 + j * 18}" text-anchor="middle" font-size="14" fill="#475569">${escapeXml(line)}</text>`).join("") : "";
     return `<g transform="translate(${x} ${y})" data-entry="${escapeXml(entry.letter)}">
       <rect width="${cellWidth}" height="${cellHeight}" rx="16" fill="${shaded ? "url(#paper)" : palette[(i + variation) % palette.length]}" stroke="#cbd5e1"/>
