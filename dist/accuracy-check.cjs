@@ -58452,36 +58452,45 @@ var import_sharp3 = __toESM(require("sharp"), 1);
 // server/image-jobs.ts
 var active = 0;
 var waiting = [];
-async function withImageSlot(work) {
+function drain() {
+  while (waiting.length && active + waiting[0].weight <= 3) {
+    const next = waiting.shift();
+    active += next.weight;
+    next.enter();
+  }
+}
+async function withImageSlot(work, weight = 1) {
   await new Promise((resolve) => {
-    const enter = () => {
-      active++;
-      resolve();
-    };
-    if (active < 3) enter();
-    else waiting.push(enter);
+    waiting.push({ weight, enter: resolve });
+    drain();
   });
   try {
     return await work();
   } finally {
-    active--;
-    waiting.shift()?.();
+    active -= weight;
+    drain();
   }
 }
+var processing = Promise.resolve();
 
 // server/geminiImageService.ts
 var GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 var FETCH_TIMEOUT_MS = 1e4;
-function fetchWithTimeout(url2, init, timeoutMs = FETCH_TIMEOUT_MS, request = fetch) {
+async function fetchWithTimeout(url2, init, timeoutMs = FETCH_TIMEOUT_MS, request = fetch) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const sharedSignal = generationAbortSignal();
-  return request(url2, { ...init, signal: sharedSignal ? AbortSignal.any([controller.signal, sharedSignal]) : controller.signal }).then(async (response) => {
-    const body = response.body ? await response.arrayBuffer() : void 0;
-    return new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
-  }).finally(
-    () => clearTimeout(timer)
-  );
+  try {
+    const response = await request(url2, { ...init, signal: sharedSignal ? AbortSignal.any([controller.signal, sharedSignal]) : controller.signal });
+    if (!response.ok) {
+      await response.body?.cancel();
+      return { ok: false, status: response.status };
+    }
+    const data = await response.json();
+    return { ok: true, status: response.status, data };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 function createGeminiImageGenerator(dependencies) {
   return async function generateGeminiImage2(prompt, referenceImage, deadline = Date.now() + 9e4, settings = {}) {
@@ -58532,7 +58541,7 @@ function createGeminiImageGenerator(dependencies) {
             console.warn(`[ImageGen] ${model} HTTP ${resp.status}`);
             continue;
           }
-          const data = await resp.json();
+          const data = resp.data;
           const responseParts = data.candidates?.[0]?.content?.parts || [];
           const imgPart = responseParts.filter((p) => !p.thought && p.inlineData?.data).at(-1);
           if (imgPart?.inlineData?.data) {
@@ -58582,7 +58591,7 @@ function createGeminiImageGenerator(dependencies) {
             console.warn(`[ImageGen] ${model} HTTP ${resp.status}`);
             continue;
           }
-          const data = await resp.json();
+          const data = resp.data;
           console.log(`[ImageGen] ${model} raw keys:`, JSON.stringify(Object.keys(data.predictions?.[0] || {})));
           const pred = data.predictions?.[0];
           const b64 = pred?.bytesBase64Encoded || pred?.imageBytes || pred?.image?.imageBytes || pred?.image?.bytesBase64Encoded || null;
@@ -58598,7 +58607,7 @@ function createGeminiImageGenerator(dependencies) {
       }
       console.warn("[ImageGen] All models failed \u2014 returning empty");
       return { data: [{}] };
-    });
+    }, settings.imageSize === "4K" || settings.imageSize === "2K" ? 3 : 1);
   };
 }
 var generateGeminiImage = createGeminiImageGenerator({ getApiKey: () => process.env.GEMINI_API_KEY });
@@ -58621,6 +58630,13 @@ async function fingerprint(base643) {
   return { hash: (0, import_node_crypto.createHash)("sha256").update(`${info.width}:${info.height}:`).update(data).digest("hex"), thumb };
 }
 async function verifyImageResult(generated, reference, previous = []) {
+  if (!reference && previous.length === 0) {
+    await (0, import_sharp4.default)(
+      Buffer.from(generated.replace(/^data:image\/[^;]+;base64,/, ""), "base64"),
+      { limitInputPixels: 4e7 }
+    ).resize(32, 32, { fit: "inside" }).raw().toBuffer();
+    return;
+  }
   const current = await fingerprint(generated);
   if (reference && (await fingerprint(reference)).hash === current.hash) {
     throw new Error("The generator returned the reference unchanged. No edited result was created. Please retry.");

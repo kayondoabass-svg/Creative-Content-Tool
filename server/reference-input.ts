@@ -76,6 +76,13 @@ async function fingerprint(base64: string) {
 }
 
 export async function verifyImageResult(generated: string, reference?: string, previous: string[] = []) {
+  // Ordinary slide pictures have nothing to compare against. Decode a small
+  // thumbnail to validate them, not a full 70 MB RGBA buffer for every 4K image.
+  if (!reference && previous.length === 0) {
+    await sharp(Buffer.from(generated.replace(/^data:image\/[^;]+;base64,/, ""), "base64"),
+      { limitInputPixels: 40_000_000 }).resize(32, 32, {fit: "inside"}).raw().toBuffer();
+    return;
+  }
   const current = await fingerprint(generated);
   if (reference && (await fingerprint(reference)).hash === current.hash) {
     throw new Error("The generator returned the reference unchanged. No edited result was created. Please retry.");

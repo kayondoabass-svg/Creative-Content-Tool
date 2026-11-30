@@ -20,6 +20,12 @@ import { initializeTVLibrary } from "./tv-library-store";
 import { registerDocumentSharing } from "./document-sharing-routes";
 import { registerWorksheetExport } from "./worksheet-export";
 import { registerFlashcardCatalog } from "./flashcard-catalog";
+import sharp from "sharp";
+
+// The BrightBoard process has a 300 MB PM2 cap on a shared 1 GB VPS.
+// Limit native decoder threads/cache, not users' requested image dimensions.
+sharp.concurrency(1);
+sharp.cache({memory: 8, files: 0, items: 16});
 
 // ── Global crash guards — keep the process alive if any async error escapes ──
 process.on("uncaughtException", (err) => {

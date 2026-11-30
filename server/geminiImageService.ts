@@ -21,17 +21,21 @@ export type ImageGenerationSettings = {
   aspectRatio?: "1:1" | "4:3" | "3:4" | "16:9" | "9:16";
 };
 
-function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = FETCH_TIMEOUT_MS, request: typeof fetch = fetch): Promise<Response> {
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = FETCH_TIMEOUT_MS, request: typeof fetch = fetch): Promise<{ok: boolean; status: number; data?: any}> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const sharedSignal = generationAbortSignal();
-  return request(url, { ...init, signal: sharedSignal ? AbortSignal.any([controller.signal, sharedSignal]) : controller.signal }).then(async response => {
-    // Keep the timer active through the body, not only until HTTP headers arrive.
-    const body = response.body ? await response.arrayBuffer() : undefined;
-    return new Response(body, {status: response.status, statusText: response.statusText, headers: response.headers});
-  }).finally(() =>
-    clearTimeout(timer)
-  );
+  try {
+    const response = await request(url, { ...init, signal: sharedSignal ? AbortSignal.any([controller.signal, sharedSignal]) : controller.signal });
+    if (!response.ok) {
+      await response.body?.cancel();
+      return {ok: false, status: response.status};
+    }
+    // Consume once. The former arrayBuffer -> new Response -> json sequence
+    // retained an extra complete copy of large base64 provider responses.
+    const data = await response.json();
+    return {ok: true, status: response.status, data};
+  } finally { clearTimeout(timer); }
 }
 
 // Injectable transport keeps contract tests independent of credentials and paid APIs.
@@ -91,7 +95,7 @@ return async function generateGeminiImage(
         continue;
       }
 
-      const data = await resp.json() as any;
+      const data = resp.data;
       const responseParts = data.candidates?.[0]?.content?.parts || [];
       // Thinking models can return draft images; only a final non-thought image
       // is a candidate for the user's download.
@@ -151,7 +155,7 @@ return async function generateGeminiImage(
         continue;
       }
 
-      const data = await resp.json() as any;
+      const data = resp.data;
       console.log(`[ImageGen] ${model} raw keys:`, JSON.stringify(Object.keys(data.predictions?.[0] || {})));
 
       const pred = data.predictions?.[0];
@@ -175,7 +179,7 @@ return async function generateGeminiImage(
 
   console.warn("[ImageGen] All models failed — returning empty");
   return { data: [{}] };
-  });
+  }, settings.imageSize === "4K" || settings.imageSize === "2K" ? 3 : 1);
 };
 }
 

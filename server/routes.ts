@@ -28,6 +28,7 @@ import PptxGenJS from "pptxgenjs";
 import * as paymentService from "./paymentService";
 import { generateVideoFromStoryboard } from "./videoService";
 import { jobQueue } from "./jobQueue";
+import { GenerationJobStore } from "./generation-job-store";
 import { registerPrivateAccessRoutes } from "./private-access";
 import { publicFlashcard } from "../shared/flashcard-catalog";
 import fs from "fs";
@@ -1379,6 +1380,11 @@ ${pages.map(p => `  <url>
   });
 
   registerPrivateAccessRoutes(app, jobQueue);
+  const generationJobStore = new GenerationJobStore((sql, values) => pool.query(sql, values), id => storage.getContent(id));
+  jobQueue.usePersistence(generationJobStore);
+  setInterval(() => {
+    void generationJobStore.cleanup().catch(() => console.error("[GenerationJobs] Status cleanup unavailable."));
+  }, 60 * 60 * 1000).unref();
 
   // ========== END CUSTOM AUTH ROUTES ==========
 
@@ -2090,7 +2096,7 @@ ${pages.map(p => `  <url>
     try {
       const userId = req.session?.userId;
       if (!userId) return res.status(401).json({ error: "Not authenticated" });
-      const content = await storage.getContentByUser(userId);
+      const content = await storage.getContentByUser(userId, req.query.summary === "1");
       res.json(content);
     } catch (error) {
       console.error("Error fetching content:", error);
@@ -3312,6 +3318,12 @@ This should look like it was designed by a world-class branding agency. Make it 
 
       // Create job and return immediately
       const jobId = jobQueue.createJob(userId);
+      // Publish the reference only after its private recovery record is durable.
+      try { await jobQueue.persistJob(jobId); }
+      catch (error) {
+        jobQueue.updateJob(jobId, {status: "error", error: "Generation could not be started.", percent: 0});
+        throw error;
+      }
       res.json({ jobId });
 
       // Capture values for background closure

@@ -14,6 +14,13 @@ export interface Job {
   limitType?: string;
   createdAt: number;
   updatedAt: number;
+  resultId?: number;
+}
+
+export interface JobPersistence {
+  save(job: Job, ownerId: string, instanceId: string): Promise<void>;
+  read(id: string, ownerId: string): Promise<{job: Job; instanceId: string} | undefined>;
+  result(id: number, ownerId: string): Promise<any | undefined>;
 }
 
 export class JobQueue {
@@ -22,10 +29,43 @@ export class JobQueue {
   private queue: Array<{ jobId: string; fn: () => Promise<any> }> = [];
   private running = 0;
   private maxConcurrent: number;
+  private readonly instanceId = randomUUID();
+  private persistence?: JobPersistence;
 
   constructor(maxConcurrent = 20, private readonly jobTimeoutMs = 5 * 60 * 1000) {
     this.maxConcurrent = maxConcurrent;
     setInterval(() => this.cleanup(), 10 * 60 * 1000).unref();
+  }
+
+  usePersistence(persistence: JobPersistence) {
+    this.persistence = persistence;
+  }
+
+  async persistJob(id: string) {
+    const job = this.jobs.get(id);
+    const owner = this.owners.get(id);
+    if (job && owner && this.persistence) await this.persistence.save(job, owner, this.instanceId);
+  }
+
+  async getOwnedJobForRequest(id: string, userId: string): Promise<Job | undefined> {
+    if (!userId) return undefined;
+    let job = this.getOwnedJob(id, userId);
+    if (!job && this.persistence) {
+      const saved = await this.persistence.read(id, userId);
+      if (!saved) return undefined;
+      job = saved.job;
+      if (saved.instanceId !== this.instanceId && (job.status === "queued" || job.status === "processing")) {
+        job = {...job, status: "error", percent: 0, step: "Generation interrupted",
+          error: "The server restarted during generation. Check Recent creations for any saved result before retrying."};
+        await this.persistence.save(job, userId, this.instanceId);
+      }
+    }
+    if (job?.status === "complete" && job.resultId && this.persistence) {
+      const result = await this.persistence.result(job.resultId, userId);
+      if (!result) return {...job, status: "error", percent: 0, error: "This saved creation expired or was deleted. Please generate a new copy."};
+      return {...job, result};
+    }
+    return job;
   }
 
   createJob(ownerId: string): string {
@@ -58,6 +98,12 @@ export class JobQueue {
     const job = this.jobs.get(id);
     if (job) {
       Object.assign(job, updates, { updatedAt: Date.now() });
+      // Finished content already lives in PostgreSQL. Retaining every native
+      // 4K deck here for 30 minutes exhausted small servers after a few jobs.
+      if (this.persistence && job.result && Number.isInteger(job.result.id)) {
+        job.resultId = job.result.id;
+        delete job.result;
+      }
     }
   }
 
@@ -102,6 +148,9 @@ export class JobQueue {
           error: "The AI took too long to respond. Please try again.",
           percent: 0,
         });
+        void this.persistJob(item.jobId).catch(() => {
+          console.error("[GenerationJobs] Could not persist timed-out job status.");
+        });
       }
     }, JOB_TIMEOUT_MS);
 
@@ -126,6 +175,7 @@ export class JobQueue {
         limitType: result?.limitType,
         error: result?.error,
       });
+      await this.persistJob(item.jobId);
     } catch (err: any) {
       clearTimeout(timeoutHandle);
       if (this.jobs.get(item.jobId)?.status !== "processing") return;
@@ -134,6 +184,9 @@ export class JobQueue {
         step: "Generation failed",
         error: err.message || "Something went wrong",
         percent: 0,
+      });
+      await this.persistJob(item.jobId).catch(() => {
+        console.error("[GenerationJobs] Could not persist terminal job status.");
       });
     } finally {
       this.running--;
@@ -162,4 +215,6 @@ export class JobQueue {
   }
 }
 
-export const jobQueue = new JobQueue(20);
+// One active teaching document on the 1 GB shared VPS; other users queue rather
+// than multiplying full-document/image memory. Native resolution is unchanged.
+export const jobQueue = new JobQueue(1);
