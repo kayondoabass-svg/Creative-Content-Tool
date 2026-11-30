@@ -19,6 +19,7 @@ import { gameReferenceMessages } from "./presentation-reference";
 import { validateGameContent, validateGeneratedContent } from "./generation-validation";
 import { ACCURACY_INSTRUCTIONS, clockContext, applyAccuracy, renderAccuracyItem, verifyAssertions, composeAccuracyFigures } from "./accuracy/engine";
 import { needsPrecisionImage, requiresPrecisionImage, sequenceSpecFromPrompt } from "./accuracy/calendar-sequence";
+import { classroomPosterFromPrompt } from "../shared/classroom-poster";
 import { checkedTemplateAnalysis } from "./template-analysis";
 import sharp from "sharp";
 import PptxGenJS from "pptxgenjs";
@@ -3406,7 +3407,7 @@ This should look like it was designed by a world-class branding agency. Make it 
         switch (type) {
           case "image": {
             onProgress("Preparing your educational image...", 30);
-            const imageResult = await generateImage(prompt, gradeLevel, subject, imageOptions, referenceImage);
+            const imageResult = await generateImage(prompt, gradeLevel, subject, imageOptions, referenceImage, originalPrompt);
             const { logoSources: sources, ...finishedImage } = imageResult;
             logoSources = sources;
             generatedContent = JSON.stringify(finishedImage);
@@ -3549,6 +3550,7 @@ This should look like it was designed by a world-class branding agency. Make it 
         // A fully local calendar-vocabulary render incurs no image-provider cost.
         // Existing product usage limits remain unchanged; never invent a Gemini charge.
         if (type === "image" && parsed.generationMethod === "local-calendar-sequence") estimatedCostCents = 0;
+        if (type === "image" && parsed.generationMethod === "local-classroom-poster") estimatedCostCents = 0;
         let costDescription = `${type} generation: "${title?.substring(0, 50) || prompt.substring(0, 50)}..."`;
         if (type === 'presentation') { const sn = slideCount || 5; estimatedCostCents = sn * 1 + 1; costDescription = `Presentation (${sn} slides): "${title?.substring(0, 50)}..."`; }
         if (type === 'storyboard') { const fc = ({ "30sec":3,"1min":6,"2min":10,"3min":12,"4min":15,"5min":18,"10min":25,"30min":50 } as any)[videoOptions?.length||"1min"]||6; estimatedCostCents = fc*1+1; costDescription = `Storyboard (${fc} frames): "${title?.substring(0,50)}..."`; }
@@ -3863,9 +3865,9 @@ This should look like it was designed by a world-class branding agency. Make it 
 }
 
 // Image generation
-async function generateImage(prompt: string, gradeLevel?: string, subject?: string, options?: ImageOptions, referenceImage?: string) {
-  if (sequenceSpecFromPrompt(prompt) && (!referenceImage || options?.logoMode === "exact")) {
-    return generateEducationalImage(prompt, buildContext(gradeLevel, subject), extractTitle(prompt), options, referenceImage);
+async function generateImage(prompt: string, gradeLevel?: string, subject?: string, options?: ImageOptions, referenceImage?: string, intentPrompt = prompt) {
+  if ((!referenceImage || options?.logoMode === "exact") && (classroomPosterFromPrompt(intentPrompt, buildContext(gradeLevel, subject)) || sequenceSpecFromPrompt(intentPrompt))) {
+    return generateEducationalImage(prompt, buildContext(gradeLevel, subject), extractTitle(intentPrompt), options, referenceImage, undefined, intentPrompt);
   }
   // Existing explicit image edits and exact logos keep their established path.
   // New factual maps/calendars/arithmetic illustrations use data, not painted lettering.
@@ -4763,6 +4765,11 @@ async function generateStoryboard(prompt: string, gradeLevel?: string, subject?:
   const framesWithImages = await Promise.all(
     framesToGenerate.map(async (frame: StoryboardFrame & { image?: string }) => {
       if (frame.imagePrompt) {
+        if (classroomPosterFromPrompt(frame.imagePrompt, buildContext(gradeLevel, subject))) {
+          const precise = await generateImage(frame.imagePrompt, gradeLevel, subject, {style, quality});
+          frame.image = `data:image/png;base64,${precise.b64_json}`;
+          return frame;
+        }
         try {
           const stylePrompt = style === "reallife" 
             ? "Photorealistic, educational photography style"
@@ -5205,6 +5212,13 @@ async function generateMindmap(prompt: string, gradeLevel?: string, subject?: st
 
     const imageResults = await Promise.all(
       imagePrompts.map(async (item) => {
+        if (classroomPosterFromPrompt(item.prompt, buildContext(gradeLevel, subject))) {
+          const precise = await generateImage(item.prompt, gradeLevel, subject, {
+            style: imageStyle === "reallife" ? "reallife" : "animation",
+            quality: (["2d", "3d", "hd", "4k"] as const).find(q => q === imageQuality),
+          });
+          return {key: item.key, url: `data:image/png;base64,${precise.b64_json}`};
+        }
         try {
           const styleAddition = imageStyle === "reallife" 
             ? " Realistic photograph, high quality, professional photography." 

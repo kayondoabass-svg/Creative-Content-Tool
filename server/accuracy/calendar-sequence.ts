@@ -1,6 +1,7 @@
 import { z } from "zod";
 import sharp from "sharp";
 import { escapeXml } from "./geography";
+import { classroomPosterFromPrompt } from "../../shared/classroom-poster";
 
 export const sequenceSchema = z.object({
   kind: z.literal("sequence"),
@@ -76,7 +77,7 @@ export async function renderCalendarSequence(raw: unknown, variation = 0) {
 
 export function requiresPrecisionImage(prompt: string) {
   const countryMap = /\bmaps?\b/i.test(prompt) && !/\b(?:mind|concept)\s+maps?\b/i.test(prompt);
-  return !!sequenceSpecFromPrompt(prompt) || countryMap ||
+  return !!classroomPosterFromPrompt(prompt) || !!sequenceSpecFromPrompt(prompt) || countryMap ||
     /\b(calendars?|multiplication|addition|subtraction|division|arithmetic|maths?|fractions?|times tables?)\b/i.test(prompt) ||
     /\d\s*[+×÷*/−-]\s*\d/.test(prompt);
 }

@@ -3,6 +3,8 @@ import { generateGeminiImage } from "./geminiImageService";
 import { compositeExactLogo, composeImageGrid, prepareExactLogo, resolveLogoPosition } from "./exactLogoService";
 import { verifyImageResult } from "./reference-input";
 import { renderCalendarSequence, sequenceSpecFromPrompt } from "./accuracy/calendar-sequence";
+import { classroomPosterFromPrompt, CLASSROOM_POSTER_NOTICE } from "../shared/classroom-poster";
+import { renderClassroomPoster } from "./accuracy/classroom-poster";
 
 export async function generateEducationalImage(
   prompt: string,
@@ -11,16 +13,24 @@ export async function generateEducationalImage(
   options: ImageOptions = {},
   referenceImage?: string,
   generate = generateGeminiImage,
+  intentPrompt = prompt,
 ) {
   const { style = "animation", quality = "2d", layout = "single" } = options;
   const exact = options.logoMode === "exact";
   const logo = exact ? await prepareExactLogo(referenceImage) : undefined;
   const position = resolveLogoPosition(prompt, options.logoPosition);
-  const sequence = sequenceSpecFromPrompt(prompt);
-  if (sequence && (!referenceImage || exact)) {
+  const sequence = sequenceSpecFromPrompt(intentPrompt);
+  const poster = (!referenceImage || exact) ? classroomPosterFromPrompt(intentPrompt, context) : null;
+  if (poster && sequence) throw new Error("Please create the calendar vocabulary and alphabet/number chart as separate resources.");
+  if ((sequence || poster) && (!referenceImage || exact)) {
     const backgrounds: string[] = [], images: string[] = [];
+    let posterEntries;
     for (let i = 0; i < (layout === "grid" ? 4 : 1); i++) {
-      const figure = await renderCalendarSequence(sequence, i);
+      // Resolution applies to the completed grid, not four separate 4K canvases.
+      // This keeps the bounded local renderer usable on the shared small VPS.
+      const maxEdge = layout === "grid" ? quality === "4k" ? 1920 : quality === "hd" ? 1080 : undefined : undefined;
+      const figure = poster ? await renderClassroomPoster(poster, i, {...options, maxEdge}) : await renderCalendarSequence(sequence, i);
+      if ("entries" in figure) posterEntries = figure.entries;
       const background = figure.image.split(",")[1];
       backgrounds.push(background);
       images.push(logo ? await compositeExactLogo(background, logo, options, position) : background);
@@ -29,9 +39,10 @@ export async function generateEducationalImage(
       title, description: prompt, b64_json: layout === "grid" ? await composeImageGrid(images) : images[0],
       ...(layout === "grid" ? { images } : {}),
       options: { ...options, style, quality, layout, ...(exact ? { resolvedLogoPosition: position } : {}) },
-      accuracyItems: [sequence], language: sequence.locale,
-      generationMethod: "local-calendar-sequence",
-      accuracyWarnings: ["Calendar names and order were typeset by software. This precision resource uses a clear diagram instead of AI-painted photorealistic lettering."],
+      accuracyItems: [poster ?? sequence], language: poster ? "en" : sequence!.locale,
+      generationMethod: poster ? "local-classroom-poster" : "local-calendar-sequence",
+      ...(poster ? {posterEntries} : {}),
+      accuracyWarnings: [poster ? CLASSROOM_POSTER_NOTICE : "Calendar names and order were typeset by software. This precision resource uses a clear diagram instead of AI-painted photorealistic lettering."],
       ...(exact ? { logoSources: { backgrounds, logo: referenceImage! } } : {}),
     };
   }

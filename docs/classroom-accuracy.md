@@ -33,6 +33,26 @@ or publish a document by itself.
 
 ## Supported boundaries
 
+- Number charts: explicit ascending inclusive whole-number ranges within 0–100,
+  including “i need an image about numbers from 1-20”. Ranges are interpreted
+  before arithmetic routing. Negative/decimal ranges, skipped numbers and
+  intentionally partial alphabets require a separate specification.
+- English alphabet charts: fixed A–Z, upper/lower/both case, exactly one reviewed
+  word and associated line illustration per entry. Four-image variations change
+  the presentation, not the alphabet. Subject area may select the Grade 4
+  Social Studies starter bank with explicit symbol definitions. This is editorial
+  vocabulary, not accreditation or a substitute for a local curriculum.
+- The chart is software-composed into the exported PNG, not overlaid only in the
+  browser. Real-life and 3D selections use shaded paper, not claimed photorealistic
+  subject pictures; this limitation is shown before generation. HD and 4K change
+  the completed download's long-edge resolution (including a four-image grid,
+  not four separate 4K canvases). Logo adjustment sources retain the
+  finished chart, and brand originals never go to an image model in exact mode.
+- Explicit reference edits preserve the original edit workflow and are not
+  presented as checked charts. Content/style reference analysis does not override
+  the explicit original number/alphabet request. Unsupported subject/language
+  banks return actionable clarification instead of fabricated labelled artwork.
+
 - Exact rational arithmetic: bounded numeric expressions with addition,
   subtraction, multiplication, division, parentheses and integer powers -12
   through 12. No symbolic algebra, functions, arbitrary code or units inference.
