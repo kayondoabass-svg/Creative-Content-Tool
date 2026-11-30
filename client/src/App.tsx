@@ -59,6 +59,7 @@ import FlashcardsPage from "@/pages/flashcards";
 import LibraryManagePage from "@/pages/library-manage";
 import CareersPage from "@/pages/careers";
 import { useOrganizationSettings } from "@/hooks/use-organization-settings";
+import { AuthenticatedAppShellLayout } from "@/components/authenticated-app-shell-layout";
 
 function PageTracker() {
   const [location] = useLocation();
@@ -352,13 +353,10 @@ function AppShell() {
 
   if (isAuthenticated) {
     return (
-      <div className="flex flex-col h-[100dvh] w-full bg-background overflow-hidden">
-        <HeaderWithLogo />
-        <main className="flex-1 overflow-y-auto min-h-0">
-          <PageTracker />
-          <Router />
-        </main>
-      </div>
+      <AuthenticatedAppShellLayout header={<HeaderWithLogo />}>
+        <PageTracker />
+        <Router />
+      </AuthenticatedAppShellLayout>
     );
   }
 

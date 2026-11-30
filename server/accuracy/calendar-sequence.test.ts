@@ -48,7 +48,9 @@ test("actual educational image service produces complete software-rendered PNGs 
   const bytes = Buffer.from(image.b64_json, "base64");
   assert.equal(bytes.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
   assert.equal((await sharp(bytes).metadata()).width, 1000);
-  assert.equal(image.accuracyItems?.[0].sequence, "weekdays");
+  const item = image.accuracyItems?.[0];
+  assert(item?.kind === "sequence");
+  assert.equal(item.sequence, "weekdays");
   assert.equal(image.generationMethod, "local-calendar-sequence");
   assert.match(image.accuracyWarnings![0], /diagram instead of AI-painted/);
   assert.equal(sequenceSpecFromPrompt("Days of the week wheel starting on Sunday")?.weekStartsOn, 0);
@@ -76,7 +78,7 @@ test("precision sequences persist in saved lesson/worksheet image fields and exp
 
 test("main image, slide and worksheet image entry points invoke the precision router", () => {
   const source = readFileSync("server/routes.ts", "utf8");
-  assert.match(source, /sequenceSpecFromPrompt\(prompt\).*options\?\.logoMode === "exact"/);
+  assert.match(source, /options\?\.logoMode === "exact".*classroomPosterFromPrompt.*sequenceSpecFromPrompt\(intentPrompt\)/);
   for (const variable of ["prompt", "task.prompt", "imagePrompt"])
     assert.ok(source.includes(`needsPrecisionImage(${variable})`));
   assert.match(source, /parsed\.generationMethod === "local-calendar-sequence"\) estimatedCostCents = 0/);

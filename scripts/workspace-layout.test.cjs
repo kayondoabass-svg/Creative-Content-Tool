@@ -44,7 +44,8 @@ test("workspace uses natural height and the shell page scroll instead of a neste
 });
 
 test("history content stays bounded above the footer instead of stretching the page", () => {
-  assert.ok(classes("home-workspace-history").includes("relative"));
+  assert.ok(classes("home-workspace-history").includes("sticky"));
+  assert.ok(classes("home-workspace-history").includes("max-h-[calc(100dvh-4rem)]"));
   assert.ok(classes("home-workspace-history").includes("overflow-hidden"));
   assert.ok(classes("home-workspace-history-panel").includes("absolute"));
   assert.ok(classes("home-workspace-history-panel").includes("inset-0"));

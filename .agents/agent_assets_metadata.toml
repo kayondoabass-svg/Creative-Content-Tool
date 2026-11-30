@@ -480,3 +480,59 @@ mtime_ms = 1795975013661
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/7a52abfe-927b-4852-a09f-0a5a22c92e3e/36b702e6-57da-41e6-8629-4e5933b3bf47"
 storage_version_token = "1795975264006480"
 content_type = "image/png"
+
+[[outputs]]
+id = "22HYVjt514kFhff2UIypW"
+uri = "file://generated-artifacts/poster-repair-proof/numbers-1-to-20.png"
+type = "image"
+title = "Numbers 1–20 — actual exported PNG"
+description = "Generated through the repaired educational-image service from your exact numbers request, without an image-model call."
+logical_id = "116139bd-11c5-44b7-96c8-fcc1a641c436"
+content_hash = "sha256:be018f090c67964797ae7293e6bfc8eedcfe7ea7346731eab1647d4e30e614f8"
+size = 93419
+mtime_ms = 1795996550027
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/116139bd-11c5-44b7-96c8-fcc1a641c436/8b1cea3b-84ed-4cd2-a476-665e411c02a5"
+storage_version_token = "1795997447408520"
+content_type = "image/png"
+
+[[outputs]]
+id = "f7cTCeh585mzEMHMfhmNG"
+uri = "file://generated-artifacts/poster-repair-proof/english-alphabet.png"
+type = "image"
+title = "English alphabet — actual exported PNG"
+description = "A–Z once each, with software-set upper/lowercase labels and fixed word–illustration associations."
+logical_id = "ab65899f-0d2e-4a4d-aa41-f26d6796982c"
+content_hash = "sha256:9f1c96461bb0fe8ba8027d9fa43979ea5234783d1ee686fb2a85137ca68b400c"
+size = 200046
+mtime_ms = 1795997345535
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/ab65899f-0d2e-4a4d-aa41-f26d6796982c/889a62e1-c086-413c-9193-239e79414376"
+storage_version_token = "1795997448705507"
+content_type = "image/png"
+
+[[outputs]]
+id = "KGpgNWfIvtcjVAQB-oVW1"
+uri = "file://generated-artifacts/poster-repair-proof/social-studies-alphabet.png"
+type = "image"
+title = "Social-studies alphabet — actual exported PNG"
+description = "Grade 4 starter vocabulary with explicit definitions and instructional symbols. Review for your local curriculum; not an official curriculum endorsement."
+logical_id = "0cfcd6ca-62a0-4b77-a3d3-0868551a7f91"
+content_hash = "sha256:fc1abc3c29be075102b96c1c9f188efc2fcc546cb53762572ff2cfb0ee767f67"
+size = 296258
+mtime_ms = 1795996550299
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/0cfcd6ca-62a0-4b77-a3d3-0868551a7f91/7f7b496d-dd10-4f72-b143-a3053a1ffaf0"
+storage_version_token = "1795997450025168"
+content_type = "image/png"
+
+[[outputs]]
+id = "nrxP7rB3T_hSNtRd5QkFZ"
+uri = "file://generated-artifacts/poster-repair-proof/numbers-1-to-100.png"
+type = "image"
+title = "Full-range number chart — 4K exported PNG"
+description = "Numbers 1–100 once each, with fitted English names. Regression checks also measured every label from 0–100 and exercised Reading and Language Arts through the image service."
+logical_id = "3db648a6-167e-4dbe-abbb-158cbf7c19d2"
+content_hash = "sha256:88ac055418420b403c46ee2259939ab17d1867c6f5d8d71855bdcc11622b9210"
+size = 1043854
+mtime_ms = 1795997796087
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/3db648a6-167e-4dbe-abbb-158cbf7c19d2/f8b08967-5ccc-426c-862b-755d3cf36906"
+storage_version_token = "1795998046249998"
+content_type = "image/png"
