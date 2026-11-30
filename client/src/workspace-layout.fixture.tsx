@@ -13,8 +13,9 @@ declare global {
 }
 
 const params = new URLSearchParams(window.location.search);
-const contentLength = params.get("content") === "long" ? "long" : "short";
+const contentLength = params.get("content") === "long" ? "long" : params.get("content") === "minimal" ? "minimal" : "short";
 const historyCount = Number(params.get("history") || 0);
+const naturalDocumentFlow = params.get("flow") !== "internal";
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
 });
@@ -31,6 +32,9 @@ const fixtureUser = {
   subscriptionStatus: null,
   emailVerified: true,
 };
+// Start with a settled fixture identity so Home cannot remount between the
+// scroll operation and measurements when Chromium's virtual clock advances.
+queryClient.setQueryData(["/api/auth/me"], fixtureUser);
 
 const fixtureHistory = Array.from({ length: historyCount }, (_, index) => ({
   id: index + 1,
@@ -103,18 +107,26 @@ function LayoutFixture() {
         mobileHistory?.querySelector<HTMLElement>(".overflow-y-auto") ||
         mobileHistory ||
         history?.querySelector<HTMLElement>(".overflow-y-auto");
-      const initialScrollTop = scrollport.scrollTop;
-      scrollport.scrollTop = scrollport.scrollHeight;
+      const documentFlow = shell.dataset.layoutFlow === "document";
+      const pageScroller = documentFlow
+        ? document.scrollingElement as HTMLElement
+        : scrollport;
+      const initialScrollTop = pageScroller.scrollTop;
+      pageScroller.scrollTop = pageScroller.scrollHeight;
 
       // A short timer works in headless virtual-time runs too, where an
       // offscreen animation frame can be suspended indefinitely.
       window.setTimeout(() => {
         const afterScroll = {
-          scrollTop: scrollport.scrollTop,
-          scrollHeight: scrollport.scrollHeight,
-          clientHeight: scrollport.clientHeight,
+          scrollTop: pageScroller.scrollTop,
+          scrollHeight: pageScroller.scrollHeight,
+          clientHeight: pageScroller.clientHeight,
           footerBottom: footer.getBoundingClientRect().bottom,
-          viewportBottom: scrollport.getBoundingClientRect().bottom,
+          viewportBottom: documentFlow ? window.innerHeight : scrollport.getBoundingClientRect().bottom,
+          documentBottomGap: pageScroller.scrollHeight -
+            (footer.getBoundingClientRect().bottom + pageScroller.scrollTop),
+          bodyScrollHeight: document.documentElement.scrollHeight,
+          bodyClientHeight: document.documentElement.clientHeight,
         };
         const mobile = window.matchMedia("(max-width: 1023px)").matches;
         const footerBox = box(footer);
@@ -130,13 +142,22 @@ function LayoutFixture() {
           footerFollowsColumns: footerBox.top >= columnsBox.bottom - 1,
           footerSpansWorkspace: Math.abs(footerBox.width - workspaceBox.width) < 1,
           footerHasNaturalHeight: footerBox.height > 250,
-          footerReachableByPageScroll: afterScroll.scrollHeight <= afterScroll.clientHeight ||
-            afterScroll.footerBottom <= afterScroll.viewportBottom + 1,
+          footerReachableByPageScroll: afterScroll.footerBottom <= afterScroll.viewportBottom + 1,
+          documentEndsAtFooter: documentFlow
+            ? Math.abs(afterScroll.documentBottomGap) <= 1
+            : true,
           historyEndsAboveFooter: !historyBox || getComputedStyle(history!).display === "none" ||
             historyBox.bottom <= footerBox.top + 1,
           historyIsScrollableWhenPopulated: historyCount < 8 || !historyScroll || historyScroll.scrollable,
-          shellHasSinglePageScrollport: getComputedStyle(shell).overflowY === "hidden" &&
-            getComputedStyle(scrollport).overflowY === "auto",
+          shellUsesNaturalDocumentFlowWhenRequested: documentFlow
+            ? getComputedStyle(shell).overflowY === "visible" &&
+              getComputedStyle(scrollport).overflowY === "visible"
+            : shell.dataset.layoutFlow === "internal",
+          shellKeepsInternalScrollWhenRequested: documentFlow ||
+            (shell.dataset.layoutFlow === "internal" &&
+              getComputedStyle(shell).overflowY === "hidden" &&
+              getComputedStyle(scrollport).overflowY === "auto"),
+          noBodyExtraScroll: !documentFlow || Math.abs(afterScroll.documentBottomGap) <= 1,
           pageWasScrollableToFooter: afterScroll.scrollTop >= initialScrollTop,
         };
         window.__workspaceLayoutResult = {
@@ -153,6 +174,7 @@ function LayoutFixture() {
           history: historyBox,
           historyScroll,
           afterScroll,
+          documentFlow,
           checks,
           passed: Object.values(checks).every(Boolean),
         };
@@ -170,6 +192,9 @@ function LayoutFixture() {
   return (
     <>
       <style>{`
+        html[data-fixture-content="minimal"] [data-testid="home-workspace-main"] > div {
+          display: none;
+        }
         html[data-fixture-content="long"] [data-testid="home-workspace-main"]::after {
           content: "";
           display: block;
@@ -185,7 +210,8 @@ function LayoutFixture() {
         }
       `}</style>
       <AuthenticatedAppShellLayout
-        header={<header className="h-16 shrink-0 border-b bg-card px-5 py-4">BrightBoard · fixture header</header>}
+        header={<header className="sticky top-0 z-50 h-16 shrink-0 border-b bg-card px-5 py-4">BrightBoard · fixture header</header>}
+        naturalDocumentFlow={naturalDocumentFlow}
       >
         <Home />
       </AuthenticatedAppShellLayout>

@@ -353,7 +353,10 @@ function AppShell() {
 
   if (isAuthenticated) {
     return (
-      <AuthenticatedAppShellLayout header={<HeaderWithLogo />}>
+      <AuthenticatedAppShellLayout
+        header={<HeaderWithLogo />}
+        naturalDocumentFlow={location === "/"}
+      >
         <PageTracker />
         <Router />
       </AuthenticatedAppShellLayout>
