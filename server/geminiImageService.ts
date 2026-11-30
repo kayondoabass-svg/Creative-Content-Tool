@@ -13,6 +13,7 @@
 import { generationDeadline, generationAbortSignal, recordImageGeneration } from "./generation-budget";
 import sharp from "sharp";
 import { withImageSlot } from "./image-jobs";
+import {generationFetch} from "./generation-fetch";
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 const FETCH_TIMEOUT_MS = 10_000; // 10s per model — fail fast, move on
 
@@ -26,7 +27,7 @@ async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = FETC
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const sharedSignal = generationAbortSignal();
   try {
-    const response = await request(url, { ...init, signal: sharedSignal ? AbortSignal.any([controller.signal, sharedSignal]) : controller.signal });
+    const response = await generationFetch(url, { ...init, signal: sharedSignal ? AbortSignal.any([controller.signal, sharedSignal]) : controller.signal }, request);
     if (!response.ok) {
       await response.body?.cancel();
       return {ok: false, status: response.status};

@@ -1,5 +1,6 @@
 import type { Express, Request, Response } from "express";
 import { chatStorage } from "./storage";
+import {generationFetch} from "../../generation-fetch";
 
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 const CHAT_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.0-flash-lite"];
@@ -77,7 +78,7 @@ export function registerChatRoutes(app: Express): void {
 
       for (const model of tryModels) {
         try {
-          const resp = await fetch(`${GEMINI_BASE}/${model}:generateContent?key=${apiKey}`, {
+          const resp = await generationFetch(`${GEMINI_BASE}/${model}:generateContent?key=${apiKey}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body,

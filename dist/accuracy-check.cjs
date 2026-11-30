@@ -37597,10 +37597,10 @@ function mergeDefs(...defs) {
 function cloneDef(schema) {
   return mergeDefs(schema._zod.def);
 }
-function getElementAtPath(obj, path3) {
-  if (!path3)
+function getElementAtPath(obj, path4) {
+  if (!path4)
     return obj;
-  return path3.reduce((acc, key) => acc?.[key], obj);
+  return path4.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -37940,11 +37940,11 @@ function explicitlyAborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path3, issues) {
+function prefixIssues(path4, issues) {
   return issues.map((iss) => {
     var _a3;
     (_a3 = iss).path ?? (_a3.path = []);
-    iss.path.unshift(path3);
+    iss.path.unshift(path4);
     return iss;
   });
 }
@@ -38406,16 +38406,16 @@ function flattenError(error62, mapper = (issue2) => issue2.message) {
 }
 function formatError(error62, mapper = (issue2) => issue2.message) {
   const fieldErrors = { _errors: [] };
-  const processError = (error63, path3 = []) => {
+  const processError = (error63, path4 = []) => {
     for (const issue2 of error63.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path3, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path4, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path3, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path4, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path3, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path4, ...issue2.path]);
       } else {
-        const fullpath = [...path3, ...issue2.path];
+        const fullpath = [...path4, ...issue2.path];
         if (fullpath.length === 0) {
           fieldErrors._errors.push(mapper(issue2));
         } else {
@@ -38454,17 +38454,17 @@ function formatError(error62, mapper = (issue2) => issue2.message) {
 }
 function treeifyError(error62, mapper = (issue2) => issue2.message) {
   const result = { errors: [] };
-  const processError = (error63, path3 = []) => {
+  const processError = (error63, path4 = []) => {
     var _a3;
     for (const issue2 of error63.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path3, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path4, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path3, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path4, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path3, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path4, ...issue2.path]);
       } else {
-        const fullpath = [...path3, ...issue2.path];
+        const fullpath = [...path4, ...issue2.path];
         if (fullpath.length === 0) {
           result.errors.push(mapper(issue2));
           continue;
@@ -38503,8 +38503,8 @@ function treeifyError(error62, mapper = (issue2) => issue2.message) {
 }
 function toDotPath(_path) {
   const segs = [];
-  const path3 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
-  for (const seg of path3) {
+  const path4 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
+  for (const seg of path4) {
     if (typeof seg === "number")
       segs.push(`[${seg}]`);
     else if (typeof seg === "symbol")
@@ -55642,13 +55642,13 @@ function resolveRef(ref, ctx) {
   if (!ref.startsWith("#")) {
     throw new Error("External $ref is not supported, only local refs (#/...) are allowed");
   }
-  const path3 = ref.slice(1).split("/").filter(Boolean);
-  if (path3.length === 0) {
+  const path4 = ref.slice(1).split("/").filter(Boolean);
+  if (path4.length === 0) {
     return ctx.rootSchema;
   }
   const defsKey = ctx.version === "draft-2020-12" ? "$defs" : "definitions";
-  if (path3[0] === defsKey) {
-    const key = path3[1] === void 0 ? void 0 : decodeJSONPointerSegment(path3[1]);
+  if (path4[0] === defsKey) {
+    const key = path4[1] === void 0 ? void 0 : decodeJSONPointerSegment(path4[1]);
     if (!key || !ctx.defs[key]) {
       throw new Error(`Reference not found: ${ref}`);
     }
@@ -57635,46 +57635,46 @@ function appendRound(digits) {
 }
 function index(projection2, context) {
   let digits = 3, pointRadius = 4.5, projectionStream, contextStream;
-  function path3(object2) {
+  function path4(object2) {
     if (object2) {
       if (typeof pointRadius === "function") contextStream.pointRadius(+pointRadius.apply(this, arguments));
       geoStream(object2, projectionStream(contextStream));
     }
     return contextStream.result();
   }
-  path3.area = function(object2) {
+  path4.area = function(object2) {
     geoStream(object2, projectionStream(areaStream));
     return areaStream.result();
   };
-  path3.measure = function(object2) {
+  path4.measure = function(object2) {
     geoStream(object2, projectionStream(lengthStream));
     return lengthStream.result();
   };
-  path3.bounds = function(object2) {
+  path4.bounds = function(object2) {
     geoStream(object2, projectionStream(boundsStream));
     return boundsStream.result();
   };
-  path3.centroid = function(object2) {
+  path4.centroid = function(object2) {
     geoStream(object2, projectionStream(centroidStream));
     return centroidStream.result();
   };
-  path3.projection = function(_) {
+  path4.projection = function(_) {
     if (!arguments.length) return projection2;
     projectionStream = _ == null ? (projection2 = null, identity$1) : (projection2 = _).stream;
-    return path3;
+    return path4;
   };
-  path3.context = function(_) {
+  path4.context = function(_) {
     if (!arguments.length) return context;
     contextStream = _ == null ? (context = null, new PathString(digits)) : new PathContext(context = _);
     if (typeof pointRadius !== "function") contextStream.pointRadius(pointRadius);
-    return path3;
+    return path4;
   };
-  path3.pointRadius = function(_) {
+  path4.pointRadius = function(_) {
     if (!arguments.length) return pointRadius;
     pointRadius = typeof _ === "function" ? _ : (contextStream.pointRadius(+_), +_);
-    return path3;
+    return path4;
   };
-  path3.digits = function(_) {
+  path4.digits = function(_) {
     if (!arguments.length) return digits;
     if (_ == null) digits = null;
     else {
@@ -57683,9 +57683,9 @@ function index(projection2, context) {
       digits = d;
     }
     if (context === null) contextStream = new PathString(digits);
-    return path3;
+    return path4;
   };
-  return path3.projection(projection2).digits(digits).context(context);
+  return path4.projection(projection2).digits(digits).context(context);
 }
 function transformer(methods) {
   return function(stream) {
@@ -58428,6 +58428,10 @@ var import_node_async_hooks = require("node:async_hooks");
 var deadlines = new import_node_async_hooks.AsyncLocalStorage();
 var generationDeadline = () => deadlines.getStore()?.abort.signal.aborted ? 0 : deadlines.getStore()?.deadline ?? Infinity;
 var generationAbortSignal = () => deadlines.getStore()?.abort.signal;
+function currentGenerationInfo() {
+  const context = deadlines.getStore();
+  return context ? { jobId: context.jobId, contentType: context.contentType } : {};
+}
 function recordImageGeneration() {
   const context = deadlines.getStore();
   if (context) context.imageCalls++;
@@ -58473,6 +58477,142 @@ async function withImageSlot(work, weight = 1) {
 }
 var processing = Promise.resolve();
 
+// server/service-alerts.ts
+var import_node_crypto = require("node:crypto");
+var import_node_fs3 = require("node:fs");
+var import_node_path3 = __toESM(require("node:path"), 1);
+var ALERT_WINDOW_MS = 30 * 60 * 1e3;
+var tools = /* @__PURE__ */ new Set(["image", "presentation", "storyboard", "mindmap", "worksheet", "text", "activity", "logo", "reference", "audio", "chat"]);
+var creditReasons = /* @__PURE__ */ new Set(["insufficient_credit", "billing_disabled"]);
+var memoryReasons = /* @__PURE__ */ new Set(["pressure", "heap_failure", "pm2_memory_restart", "kernel_oom"]);
+function sanitizeServiceAlert(input2) {
+  const at = new Date(input2.at);
+  if (!Number.isFinite(at.getTime())) throw new Error("Invalid alert time");
+  if (input2.kind === "api-credit") {
+    if (input2.provider !== "Gemini" || !creditReasons.has(input2.reason)) throw new Error("Invalid credit alert");
+    return {
+      kind: input2.kind,
+      at: at.toISOString(),
+      provider: "Gemini",
+      reason: input2.reason,
+      ...input2.contentType && tools.has(input2.contentType) ? { contentType: input2.contentType } : {},
+      ...input2.jobId && /^[a-f0-9-]{36}$/i.test(input2.jobId) ? { jobId: input2.jobId } : {}
+    };
+  }
+  if (input2.kind !== "memory" || !memoryReasons.has(input2.reason) || !Number.isFinite(input2.limitMB) || input2.limitMB <= 0 || !["online", "unavailable"].includes(input2.serviceStatus)) throw new Error("Invalid memory alert");
+  return {
+    kind: "memory",
+    at: at.toISOString(),
+    reason: input2.reason,
+    limitMB: Math.round(input2.limitMB),
+    serviceStatus: input2.serviceStatus,
+    ...Number.isFinite(input2.memoryMB) && input2.memoryMB >= 0 ? { memoryMB: Math.round(input2.memoryMB) } : {}
+  };
+}
+function classifyCreditFailure(status, body) {
+  if (![400, 402, 403, 429].includes(status) || !body || typeof body !== "object") return;
+  const error62 = body.error;
+  if (!error62 || typeof error62 !== "object") return;
+  const reasons = [error62.code, error62.type, ...Array.isArray(error62.details) ? error62.details.map((d) => d?.reason) : []].filter((v) => typeof v === "string").map((v) => v.toLowerCase());
+  if (reasons.some((v) => ["billing_disabled", "billing_not_active", "billing_account_disabled", "billing_account_closed", "billing_hard_limit_reached"].includes(v))) return "billing_disabled";
+  if (reasons.some((v) => ["insufficient_quota", "insufficient_credit", "insufficient_credits", "credit_balance_exhausted", "credits_exhausted"].includes(v))) return "insufficient_credit";
+  const message = typeof error62.message === "string" ? error62.message.slice(0, 8e3).toLowerCase() : "";
+  if (/\b(?:credit balance|credits?) (?:is |are |has been )?(?:exhausted|depleted|insufficient)\b|\binsufficient (?:funds|credits?|credit balance)\b|\brun out of (?:api )?credits?\b/.test(message)) return "insufficient_credit";
+  if (/\bbilling (?:is |has been )?(?:disabled|inactive|suspended)\b|\bbilling account (?:is |has been )?(?:closed|disabled|suspended)\b/.test(message)) return "billing_disabled";
+}
+function alertDirectory() {
+  return import_node_path3.default.resolve(process.cwd(), ".private/operational-alerts");
+}
+function prepareAlertDirectory(directory = alertDirectory()) {
+  (0, import_node_fs3.mkdirSync)(import_node_path3.default.dirname(directory), { recursive: true, mode: 448 });
+  (0, import_node_fs3.mkdirSync)(directory, { recursive: true, mode: 448 });
+  if ((0, import_node_fs3.lstatSync)(directory).isSymbolicLink() || !(0, import_node_fs3.lstatSync)(directory).isDirectory()) throw new Error("Unsafe alert directory");
+  (0, import_node_fs3.chmodSync)(directory, 448);
+  return directory;
+}
+function enqueueServiceAlert(input2, directory = alertDirectory(), now = Date.now()) {
+  const event = sanitizeServiceAlert(input2);
+  prepareAlertDirectory(directory);
+  const category = event.kind === "api-credit" ? `credit:${event.provider}` : event.reason === "pressure" ? "memory-warning" : "memory-failure";
+  const id = (0, import_node_crypto.createHash)("sha256").update(`${category}:${Math.floor(now / ALERT_WINDOW_MS)}`).digest("hex");
+  const marker = import_node_path3.default.join(directory, `${id}.seen`);
+  try {
+    const fd = (0, import_node_fs3.openSync)(marker, import_node_fs3.constants.O_CREAT | import_node_fs3.constants.O_EXCL | import_node_fs3.constants.O_WRONLY | import_node_fs3.constants.O_NOFOLLOW, 384);
+    (0, import_node_fs3.closeSync)(fd);
+  } catch (error62) {
+    if (error62.code === "EEXIST") return false;
+    throw error62;
+  }
+  const temp = import_node_path3.default.join(directory, `.event-${(0, import_node_crypto.randomUUID)()}.tmp`);
+  try {
+    (0, import_node_fs3.writeFileSync)(temp, JSON.stringify({ id, event, attempts: 0 }), { mode: 384, flag: "wx" });
+    (0, import_node_fs3.linkSync)(temp, import_node_path3.default.join(directory, `${id}.pending`));
+    return true;
+  } catch (error62) {
+    try {
+      (0, import_node_fs3.unlinkSync)(marker);
+    } catch {
+    }
+    throw error62;
+  } finally {
+    try {
+      (0, import_node_fs3.unlinkSync)(temp);
+    } catch {
+    }
+  }
+}
+
+// server/generation-fetch.ts
+async function errorBody(response) {
+  const reader = response.clone().body?.getReader();
+  if (!reader) return;
+  let timer;
+  try {
+    const read = async () => {
+      const chunks = [];
+      let total = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > 32 * 1024) return;
+        chunks.push(value);
+      }
+      return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    };
+    return await Promise.race([read(), new Promise((resolve) => {
+      timer = setTimeout(() => resolve(void 0), 1e3);
+    })]);
+  } catch {
+    return;
+  } finally {
+    if (timer) clearTimeout(timer);
+    void reader.cancel().catch(() => {
+    });
+  }
+}
+async function generationFetch(input2, init, request = fetch, report = enqueueServiceAlert) {
+  const response = await request(input2, init);
+  if (![400, 402, 403, 429].includes(response.status)) return response;
+  let url2;
+  try {
+    url2 = new URL(typeof input2 === "string" ? input2 : input2 instanceof URL ? input2.href : input2.url);
+  } catch {
+    return response;
+  }
+  if (url2.hostname !== "generativelanguage.googleapis.com" || url2.protocol !== "https:") return response;
+  const reason = classifyCreditFailure(response.status, await errorBody(response));
+  if (reason) {
+    const info = currentGenerationInfo();
+    try {
+      report({ kind: "api-credit", at: (/* @__PURE__ */ new Date()).toISOString(), provider: "Gemini", reason, ...info });
+    } catch {
+      console.error("[FounderAlerts] Could not save an API-credit alert; private details suppressed.");
+    }
+  }
+  return response;
+}
+
 // server/geminiImageService.ts
 var GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 var FETCH_TIMEOUT_MS = 1e4;
@@ -58481,7 +58621,7 @@ async function fetchWithTimeout(url2, init, timeoutMs = FETCH_TIMEOUT_MS, reques
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const sharedSignal = generationAbortSignal();
   try {
-    const response = await request(url2, { ...init, signal: sharedSignal ? AbortSignal.any([controller.signal, sharedSignal]) : controller.signal });
+    const response = await generationFetch(url2, { ...init, signal: sharedSignal ? AbortSignal.any([controller.signal, sharedSignal]) : controller.signal }, request);
     if (!response.ok) {
       await response.body?.cancel();
       return { ok: false, status: response.status };
@@ -58620,14 +58760,14 @@ function imageProviderSettings(options) {
 
 // server/reference-input.ts
 var import_sharp4 = __toESM(require("sharp"), 1);
-var import_node_crypto = require("node:crypto");
+var import_node_crypto2 = require("node:crypto");
 var MAX_BYTES = 10 * 1024 * 1024;
 async function fingerprint(base643) {
   const bytes = Buffer.from(base643.replace(/^data:image\/[^;]+;base64,/, "").replace(/\s/g, ""), "base64");
   const decoded = (0, import_sharp4.default)(bytes, { limitInputPixels: 4e7 }).rotate().toColourspace("srgb").ensureAlpha();
   const { data, info } = await decoded.raw().toBuffer({ resolveWithObject: true });
   const thumb = await (0, import_sharp4.default)(bytes, { limitInputPixels: 4e7 }).rotate().resize(32, 32, { fit: "fill" }).greyscale().raw().toBuffer();
-  return { hash: (0, import_node_crypto.createHash)("sha256").update(`${info.width}:${info.height}:`).update(data).digest("hex"), thumb };
+  return { hash: (0, import_node_crypto2.createHash)("sha256").update(`${info.width}:${info.height}:`).update(data).digest("hex"), thumb };
 }
 async function verifyImageResult(generated, reference, previous = []) {
   if (!reference && previous.length === 0) {
