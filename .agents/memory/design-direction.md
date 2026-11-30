@@ -26,3 +26,9 @@ For footer corrections, leave the public homepage footer unchanged. The signed-i
 **Why:** The user repeatedly supplied screenshots of the signed-in clipping/blank-space problem and explicitly said the homepage footer was fine.
 
 **How to apply:** Check the complete page boundary and both columns against the attachment, including short content and dark mode; reaching the bottom of an inner scroll pane alone is not sufficient evidence.
+
+Leave the corrected footer and its scrolling layout unchanged unless the user explicitly asks to change them.
+
+**Why:** After the footer release, the user said, “NOW HOPE YOU DONT TAMPER WITHIT AGAIN.”
+
+**How to apply:** Preserve this layout during unrelated work.
