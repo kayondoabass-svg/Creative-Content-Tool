@@ -43,11 +43,11 @@ The built `dist/` folder (dist/index.cjs, dist/public/) is committed to the repo
 - 2 GB swapfile active at /swapfile (already set up)
 - Use `--ignore-scripts --no-audit` to skip fluent-ffmpeg post-install hang
 
-BrightBoard's external PM2 configuration has a 300 MB memory-restart threshold. Do not raise it implicitly to accommodate image generation or assume available swap prevents application restarts.
+Founder-provided VPS diagnostics dated 2026-11-30 UTC show that the founder changed BrightBoard's external PM2 memory-restart threshold to 600 MiB and Node's old-space heap limit to 512 MiB. These supersede the earlier 300 MiB / 280 MiB limits; do not automatically restore the old settings.
 
-**Why:** User-provided diagnostics confirmed the threshold and heap-failure indicators after a generation disappeared during a restart. Other websites share the same small VPS.
+**Why:** The founder reported fixing the server and supplied PM2 output confirming the new settings after memory-limit restarts. These external settings are not reliably discoverable from repository configuration. Other websites still share the small VPS.
 
-**How to apply:** Bound native image/document working memory and queued work first, preserve requested paid pixel dimensions, and distinguish interrupted work from missing or expired saved creations. Ask before changing the shared server's resource allocation.
+**How to apply:** Preserve the founder's installed settings during future releases; ask before changing resource allocation further. Continue bounding native image/document working memory and queued work, preserve requested paid pixel dimensions, and distinguish interrupted work from missing or expired saved creations. Increased limits and healthy idle readings do not establish high-resolution workload safety.
 
 ## node_modules corruption
 If npm install fails with ENOTEMPTY, run:
