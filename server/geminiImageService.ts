@@ -14,6 +14,7 @@ import { generationDeadline, generationAbortSignal, recordImageGeneration } from
 import sharp from "sharp";
 import { withImageSlot } from "./image-jobs";
 import {generationFetch} from "./generation-fetch";
+import {recordImageDimensions} from "./spending/observer";
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 const FETCH_TIMEOUT_MS = 10_000; // 10s per model — fail fast, move on
 
@@ -22,12 +23,12 @@ export type ImageGenerationSettings = {
   aspectRatio?: "1:1" | "4:3" | "3:4" | "16:9" | "9:16";
 };
 
-async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = FETCH_TIMEOUT_MS, request: typeof fetch = fetch): Promise<{ok: boolean; status: number; data?: any}> {
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = FETCH_TIMEOUT_MS, request: typeof fetch = fetch, imageSize?: string): Promise<{ok: boolean; status: number; data?: any}> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const sharedSignal = generationAbortSignal();
   try {
-    const response = await generationFetch(url, { ...init, signal: sharedSignal ? AbortSignal.any([controller.signal, sharedSignal]) : controller.signal }, request);
+    const response = await generationFetch(url, { ...init, signal: sharedSignal ? AbortSignal.any([controller.signal, sharedSignal]) : controller.signal }, request, undefined, {stage:"artwork",imageSize});
     if (!response.ok) {
       await response.body?.cancel();
       return {ok: false, status: response.status};
@@ -89,7 +90,7 @@ return async function generateGeminiImage(
             } : {}),
           },
         }),
-      }, Math.max(1, Math.min(nativeResolution ? 75_000 : referenceImage || settings.imageSize ? 45_000 : FETCH_TIMEOUT_MS, deadline - Date.now())), dependencies.request);
+      }, Math.max(1, Math.min(nativeResolution ? 75_000 : referenceImage || settings.imageSize ? 45_000 : FETCH_TIMEOUT_MS, deadline - Date.now())), dependencies.request, settings.imageSize);
 
       if (!resp.ok) {
         console.warn(`[ImageGen] ${model} HTTP ${resp.status}`);
@@ -104,6 +105,7 @@ return async function generateGeminiImage(
       if (imgPart?.inlineData?.data) {
         const imageBytes = Buffer.from(imgPart.inlineData.data, "base64");
         const size = await sharp(imageBytes, {limitInputPixels: 40_000_000}).metadata();
+        await recordImageDimensions(data, size.width, size.height);
         if (!["png", "jpeg", "webp"].includes(size.format || "")) throw new Error("The provider did not return a supported raster image.");
         const minimum = settings.imageSize === "4K" ? 3840 : settings.imageSize === "2K" ? 1920 : settings.imageSize === "1K" ? 960 : 0;
         if (minimum) {

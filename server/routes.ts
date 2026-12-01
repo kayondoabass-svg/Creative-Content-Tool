@@ -102,6 +102,8 @@ import { registerAfroSessionRoutes } from "./afroaiSessionRoutes";
 import { registerReferralRoutes } from "./referral-routes";
 import { attachSignupReferral, captureReferral } from "./referral-attribution";
 import { db } from "./db";
+import {registerSpending} from "./spending/routes";
+import {expenseBounds} from "./spending/expense-filter";
 import { users, featureUsage, loginEvents, pageViews, expenses, insertExpenseSchema, expenseCategories, generatedContent, affiliates, payments, type Expense, type InsertExpense } from "@shared/schema";
 import * as pesapalService from "./pesapalService";
 import { registerPaymentCheckoutRoutes } from "./payment-checkout";
@@ -179,7 +181,7 @@ async function geminiCreate(opts: {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
           signal: AbortSignal.timeout(Math.min(25_000, Math.max(1, deadline - Date.now()))),
-        });
+        }, fetch, undefined, {stage:"text-planning"});
         const json = await resp.json() as any;
         if (!resp.ok) {
           const code = json?.error?.code || resp.status;
@@ -1394,6 +1396,7 @@ ${pages.map(p => `  <url>
   }
 
   registerTVDownloadRoutes(app, isOwnerMiddleware);
+  const spendingStore = await registerSpending(app, isOwnerMiddleware, pool);
   registerTVLibraryRoutes(app, new TVLibraryStore(pool), customAuth.getUserById);
   registerManagedCatalog(app, { accounts: new CatalogAccountStore(pool), store: new CatalogStore(), user: customAuth.getUserById });
   registerFounderReview(app, {
@@ -3576,21 +3579,14 @@ This should look like it was designed by a world-class branding agency. Make it 
 
         await paymentService.trackFeatureUsage(userId, type);
 
-        // Log costs
-        // Gemini 2.5 Flash pricing: ~$0.15/1M input tokens, ~$0.60/1M output tokens
-        // Image gen (Imagen 4 Fast): ~$0.04/image. All values in cents.
-        const costMap: Record<string, number> = { image: 4, text: 1, activity: 1, worksheet: 1, mindmap: 2 };
-        let estimatedCostCents = costMap[type] ?? 1;
         const imageCalls = generatedImageCount();
-        if (imageCalls) estimatedCostCents = imageCalls * 4 + (type === "image" ? 0 : 1);
-        // A fully local calendar-vocabulary render incurs no image-provider cost.
-        // Existing product usage limits remain unchanged; never invent a Gemini charge.
-        if (type === "image" && parsed.generationMethod === "local-calendar-sequence") estimatedCostCents = 0;
-        if (type === "image" && parsed.generationMethod === "local-classroom-poster") estimatedCostCents = 0;
         let costDescription = `${type} generation: "${title?.substring(0, 50) || prompt.substring(0, 50)}..."`;
-        if (type === 'presentation') { const sn = slideCount || 5; estimatedCostCents = imageCalls ? imageCalls * 4 + 1 : sn * 1 + 1; costDescription = `Presentation (${sn} slides): "${title?.substring(0, 50)}..."`; }
-        if (type === 'storyboard') { const fc = ({ "30sec":3,"1min":6,"2min":10,"3min":12,"4min":15,"5min":18,"10min":25,"30min":50 } as any)[videoOptions?.length||"1min"]||6; estimatedCostCents = fc*1+1; costDescription = `Storyboard (${fc} frames): "${title?.substring(0,50)}..."`; }
-        if (estimatedCostCents > 0) {
+        if (type === "presentation") costDescription = `Presentation (${slideCount || 5} slides): "${title?.substring(0,50)}..."`;
+        // Keep the existing private saved-result link. This zero-cent legacy
+        // field is a non-financial reference, never the displayed/new AI cost.
+        // Exact sub-cent calculations live in the request ledger.
+        try {await spendingStore.link(jobId, saved.id);} catch {console.error("[Spending] Could not link saved result; usage remains attached to its job.");}
+        {
           // Record safe request settings, not original reference bitmaps, credentials
           // or extracted source text. Historical settings must never be invented.
           const requestOptions = {
@@ -3602,7 +3598,8 @@ This should look like it was designed by a world-class branding agency. Make it 
             activityOptions: recordedSettings(activityOptions),
             imageOptions: recordedSettings(imageOptions),
           };
-          await logAutomaticExpense("gemini", costDescription, estimatedCostCents, {
+          await logAutomaticExpense("gemini", costDescription, 0, {
+            costBasis: "usage-ledger", jobId,
             contentType: type, contentId: saved.id, userId, slideCount, imageCalls,
             videoOptions: recordedSettings(videoOptions), requestOptions,
           });
@@ -3621,7 +3618,7 @@ This should look like it was designed by a world-class branding agency. Make it 
   
   // Helper to log automatic expenses (OpenAI, AfroAI)
   function recordedSettings(options: any) {
-    const keys = new Set(["style", "layout", "orientation", "aspectRatio", "size", "quality", "imageCount",
+    const keys = new Set(["style", "layout", "orientation", "aspectRatio", "size", "quality", "imageQuality", "imageCount",
       "imageStyle", "logoMode", "language", "tone", "length", "duration", "transition", "delay",
       "tapToReveal", "colorMode", "fontFamily", "slideType", "numQuestions", "difficulty", "fontSize", "theme"]);
     return Object.fromEntries(Object.entries(options || {}).filter(([key, value]) =>
@@ -3652,23 +3649,22 @@ This should look like it was designed by a world-class branding agency. Make it 
   // Get all expenses (owner only)
   app.get("/api/owner/expenses", isOwnerMiddleware, async (req: any, res: any) => {
     try {
-      const { startDate, endDate, category } = req.query;
-      
-      const allExpenses = await db.select().from(expenses).orderBy(desc(expenses.date));
-      
-      // Filter in memory for simplicity
-      let filtered = allExpenses;
-      if (startDate) {
-        filtered = filtered.filter(e => new Date(e.date) >= new Date(startDate as string));
+      const {category} = req.query;
+      const {start,end,manualStart,manualEnd} = expenseBounds(req.query);
+      const rangeWhere=or(
+        and(eq(expenses.isAutomatic,true),gte(expenses.date,start),lt(expenses.date,end)),
+        and(or(eq(expenses.isAutomatic,false),isNull(expenses.isAutomatic)),gte(expenses.date,manualStart),lt(expenses.date,manualEnd)));
+      const where = and(rangeWhere,
+        typeof category === "string" && category !== "all" ? eq(expenses.category,category) : undefined);
+      if (req.query.page !== undefined) {
+        const rawPage=Number(req.query.page);
+        if (!Number.isSafeInteger(rawPage)||rawPage<1) {res.status(400).json({error:"Invalid page."});return;}
+        const [{total}]=await db.select({total:count()}).from(expenses).where(where);
+        const pages=Math.max(1,Math.ceil(total/20)),page=Math.min(rawPage,pages);
+        const items=await db.select().from(expenses).where(where).orderBy(desc(expenses.date),desc(expenses.id)).limit(20).offset((page-1)*20);
+        res.json({items,total,page,pages});return;
       }
-      if (endDate) {
-        filtered = filtered.filter(e => new Date(e.date) <= new Date(endDate as string));
-      }
-      if (category && category !== "all") {
-        filtered = filtered.filter(e => e.category === category);
-      }
-      
-      res.json(filtered);
+      res.json(await db.select().from(expenses).where(where).orderBy(desc(expenses.date)).limit(1000));
     } catch (error) {
       console.error("Error fetching expenses:", error);
       res.status(500).json({ error: "Failed to fetch expenses" });
@@ -3678,18 +3674,12 @@ This should look like it was designed by a world-class branding agency. Make it 
   // Get expense summary by category (owner only)
   app.get("/api/owner/expenses/summary", isOwnerMiddleware, async (req: any, res: any) => {
     try {
-      const { startDate, endDate } = req.query;
-      
-      const allExpenses = await db.select().from(expenses);
-      
-      // Filter by date range
-      let filtered = allExpenses;
-      if (startDate) {
-        filtered = filtered.filter(e => new Date(e.date) >= new Date(startDate as string));
-      }
-      if (endDate) {
-        filtered = filtered.filter(e => new Date(e.date) <= new Date(endDate as string));
-      }
+      const {start,end,manualStart,manualEnd} = expenseBounds(req.query);
+      const rangeWhere=or(
+        and(eq(expenses.isAutomatic,true),gte(expenses.date,start),lt(expenses.date,end)),
+        and(or(eq(expenses.isAutomatic,false),isNull(expenses.isAutomatic)),gte(expenses.date,manualStart),lt(expenses.date,manualEnd)));
+      const filtered = await db.select().from(expenses).where(and(rangeWhere,
+        typeof req.query.category === "string" && req.query.category !== "all" ? eq(expenses.category,req.query.category) : undefined));
       
       // Group by category
       const summary: Record<string, { totalAmount: number; count: number }> = {};

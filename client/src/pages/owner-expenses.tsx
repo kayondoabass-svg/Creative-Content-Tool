@@ -34,6 +34,8 @@ import {
 } from "lucide-react";
 import { SiTiktok, SiFacebook, SiGoogle, SiCloudflare } from "react-icons/si";
 import { GeneratedContentDisplay } from "@/components/generated-content-display";
+import {OwnerSpending, ExpenseCost} from "@/components/owner-spending";
+import {localMonthRange, monthRange, expensePeriod, formatExpenseDate} from "@shared/expense-period";
 import type { ContentType } from "@shared/schema";
 import { REVIEW_TYPES, type FounderReview, type ReviewAvailability, type ReviewType } from "@shared/founder-review";
 
@@ -99,6 +101,20 @@ export default function OwnerExpenses() {
   const { user, isLoading: authLoading } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [range,setRange] = useState(()=>localMonthRange());
+  const [draftRange,setDraftRange] = useState(()=>localMonthRange());
+  const [currentMonth,setCurrentMonth] = useState(true);
+  const [rangeError,setRangeError] = useState("");
+  const [page,setPage] = useState(1);
+  const period = expensePeriod(range.from,range.to);
+  const dateParams = {startDate:period.start,endDate:period.end,calendarFrom:range.from,calendarTo:range.to};
+  useEffect(()=>{
+    const update=()=>{if(currentMonth){const next=localMonthRange();setRange(old=>old.from===next.from?old:next);setDraftRange(old=>old.from===next.from?old:next);}};
+    const timer=setInterval(update,60000);
+    window.addEventListener("focus",update);
+    return()=>{clearInterval(timer);window.removeEventListener("focus",update);};
+  },[currentMonth]);
+  useEffect(()=>{setPage(1);},[range.from,range.to]);
   
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -122,15 +138,18 @@ export default function OwnerExpenses() {
     activeReviewRequestsRef.current.clear();
   }, []);
 
-  const { data: expenses, isLoading: expensesLoading } = useQuery<Expense[]>({
+  const { data: expensePage, isLoading: expensesLoading, error: expensesError } = useQuery<{items:Expense[];total:number;page:number;pages:number}>({
     ...ownerReportRefreshOptions,
-    queryKey: ["/api/owner/expenses"],
+    queryKey: ["/api/owner/expenses",dateParams,page],
+    queryFn: async()=>{const r=await fetch(`/api/owner/expenses?${new URLSearchParams({...dateParams,page:String(page)})}`,{credentials:"include"});if(!r.ok)throw new Error("Could not load expenses.");return r.json();},
     enabled: !!user?.isOwner,
   });
+  const expenses=expensePage?.items;
 
-  const { data: summary, isLoading: summaryLoading } = useQuery<ExpenseSummary>({
+  const { data: summary, isLoading: summaryLoading, error: summaryError } = useQuery<ExpenseSummary>({
     ...ownerReportRefreshOptions,
-    queryKey: ["/api/owner/expenses/summary"],
+    queryKey: ["/api/owner/expenses/summary",dateParams],
+    queryFn: async()=>{const r=await fetch(`/api/owner/expenses/summary?${new URLSearchParams(dateParams)}`,{credentials:"include"});if(!r.ok)throw new Error("Could not load expense summary.");return r.json();},
     enabled: !!user?.isOwner,
   });
 
@@ -507,29 +526,44 @@ export default function OwnerExpenses() {
       </header>
 
       <main className="container mx-auto px-4 py-6 space-y-6">
+        <Card>
+          <CardHeader><CardTitle>Expense period</CardTitle><CardDescription>Current calendar month by default. From and To include both selected days in your local timezone.</CardDescription></CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex flex-wrap items-end gap-3">
+              <div><Label htmlFor="expense-month">Select month</Label><Input id="expense-month" type="month" value={range.from.slice(0,7)} onChange={e=>{try{const next=monthRange(e.target.value);setRange(next);setDraftRange(next);setCurrentMonth(false);setRangeError("");}catch{setRangeError("Choose a valid month.");}}}/></div>
+              <div><Label htmlFor="expense-from">From</Label><Input id="expense-from" type="date" value={draftRange.from} onChange={e=>setDraftRange({...draftRange,from:e.target.value})}/></div>
+              <div><Label htmlFor="expense-to">To</Label><Input id="expense-to" type="date" value={draftRange.to} onChange={e=>setDraftRange({...draftRange,to:e.target.value})}/></div>
+              <Button onClick={()=>{try{expensePeriod(draftRange.from,draftRange.to);setRange(draftRange);setCurrentMonth(false);setRangeError("");}catch(e){setRangeError((e as Error).message);}}}>Apply dates</Button>
+              <Button variant="outline" onClick={()=>{const next=localMonthRange();setRange(next);setDraftRange(next);setCurrentMonth(true);setRangeError("");}}>This month</Button>
+            </div>
+            <p className="text-sm text-muted-foreground">{range.from} to {range.to}{currentMonth?" · follows the current month automatically":""} · 20 expense entries per page</p>
+            {rangeError&&<p role="alert" className="text-destructive">{rangeError}</p>}
+          </CardContent>
+        </Card>
+        <OwnerSpending start={period.start} end={period.end}/>
         {/* Summary Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Expenses</CardTitle>
+              <CardTitle className="text-sm font-medium">Manual + legacy recorded amounts</CardTitle>
               <DollarSign className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold" data-testid="text-total-expenses">
-                {summaryLoading ? "..." : formatCurrency(summary?.totals.total || 0)}
+                {summaryError ? "Unavailable" : summaryLoading ? "..." : formatCurrency(summary?.totals.total || 0)}
               </div>
-              <p className="text-xs text-muted-foreground">All time total</p>
+              <p className="text-xs text-muted-foreground">Selected period only; excludes the separate usage ledger and imported billing.</p>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Automatic Costs</CardTitle>
+              <CardTitle className="text-sm font-medium">Legacy automatic estimates</CardTitle>
               <Bot className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-emerald-600" data-testid="text-auto-expenses">
-                {summaryLoading ? "..." : formatCurrency(summary?.totals.automatic || 0)}
+                {summaryError ? "Unavailable" : summaryLoading ? "..." : formatCurrency(summary?.totals.automatic || 0)}
               </div>
               <p className="text-xs text-muted-foreground">Recorded API costs and email activity</p>
             </CardContent>
@@ -542,7 +576,7 @@ export default function OwnerExpenses() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-blue-600" data-testid="text-manual-expenses">
-                {summaryLoading ? "..." : formatCurrency(summary?.totals.manual || 0)}
+                {summaryError ? "Unavailable" : summaryLoading ? "..." : formatCurrency(summary?.totals.manual || 0)}
               </div>
               <p className="text-xs text-muted-foreground">Ads, subscriptions, etc.</p>
             </CardContent>
@@ -578,7 +612,8 @@ export default function OwnerExpenses() {
                   </div>
                 );
               })}
-              {(!summary?.byCategory || summary.byCategory.length === 0) && !summaryLoading && (
+              {summaryError && <p role="alert">Category totals unavailable.</p>}
+              {(!summary?.byCategory || summary.byCategory.length === 0) && !summaryLoading && !summaryError && (
                 <div className="col-span-full text-center py-8 text-muted-foreground">
                   No expenses recorded yet
                 </div>
@@ -685,7 +720,7 @@ export default function OwnerExpenses() {
 
             {/* Expenses List */}
             <div className="space-y-2">
-              {expensesLoading ? (
+              {expensesError ? <p role="alert" className="text-destructive">Could not load expenses. Please retry.</p> : expensesLoading ? (
                 <div className="text-center py-8">
                   <Loader2 className="h-6 w-6 animate-spin mx-auto" />
                 </div>
@@ -710,7 +745,7 @@ export default function OwnerExpenses() {
                           <div className="break-words font-medium">{expense.description}</div>
                           <div className="flex items-center gap-2 text-xs text-muted-foreground">
                             <Calendar className="h-3 w-3" />
-                            {new Date(expense.date).toLocaleDateString()}
+                            {formatExpenseDate(expense.date,expense.isAutomatic)}
                             {expense.isAutomatic && (
                               <Badge variant="secondary" className="text-xs">Auto</Badge>
                             )}
@@ -718,7 +753,7 @@ export default function OwnerExpenses() {
                         </div>
                       </div>
                       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 sm:justify-end">
-                        <span className="font-bold text-lg">{formatCurrency(expense.amount)}</span>
+                        <ExpenseCost expense={expense} fallback={formatCurrency(expense.amount)} start={period.start} end={period.end}/>
                         <div className="flex flex-wrap items-center justify-end gap-1">
                           {reviewReference && (
                             <div className="flex flex-col items-end">
@@ -767,11 +802,15 @@ export default function OwnerExpenses() {
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
                   <DollarSign className="h-12 w-12 mx-auto mb-2 opacity-20" />
-                  <p>No expenses recorded yet</p>
+                  <p>No expenses in this date range</p>
                   <p className="text-sm">Click "Add Expense" to track your costs</p>
                 </div>
               )}
             </div>
+            {expensePage&&<div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">{expensePage.total} entries · Page {expensePage.page} of {expensePage.pages}</p>
+              <div className="flex gap-2"><Button variant="outline" disabled={expensesLoading||expensePage.page<=1} onClick={()=>setPage(expensePage.page-1)}>Previous</Button><Button variant="outline" disabled={expensesLoading||expensePage.page>=expensePage.pages} onClick={()=>setPage(expensePage.page+1)}>Next</Button></div>
+            </div>}
           </CardContent>
         </Card>
 

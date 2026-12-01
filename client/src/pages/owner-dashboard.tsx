@@ -1355,9 +1355,9 @@ function GeminiCostSection() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <DollarSign className="h-5 w-5 text-green-600" />
-          Gemini AI Generation Cost
+          Historical AI cost estimates
         </CardTitle>
-        <CardDescription>Estimated Gemini 2.5 Flash spend per content generation</CardDescription>
+        <CardDescription>Legacy recorded amounts only—not Google billing. New measured usage and imported billing are separate in <a href="/owner-expenses" className="underline">Expenses</a>.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         {isLoading ? (

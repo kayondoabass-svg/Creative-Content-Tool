@@ -1,5 +1,6 @@
 import {classifyCreditFailure, enqueueServiceAlert, type ServiceAlert} from "./service-alerts";
 import {currentGenerationInfo} from "./generation-budget";
+import {beginAttempt} from "./spending/observer";
 
 async function errorBody(response: Response): Promise<unknown> {
   const reader = response.clone().body?.getReader();
@@ -31,8 +32,15 @@ export async function generationFetch(
   input: Parameters<typeof fetch>[0], init?: RequestInit,
   request: typeof fetch = fetch,
   report: (event: ServiceAlert) => unknown = enqueueServiceAlert,
+  usageInfo: {stage?: string; imageSize?: string} = {},
 ): Promise<Response> {
-  const response = await request(input, init);
+  let parsedUrl: URL | undefined;
+  try {parsedUrl = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);} catch {}
+  const attempt = parsedUrl ? await beginAttempt(parsedUrl, usageInfo) : null;
+  let response: Response;
+  try {response = await request(input, init);}
+  catch (error) {await attempt?.failed(); throw error;}
+  await attempt?.observe(response);
   if (![400, 402, 403, 429].includes(response.status)) return response;
   let url: URL;
   try {url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);}
