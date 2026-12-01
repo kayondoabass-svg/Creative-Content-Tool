@@ -110,7 +110,7 @@ var require_affix = __commonJS({
       var parts;
       var line;
       var ruleType;
-      var count;
+      var count2;
       var remove;
       var add;
       var source;
@@ -133,23 +133,23 @@ var require_affix = __commonJS({
         parts = line.split(whiteSpaceExpression);
         ruleType = parts[0];
         if (ruleType === "REP") {
-          count = index2 + parseInt(parts[1], 10);
-          while (++index2 <= count) {
+          count2 = index2 + parseInt(parts[1], 10);
+          while (++index2 <= count2) {
             parts = lines[index2].split(whiteSpaceExpression);
             replacementTable.push([parts[1], parts[2]]);
           }
           index2--;
         } else if (ruleType === "ICONV" || ruleType === "OCONV") {
-          count = index2 + parseInt(parts[1], 10);
+          count2 = index2 + parseInt(parts[1], 10);
           entry = conversion[ruleType === "ICONV" ? "in" : "out"];
-          while (++index2 <= count) {
+          while (++index2 <= count2) {
             parts = lines[index2].split(whiteSpaceExpression);
             entry.push([new RegExp(parts[1], "g"), parts[2]]);
           }
           index2--;
         } else if (ruleType === "COMPOUNDRULE") {
-          count = index2 + parseInt(parts[1], 10);
-          while (++index2 <= count) {
+          count2 = index2 + parseInt(parts[1], 10);
+          while (++index2 <= count2) {
             rule = lines[index2].split(whiteSpaceExpression)[1];
             position = -1;
             compoundRules.push(rule);
@@ -159,14 +159,14 @@ var require_affix = __commonJS({
           }
           index2--;
         } else if (ruleType === "PFX" || ruleType === "SFX") {
-          count = index2 + parseInt(parts[3], 10);
+          count2 = index2 + parseInt(parts[3], 10);
           rule = {
             type: ruleType,
             combineable: parts[2] === "Y",
             entries: []
           };
           rules[parts[1]] = rule;
-          while (++index2 <= count) {
+          while (++index2 <= count2) {
             parts = lines[index2].split(whiteSpaceExpression);
             remove = parts[2];
             add = parts[3].split("/");
@@ -417,7 +417,7 @@ var require_suggest = __commonJS({
       var index2;
       var offset;
       var position;
-      var count;
+      var count2;
       var otherOffset;
       var otherCharacter;
       var character;
@@ -492,8 +492,8 @@ var require_suggest = __commonJS({
         before = value.slice(0, index2);
         replacement = character === nextCharacter ? "" : character + character;
         offset = -1;
-        count = values.length;
-        while (++offset < count) {
+        count2 = values.length;
+        while (++offset < count2) {
           if (offset <= max) {
             values.push(values[offset] + replacement);
           }
@@ -2002,9 +2002,9 @@ var require_react_development = __commonJS({
             return children;
           }
           var result = [];
-          var count = 0;
+          var count2 = 0;
           mapIntoArray(children, result, "", "", function(child) {
-            return func.call(context, child, count++);
+            return func.call(context, child, count2++);
           });
           return result;
         }
@@ -38007,14 +38007,14 @@ function codePointLength(str) {
   const units = str.length;
   if (!highSurrogate.test(str))
     return units;
-  let count = units;
+  let count2 = units;
   for (let i = 0; i < units - 1; i++) {
     if ((str.charCodeAt(i) & 64512) === 55296 && (str.charCodeAt(i + 1) & 64512) === 56320) {
-      count--;
+      count2--;
       i++;
     }
   }
-  return count;
+  return count2;
 }
 function getLengthableOrigin(input2) {
   if (Array.isArray(input2))
@@ -42397,8 +42397,8 @@ function az_default() {
 }
 
 // node_modules/zod/v4/locales/be.js
-function getBelarusianPlural(count, one, few, many) {
-  const absCount = Math.abs(count);
+function getBelarusianPlural(count2, one, few, many) {
+  const absCount = Math.abs(count2);
   const lastDigit = absCount % 10;
   const lastTwoDigits = absCount % 100;
   if (lastTwoDigits >= 11 && lastTwoDigits <= 19) {
@@ -45045,8 +45045,8 @@ function hu_default() {
 }
 
 // node_modules/zod/v4/locales/hy.js
-function getArmenianPlural(count, one, many) {
-  return Math.abs(count) === 1 ? one : many;
+function getArmenianPlural(count2, one, many) {
+  return Math.abs(count2) === 1 ? one : many;
 }
 function withDefiniteArticle(word) {
   if (!word)
@@ -47784,8 +47784,8 @@ function ro_default() {
 }
 
 // node_modules/zod/v4/locales/ru.js
-function getRussianPlural(count, one, few, many) {
-  const absCount = Math.abs(count);
+function getRussianPlural(count2, one, few, many) {
+  const absCount = Math.abs(count2);
   const lastDigit = absCount % 10;
   const lastTwoDigits = absCount % 100;
   if (lastTwoDigits >= 11 && lastTwoDigits <= 19) {
@@ -58230,9 +58230,9 @@ function sequenceSpecFromPrompt(prompt) {
 function buildCalendarSequence(raw, variation = 0, background) {
   const spec = sequenceSchema.parse(raw);
   const days = spec.sequence === "weekdays";
-  const count = days ? 7 : 12;
+  const count2 = days ? 7 : 12;
   const formatter = new Intl.DateTimeFormat(spec.locale, { [days ? "weekday" : "month"]: "long", timeZone: "UTC" });
-  const labels = Array.from({ length: count }, (_, i) => formatter.format(days ? new Date(Date.UTC(2024, 0, 7 + (i + spec.weekStartsOn) % 7)) : new Date(Date.UTC(2024, i, 1))));
+  const labels = Array.from({ length: count2 }, (_, i) => formatter.format(days ? new Date(Date.UTC(2024, 0, 7 + (i + spec.weekStartsOn) % 7)) : new Date(Date.UTC(2024, i, 1))));
   const title = days ? "Days of the Week" : "Months of the Year";
   const palette = ["#dbeafe", "#ccfbf1", "#fef3c7", "#fce7f3", "#e0e7ff", "#dcfce7", "#ffedd5"];
   let body;
@@ -58240,14 +58240,14 @@ function buildCalendarSequence(raw, variation = 0, background) {
     const radius = days ? 300 : 350;
     body = `<circle cx="500" cy="530" r="${radius}" fill="none" stroke="#cbd5e1" stroke-width="10"/>`;
     body += labels.map((label, i) => {
-      const a = -Math.PI / 2 + 2 * Math.PI * i / count;
+      const a = -Math.PI / 2 + 2 * Math.PI * i / count2;
       const x = 500 + radius * Math.cos(a), y = 530 + radius * Math.sin(a);
       const width = days ? 238 : 166, height = days ? 82 : 65;
       return `<g><rect x="${x - width / 2}" y="${y - height / 2}" width="${width}" height="${height}" rx="18" fill="${palette[(i + variation) % palette.length]}" stroke="#94a3b8"/>
         <text x="${x}" y="${y - 7}" text-anchor="middle" font-size="15" fill="#475569">${i + 1}</text>
         <text x="${x}" y="${y + 23}" text-anchor="middle" font-size="${days ? 28 : 22}" font-weight="700">${escapeXml(label)}</text></g>`;
     }).join("");
-    body += `<circle cx="500" cy="530" r="102" fill="#1d4ed8"/><text x="500" y="527" text-anchor="middle" fill="white" font-size="42" font-weight="700">${count}</text><text x="500" y="563" text-anchor="middle" fill="white" font-size="24">${days ? "days" : "months"}</text>`;
+    body += `<circle cx="500" cy="530" r="102" fill="#1d4ed8"/><text x="500" y="527" text-anchor="middle" fill="white" font-size="42" font-weight="700">${count2}</text><text x="500" y="563" text-anchor="middle" fill="white" font-size="24">${days ? "days" : "months"}</text>`;
   } else {
     body = labels.map((label, i) => {
       const columns = days ? 1 : 3, width = days ? 780 : 290;
@@ -58611,6 +58611,121 @@ function enqueueServiceAlert(input2, directory = alertDirectory(), now = Date.no
   }
 }
 
+// server/spending/observer.ts
+var import_node_crypto2 = require("node:crypto");
+
+// server/spending/pricing.ts
+var RATE_VERSION = "google-standard-usd-2026-12-01";
+var RATE_SOURCE = "https://ai.google.dev/gemini-api/docs/pricing";
+var count = (v) => typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : void 0;
+function extractUsage(body) {
+  const u = body?.usageMetadata;
+  if (!u || count(u.promptTokenCount) === void 0 || count(u.candidatesTokenCount) === void 0) return null;
+  const details = (list, modality) => Array.isArray(list) ? list.filter((x) => x?.modality === modality).reduce((n, x) => n + (count(x.tokenCount) ?? 0), 0) : 0;
+  const usage = {
+    input: u.promptTokenCount,
+    output: u.candidatesTokenCount,
+    thinking: count(u.thoughtsTokenCount) ?? 0,
+    cached: count(u.cachedContentTokenCount) ?? 0,
+    imageOutput: details(u.candidatesTokensDetails, "IMAGE"),
+    audioInput: details(u.promptTokensDetails, "AUDIO"),
+    audioOutput: details(u.candidatesTokensDetails, "AUDIO"),
+    outputBreakdown: Array.isArray(u.candidatesTokensDetails)
+  };
+  if (usage.cached > usage.input || usage.imageOutput + usage.audioOutput > usage.output || usage.audioInput > usage.input) return null;
+  return usage;
+}
+var RATES = {
+  "gemini-2.5-flash": { input: 300, output: 2500, cache: 30, audioIn: 1e3 },
+  "gemini-2.5-flash-lite": { input: 100, output: 400, cache: 10, audioIn: 300 },
+  "gemini-3.1-flash-lite": { input: 250, output: 1500, cache: 25, audioIn: 500 },
+  "gemini-3.5-flash-lite": { input: 300, output: 2500, cache: 30, audioIn: 300 },
+  "gemini-2.5-flash-image": { input: 300, output: 2500, image: 3e4 },
+  "gemini-3.1-flash-image": { input: 500, output: 3e3, image: 6e4 }
+};
+function priceUsage(model, u) {
+  const base = { rateVersion: RATE_VERSION, source: RATE_SOURCE, basis: "Standard paid USD list prices; no tax, discounts, free-tier allowance or credits applied." };
+  const key = Object.keys(RATES).find((k) => model === k || new RegExp(`^${k}-\\d{3}(?:$|-)`).test(model));
+  const rate = key ? RATES[key] : void 0;
+  if (!u) return { ...base, nanoUsd: null, reason: "Provider did not report complete token usage." };
+  if (!rate) return { ...base, nanoUsd: null, reason: "No verified rate for this actual model/version." };
+  if (u.audioOutput || u.audioInput && !rate.audioIn || u.cached && (!rate.cache || u.audioInput))
+    return { ...base, nanoUsd: null, reason: "Unsupported audio/cache price breakdown." };
+  if (rate.image && !u.outputBreakdown) return { ...base, nanoUsd: null, reason: "Image/text output token breakdown unavailable." };
+  const input2 = u.input - u.cached - u.audioInput;
+  if (input2 < 0) return { ...base, nanoUsd: null, reason: "Inconsistent cached/audio usage." };
+  const textOutput = u.output - u.imageOutput - u.audioOutput;
+  if (u.imageOutput && !rate.image) return { ...base, nanoUsd: null, reason: "No image-output rate for this model." };
+  const nano = BigInt(input2) * BigInt(rate.input) + BigInt(u.audioInput) * BigInt(rate.audioIn ?? 0) + BigInt(u.cached) * BigInt(rate.cache ?? 0) + BigInt(textOutput + u.thinking) * BigInt(rate.output) + BigInt(u.imageOutput) * BigInt(rate.image ?? 0);
+  return { ...base, nanoUsd: nano.toString() };
+}
+
+// server/spending/observer.ts
+var store;
+var missedWrites = 0;
+async function save(a) {
+  if (!store) return;
+  try {
+    await store.save(a);
+  } catch {
+    missedWrites++;
+    console.error("[Spending] Usage recording unavailable; no private request details logged.");
+  }
+}
+var safe = (v) => typeof v === "string" && /^[A-Za-z0-9_.:-]{1,160}$/.test(v) ? v : void 0;
+var bodies = /* @__PURE__ */ new WeakMap();
+async function recordImageDimensions(body, width, height) {
+  const a = bodies.get(body);
+  if (!a) return;
+  if (Number.isSafeInteger(width) && Number.isSafeInteger(height)) {
+    a.width = width;
+    a.height = height;
+    await save(a);
+  }
+}
+async function beginAttempt(url2, info = {}) {
+  const model = /^\/v1beta\/models\/([A-Za-z0-9_.-]+):/.exec(url2.pathname)?.[1];
+  if (url2.hostname !== "generativelanguage.googleapis.com" || !model) return null;
+  const ctx = currentGenerationInfo();
+  const a = {
+    id: (0, import_node_crypto2.randomUUID)(),
+    jobId: safe(ctx.jobId),
+    contentType: safe(ctx.contentType),
+    model,
+    stage: safe(info.stage) || "generation",
+    imageSize: safe(info.imageSize),
+    startedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    status: "pending"
+  };
+  await save(a);
+  return {
+    async failed(status) {
+      a.status = status ? "http_error_usage_unavailable" : "network_error_outcome_unknown";
+      a.httpStatus = status;
+      a.finishedAt = (/* @__PURE__ */ new Date()).toISOString();
+      await save(a);
+    },
+    async observe(response) {
+      a.httpStatus = response.status;
+      a.status = response.ok ? "response_usage_unavailable" : "http_error_usage_unavailable";
+      a.finishedAt = (/* @__PURE__ */ new Date()).toISOString();
+      await save(a);
+      const json2 = response.json.bind(response);
+      response.json = async () => {
+        const body = await json2();
+        a.actualModel = safe(body?.modelVersion);
+        a.responseId = safe(body?.responseId);
+        a.usage = extractUsage(body);
+        a.pricing = priceUsage(a.actualModel || a.model, a.usage);
+        a.status = response.ok ? "response_received" : "http_error";
+        if (body && typeof body === "object") bodies.set(body, a);
+        await save(a);
+        return body;
+      };
+    }
+  };
+}
+
 // server/generation-fetch.ts
 async function errorBody(response) {
   const reader = response.clone().body?.getReader();
@@ -58640,8 +58755,21 @@ async function errorBody(response) {
     });
   }
 }
-async function generationFetch(input2, init, request = fetch, report = enqueueServiceAlert) {
-  const response = await request(input2, init);
+async function generationFetch(input2, init, request = fetch, report = enqueueServiceAlert, usageInfo = {}) {
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(typeof input2 === "string" ? input2 : input2 instanceof URL ? input2.href : input2.url);
+  } catch {
+  }
+  const attempt = parsedUrl ? await beginAttempt(parsedUrl, usageInfo) : null;
+  let response;
+  try {
+    response = await request(input2, init);
+  } catch (error62) {
+    await attempt?.failed();
+    throw error62;
+  }
+  await attempt?.observe(response);
   if (![400, 402, 403, 429].includes(response.status)) return response;
   let url2;
   try {
@@ -58665,12 +58793,12 @@ async function generationFetch(input2, init, request = fetch, report = enqueueSe
 // server/geminiImageService.ts
 var GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 var FETCH_TIMEOUT_MS = 1e4;
-async function fetchWithTimeout(url2, init, timeoutMs = FETCH_TIMEOUT_MS, request = fetch) {
+async function fetchWithTimeout(url2, init, timeoutMs = FETCH_TIMEOUT_MS, request = fetch, imageSize) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const sharedSignal = generationAbortSignal();
   try {
-    const response = await generationFetch(url2, { ...init, signal: sharedSignal ? AbortSignal.any([controller.signal, sharedSignal]) : controller.signal }, request);
+    const response = await generationFetch(url2, { ...init, signal: sharedSignal ? AbortSignal.any([controller.signal, sharedSignal]) : controller.signal }, request, void 0, { stage: "artwork", imageSize });
     if (!response.ok) {
       await response.body?.cancel();
       return { ok: false, status: response.status };
@@ -58725,7 +58853,7 @@ function createGeminiImageGenerator(dependencies) {
                 } : {}
               }
             })
-          }, Math.max(1, Math.min(nativeResolution ? 75e3 : referenceImage || settings.imageSize ? 45e3 : FETCH_TIMEOUT_MS, deadline - Date.now())), dependencies.request);
+          }, Math.max(1, Math.min(nativeResolution ? 75e3 : referenceImage || settings.imageSize ? 45e3 : FETCH_TIMEOUT_MS, deadline - Date.now())), dependencies.request, settings.imageSize);
           if (!resp.ok) {
             console.warn(`[ImageGen] ${model} HTTP ${resp.status}`);
             continue;
@@ -58736,6 +58864,7 @@ function createGeminiImageGenerator(dependencies) {
           if (imgPart?.inlineData?.data) {
             const imageBytes = Buffer.from(imgPart.inlineData.data, "base64");
             const size = await (0, import_sharp3.default)(imageBytes, { limitInputPixels: 4e7 }).metadata();
+            await recordImageDimensions(data, size.width, size.height);
             if (!["png", "jpeg", "webp"].includes(size.format || "")) throw new Error("The provider did not return a supported raster image.");
             const minimum = settings.imageSize === "4K" ? 3840 : settings.imageSize === "2K" ? 1920 : settings.imageSize === "1K" ? 960 : 0;
             if (minimum) {
@@ -58813,7 +58942,7 @@ function imageProviderSettings(options) {
 
 // server/reference-input.ts
 var import_sharp4 = __toESM(require("sharp"), 1);
-var import_node_crypto2 = require("node:crypto");
+var import_node_crypto3 = require("node:crypto");
 var MAX_BYTES = 10 * 1024 * 1024;
 var ArtworkReviewError = class extends Error {
   constructor(ids) {
@@ -58822,7 +58951,7 @@ var ArtworkReviewError = class extends Error {
   }
 };
 async function reviewArtworkBatch(cells, style, call = fetch) {
-  const identity = (0, import_node_crypto2.createHash)("sha256").update(style);
+  const identity = (0, import_node_crypto3.createHash)("sha256").update(style);
   for (const cell of cells) identity.update(JSON.stringify([cell.id, cell.subject, cell.singleUnit])).update(cell.image);
   return memoizeGenerationImage(`artwork-review:${identity.digest("hex")}`, () => reviewArtwork(cells, style, call));
 }
@@ -58855,7 +58984,7 @@ async function reviewArtwork(cells, style, call) {
       ] }],
       generationConfig: { responseMimeType: "application/json", maxOutputTokens: 3e3, temperature: 0 }
     })
-  }, call);
+  }, call, void 0, { stage: "artwork-review" });
   if (!response.ok) throw new Error("Artwork review could not finish. Retry this resource; no incomplete artwork was saved.");
   const body = await response.json();
   const result = JSON.parse(body.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "{}");
@@ -58885,7 +59014,7 @@ async function fingerprint(base643) {
   const decoded = (0, import_sharp4.default)(bytes, { limitInputPixels: 4e7 }).rotate().toColourspace("srgb").ensureAlpha();
   const { data, info } = await decoded.raw().toBuffer({ resolveWithObject: true });
   const thumb = await (0, import_sharp4.default)(bytes, { limitInputPixels: 4e7 }).rotate().resize(32, 32, { fit: "fill" }).greyscale().raw().toBuffer();
-  return { hash: (0, import_node_crypto2.createHash)("sha256").update(`${info.width}:${info.height}:`).update(data).digest("hex"), thumb };
+  return { hash: (0, import_node_crypto3.createHash)("sha256").update(`${info.width}:${info.height}:`).update(data).digest("hex"), thumb };
 }
 async function verifyImageResult(generated, reference, previous = []) {
   if (!reference && previous.length === 0) {

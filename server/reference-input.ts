@@ -45,7 +45,7 @@ export async function analyseReferences(
           ] }],
           generationConfig: { responseMimeType: "application/json", maxOutputTokens: 2200, temperature: 0.2 },
         }),
-      }, call);
+      }, call, undefined, {stage:"reference-analysis"});
       if (!response.ok) continue;
       const body: any = await response.json();
       const text = body.candidates?.[0]?.content?.parts?.map((p: any) => p.text || "").join("");
@@ -103,7 +103,7 @@ async function reviewArtwork(cells: ArtworkCell[], style: string, call: typeof f
         {inlineData: {mimeType: "image/png", data: sheet.toString("base64")}}]}],
       generationConfig: {responseMimeType: "application/json", maxOutputTokens: 3000, temperature: 0},
     }),
-  }, call);
+  }, call, undefined, {stage:"artwork-review"});
   if (!response.ok) throw new Error("Artwork review could not finish. Retry this resource; no incomplete artwork was saved.");
   const body: any = await response.json();
   const result = JSON.parse(body.candidates?.[0]?.content?.parts?.map((p: any) => p.text || "").join("") || "{}");

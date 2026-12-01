@@ -29,3 +29,4 @@
 - [Preserve existing capabilities](preserve-existing-capabilities.md) — additions and label changes must retain existing tools and functions.
 - [File conversion scope](file-conversion-scope.md) — process large files locally; preserve illustrated PDF pages, explicit modes, cancellation and honest compression results.
 - [Founder service alerts](founder-service-alert-scope.md) — private memory-failure and exhausted-credit emails; distinguish rate limits, activation and actual delivery.
+- [Expense evidence](expense-evidence-policy.md) — realistic costs need clear evidence; extend existing reports with bounded monthly and historical browsing.
