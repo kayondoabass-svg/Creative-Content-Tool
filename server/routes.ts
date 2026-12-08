@@ -1,10 +1,13 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import { z } from "zod";
 import { storage } from "./storage";
 import { generateContentSchema, fileConversionSchema, videoExportSchema, type ContentType, type Slide, type Activity, type StoryboardFrame, type VideoOptions, type PresentationOptions, type WorksheetOptions, type ImageOptions, type TextOptions, type ActivityOptions } from "@shared/schema";
 import { pool } from "./db";
 import { PrivateOrganizationSettings, registerOrganizationSettingsRoutes } from "./organizationSettings";
 import { generateGeminiImage } from "./geminiImageService";
+import { createGeminiTextClient } from "./geminiTextService";
+import { sanitizeTeacherError } from "./gemini-errors";
 import {generationFetch} from "./generation-fetch";
 import { analyseReferences, validateReferenceImage } from "./reference-input";
 import { referenceInstructions } from "../shared/reference-policy";
@@ -83,6 +86,73 @@ const generalApiLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+const contactLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  message: { error: "Too many contact requests. Please try again later." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const newsletterLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  message: { error: "Too many subscription requests. Please try again later." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const exportLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 10,
+  message: { error: "Too many export requests. Please wait a moment." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const fileToolLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 15,
+  message: { error: "Too many file tool requests. Please wait a moment." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const suggestLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 20,
+  message: { error: "Too many suggestion requests. Please wait a moment." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const FOUNDER_EMAIL = "kayondoabass@gmail.com";
+const activeFlashcardExports = new Set<string>();
+const activeVideoExports = new Set<string>();
+
+function isFounderAccount(user: { isOwner?: boolean | null; email?: string | null } | null | undefined): boolean {
+  return Boolean(user && user.isOwner === true && user.email?.toLowerCase() === FOUNDER_EMAIL);
+}
+
+function parsePositiveIntId(raw: unknown): number | null {
+  if (typeof raw !== "string" || !/^[1-9]\d{0,9}$/.test(raw)) return null;
+  const parsed = Number(raw);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+function establishAuthenticatedSession(req: any, userId: string, userObj?: any): Promise<void> {
+  return new Promise((resolve, reject) => {
+    req.session.regenerate((regenErr: any) => {
+      if (regenErr) return reject(regenErr);
+      req.session.userId = userId;
+      delete req.session.afroaiToken;
+      delete req.session.afroaiEmail;
+      if (userObj) req.session.user = userObj;
+      req.session.save((saveErr: any) => (saveErr ? reject(saveErr) : resolve()));
+    });
+  });
+}
+
 // Generation output is private request data. Shared output caching is disabled:
 // document context, references and account-specific material must never be reused.
 
@@ -110,116 +180,12 @@ import { registerPaymentCheckoutRoutes } from "./payment-checkout";
 import { verifyPayment } from "./payment-verification";
 import { eq, count, sql, desc, gte, and, sum, or, ne, lt, isNull, inArray } from "drizzle-orm";
 
-// ── Gemini via raw REST fetch — zero external dependencies ──────────────────
-const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
-
-// Confirmed available models for this API key (from /api/list-models)
-const TEXT_MODELS_PRIORITY = [
-  "gemini-2.5-flash",
-  "gemini-2.5-flash-lite",
-  "gemini-3.1-flash-lite",
-  "gemini-2.0-flash-lite",
-];
-let _workingTextModel: string | null = null;
-
-async function geminiCreate(opts: {
-  model?: string;
-  precision?: boolean;
-  messages: Array<{
-    role: string;
-    content: string | Array<{ type: string; text?: string; image_url?: { url: string; detail?: string } }>;
-  }>;
-  max_tokens?: number;
-  temperature?: number;
-  response_format?: { type: string };
-}) {
-  const apiKey = process.env.GEMINI_API_KEY || "";
-  const systemMsg = opts.messages.find(m => m.role === "system");
-  const userMsgs  = opts.messages.filter(m => m.role !== "system");
-
-  const contents = userMsgs.map((m: any) => {
-    let parts: any[];
-    if (typeof m.content === "string") {
-      parts = [{ text: m.content }];
-    } else {
-      parts = (m.content as any[]).map((part: any) => {
-        if (part.type === "text") return { text: part.text };
-        if (part.type === "image_url") {
-          const url = part.image_url?.url || "";
-          const dm = url.match(/^data:([^;]+);base64,(.+)$/);
-          if (dm) return { inlineData: { mimeType: dm[1], data: dm[2] } };
-          return { text: `[Image URL: ${url}]` };
-        }
-        return { text: JSON.stringify(part) };
-      });
-    }
-    return { role: m.role === "assistant" ? "model" : "user", parts };
-  });
-
-  const generationConfig: any = {
-    maxOutputTokens: opts.max_tokens || 4096,
-    temperature: opts.temperature ?? 0.7,
-  };
-  if (opts.response_format?.type === "json_object") generationConfig.responseMimeType = "application/json";
-
-  const body: any = { contents, generationConfig };
-  body.systemInstruction = { parts: [{ text: `${systemMsg?.content || ""}\n${clockContext()}${opts.precision ? `\n${ACCURACY_INSTRUCTIONS}` : ""}` }] };
-
-  const candidates = _workingTextModel
-    ? [_workingTextModel, ...TEXT_MODELS_PRIORITY.filter(m => m !== _workingTextModel)]
-    : TEXT_MODELS_PRIORITY;
-
-  let lastErr: any;
-  const deadline = Math.min(generationDeadline(), Date.now() + 90_000);
-  for (const model of candidates) {
-    for (let attempt = 0; attempt <= 2; attempt++) {
-      if (Date.now() >= deadline) throw new Error("Content generation timed out. Please try again.");
-      try {
-        const url = `${GEMINI_BASE}/${model}:generateContent?key=${apiKey}`;
-        const resp = await generationFetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-          signal: AbortSignal.timeout(Math.min(25_000, Math.max(1, deadline - Date.now()))),
-        }, fetch, undefined, {stage:"text-planning"});
-        const json = await resp.json() as any;
-        if (!resp.ok) {
-          const code = json?.error?.code || resp.status;
-          const msg  = json?.error?.message || resp.statusText;
-          if (code === 404 || String(msg).includes("not found")) {
-            console.warn(`[Gemini] ${model} not available (404), trying next...`);
-            lastErr = new Error(msg);
-            break;
-          }
-          if (code === 429 && attempt < 2) {
-            const wait = 2000 * (attempt + 1);
-            console.log(`[Gemini] Rate limit on ${model} — retrying in ${wait}ms`);
-            await new Promise(r => setTimeout(r, wait));
-            continue;
-          }
-          throw new Error(`Gemini ${code}: ${msg}`);
-        }
-        const text = json.candidates?.[0]?.content?.parts?.map((p: any) => p.text || "").join("") ?? "";
-        if (_workingTextModel !== model) {
-          console.log(`[Gemini] Using model: ${model}`);
-          _workingTextModel = model;
-        }
-        return { choices: [{ message: { content: text } }] };
-      } catch (err: any) {
-        lastErr = err;
-        const msg = String(err?.message || "");
-        if (msg.includes("not found") || msg.includes("404")) break;
-        if (attempt < 2 && (msg.includes("429") || msg.includes("quota"))) {
-          await new Promise(r => setTimeout(r, 2000 * (attempt + 1)));
-          continue;
-        }
-        break;
-      }
-    }
-  }
-  console.error("[Gemini] All text models failed:", lastErr?.message);
-  throw lastErr || new Error("All Gemini text models failed");
-}
+// ── Gemini via shared REST client — fail-fast on access/credit errors, bounded fallback ──
+const geminiCreate = createGeminiTextClient({
+  getApiKey: () => process.env.GEMINI_API_KEY,
+  clockContext,
+  accuracyInstructions: ACCURACY_INSTRUCTIONS,
+});
 
 export async function registerRoutes(
   httpServer: Server,
@@ -396,31 +362,36 @@ ${pages.map(p => `  <url>
   });
 
   // Magic-link email verification — clicked from email, auto-verifies + signs in + redirects
-  app.get("/api/auth/verify-email", async (req, res) => {
-    const token = String(req.query.token || "");
-    if (!token) return res.redirect("/login?verify_error=missing_token");
+  app.get("/api/auth/verify-email", authLimiter, async (req, res) => {
+    const token = String(req.query.token || "").trim();
+    if (!token || token.length > 256) return res.redirect("/login?verify_error=missing_token");
 
     const result = await customAuth.verifyEmailByToken(token);
     if (!result.success || !result.userId) {
       return res.redirect(`/login?verify_error=${encodeURIComponent(result.message)}`);
     }
 
-    (req.session as any).userId = result.userId;
-    req.session.save(() => {
+    try {
+      await establishAuthenticatedSession(req, result.userId);
       res.redirect("/?verified=1");
-    });
+    } catch {
+      res.redirect("/login?verify_error=session_failed");
+    }
   });
 
   // Verify email with code
-  app.post("/api/auth/verify-email", async (req, res) => {
+  app.post("/api/auth/verify-email", authLimiter, async (req, res) => {
     try {
-      const { email, code } = req.body;
-      
-      if (!email || !code) {
-        return res.status(400).json({ error: "Email and code are required" });
+      const parsed = z.object({
+        email: z.string().trim().email().max(254),
+        code: z.string().trim().min(1).max(32),
+      }).safeParse(req.body);
+
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Valid email and verification code are required" });
       }
-      
-      const result = await customAuth.verifyEmail(email, code);
+
+      const result = await customAuth.verifyEmail(parsed.data.email, parsed.data.code);
       
       if (!result.success) {
         return res.status(400).json({ error: result.message });
@@ -697,7 +668,8 @@ ${pages.map(p => `  <url>
 
       // Exchange code for access token
       const tokenRes = await fetch(
-        `https://graph.facebook.com/v19.0/oauth/access_token?client_id=${appId}&redirect_uri=${redirectUri}&client_secret=${appSecret}&code=${encodeURIComponent(code)}`
+        `https://graph.facebook.com/v19.0/oauth/access_token?client_id=${appId}&redirect_uri=${redirectUri}&client_secret=${appSecret}&code=${encodeURIComponent(code)}`,
+        { signal: AbortSignal.timeout(15_000) }
       );
       const tokenData = await tokenRes.json() as any;
       if (!tokenData.access_token) {
@@ -707,7 +679,8 @@ ${pages.map(p => `  <url>
 
       // Get user info from Facebook
       const userRes = await fetch(
-        `https://graph.facebook.com/me?fields=id,first_name,last_name,email,picture.type(large)&access_token=${tokenData.access_token}`
+        `https://graph.facebook.com/me?fields=id,first_name,last_name,email,picture.type(large)&access_token=${tokenData.access_token}`,
+        { signal: AbortSignal.timeout(15_000) }
       );
       const fbUser = await userRes.json() as any;
       if (!fbUser.id) {
@@ -747,11 +720,8 @@ ${pages.map(p => `  <url>
         await attachSignupReferral(req, newUser.id);
       }
 
-      // Set session
-      (req as any).session.userId = existingUser.id;
-      delete (req as any).session.afroaiToken;
-      delete (req as any).session.afroaiEmail;
-      (req as any).session.user = existingUser;
+      // Set session with fresh ID to prevent session fixation
+      await establishAuthenticatedSession(req, existingUser.id, existingUser);
       await db.update(users).set({ lastActiveAt: new Date() }).where(eq(users.id, existingUser.id));
 
       res.redirect("/?social_login=success");
@@ -805,6 +775,7 @@ ${pages.map(p => `  <url>
       const tokenRes = await fetch("https://open.tiktokapis.com/v2/oauth/token/", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        signal: AbortSignal.timeout(15_000),
         body: new URLSearchParams({
           client_key: clientKey,
           client_secret: clientSecret,
@@ -823,6 +794,7 @@ ${pages.map(p => `  <url>
       // Get user info from TikTok
       const userRes = await fetch("https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,avatar_url,email", {
         headers: { Authorization: `Bearer ${tokenData.access_token}` },
+        signal: AbortSignal.timeout(15_000),
       });
       const ttData = await userRes.json() as any;
       const ttUser = ttData.data?.user;
@@ -860,10 +832,7 @@ ${pages.map(p => `  <url>
         await attachSignupReferral(req, newUser.id);
       }
 
-      (req as any).session.userId = existingUser.id;
-      delete (req as any).session.afroaiToken;
-      delete (req as any).session.afroaiEmail;
-      (req as any).session.user = existingUser;
+      await establishAuthenticatedSession(req, existingUser.id, existingUser);
       await db.update(users).set({ lastActiveAt: new Date() }).where(eq(users.id, existingUser.id));
 
       res.redirect("/?social_login=success");
@@ -907,6 +876,7 @@ ${pages.map(p => `  <url>
       const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        signal: AbortSignal.timeout(15_000),
         body: new URLSearchParams({ code, client_id: clientId, client_secret: clientSecret, redirect_uri: redirectUri, grant_type: "authorization_code" }),
       });
       const tokenData = await tokenRes.json() as any;
@@ -918,6 +888,7 @@ ${pages.map(p => `  <url>
       // Get user info from Google
       const userRes = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
         headers: { Authorization: `Bearer ${tokenData.access_token}` },
+        signal: AbortSignal.timeout(15_000),
       });
       const gUser = await userRes.json() as any;
       if (!gUser.id) return res.redirect("/login?error=google_user_failed");
@@ -954,10 +925,7 @@ ${pages.map(p => `  <url>
         await attachSignupReferral(req, newUser.id);
       }
 
-      (req as any).session.userId = existingUser.id;
-      delete (req as any).session.afroaiToken;
-      delete (req as any).session.afroaiEmail;
-      (req as any).session.user = existingUser;
+      await establishAuthenticatedSession(req, existingUser.id, existingUser);
       await db.update(users).set({ lastActiveAt: new Date() }).where(eq(users.id, existingUser.id));
       db.insert(loginEvents).values({ userId: existingUser.id }).catch(() => {});
 
@@ -993,12 +961,24 @@ ${pages.map(p => `  <url>
   });
 
   // Generate a printable PDF for a flashcard set (4 cards per A4 landscape page)
-  app.post("/api/flashcards/pdf", async (req: any, res: any) => {
+  app.post("/api/flashcards/pdf", isAuthenticated, exportLimiter, async (req: any, res: any) => {
+    const userId = req.session?.userId;
+    if (activeFlashcardExports.has(userId)) {
+      return res.status(429).json({ error: "Another flashcard PDF export is already in progress. Please wait." });
+    }
+    activeFlashcardExports.add(userId);
     try {
-      const { words, setId, setName, layout = 4, orientation = "landscape" } = req.body;
-      if (!Array.isArray(words) || words.length === 0) {
-        return res.status(400).json({ error: "words array required" });
+      const parsed = z.object({
+        words: z.array(z.string().trim().min(1).max(80)).min(1).max(60),
+        setId: z.string().trim().max(80).optional(),
+        setName: z.string().trim().max(120).optional(),
+        layout: z.union([z.number(), z.string()]).optional().default(4),
+        orientation: z.enum(["landscape", "portrait"]).optional().default("landscape"),
+      }).safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Provide between 1 and 60 valid flashcard words." });
       }
+      const { words, setId, setName, layout, orientation } = parsed.data;
 
       const pdfDoc = await PDFDocument.create();
       const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
@@ -1129,6 +1109,8 @@ ${pages.map(p => `  <url>
     } catch (err) {
       console.error("flashcards/pdf error:", err);
       res.status(500).json({ error: "Failed to generate flashcard PDF" });
+    } finally {
+      activeFlashcardExports.delete(userId);
     }
   });
 
@@ -1164,12 +1146,18 @@ ${pages.map(p => `  <url>
   });
 
   // Contact form endpoint
-  app.post("/api/contact", async (req, res) => {
+  app.post("/api/contact", contactLimiter, async (req, res) => {
     try {
-      const { name, email, subject, message } = req.body;
-      if (!name || !email || !message) {
-        return res.status(400).json({ error: "Name, email, and message are required" });
+      const parsed = z.object({
+        name: z.string().trim().min(1).max(120),
+        email: z.string().trim().email().max(254),
+        subject: z.string().trim().max(120).optional(),
+        message: z.string().trim().min(1).max(4000),
+      }).safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Valid name, email, and message are required" });
       }
+      const { name, email, subject, message } = parsed.data;
 
       // Send contact notification email to support
       try {
@@ -1188,12 +1176,16 @@ ${pages.map(p => `  <url>
 
   // ========== NEWSLETTER SUBSCRIPTION ==========
   
-  app.post("/api/newsletter/subscribe", async (req, res) => {
+  app.post("/api/newsletter/subscribe", newsletterLimiter, async (req, res) => {
     try {
-      const { email, name } = req.body;
-      if (!email || !email.includes("@")) {
+      const parsed = z.object({
+        email: z.string().trim().email().max(254),
+        name: z.string().trim().max(120).optional(),
+      }).safeParse(req.body);
+      if (!parsed.success) {
         return res.status(400).json({ error: "Valid email is required" });
       }
+      const { email, name } = parsed.data;
 
       const { newsletterSubscribers } = await import("@shared/schema");
       
@@ -1228,7 +1220,7 @@ ${pages.map(p => `  <url>
     }
   });
 
-  app.get("/api/newsletter/count", async (req, res) => {
+  app.get("/api/newsletter/count", isOwnerMiddleware, async (_req, res) => {
     try {
       const { newsletterSubscribers } = await import("@shared/schema");
       const result = await db.select({ count: sql<number>`count(*)` })
@@ -1241,131 +1233,16 @@ ${pages.map(p => `  <url>
   });
 
   // ========== AFFILIATE PROGRAM ENDPOINTS ==========
-  
-  // Apply to affiliate program (public)
-  app.post("/api/affiliates/apply", async (req, res) => {
-    try {
-      const { name, email, website, socialMedia, audience, reason } = req.body;
-      if (!name || !email || !reason) {
-        return res.status(400).json({ error: "Name, email, and reason are required" });
-      }
-
-      // Check if already applied
-      const existing = await db.select().from(affiliates).where(eq(affiliates.email, email.toLowerCase())).limit(1);
-      if (existing.length > 0) {
-        const status = existing[0].status;
-        if (status === "approved") {
-          return res.json({ success: true, alreadyApproved: true, referralCode: existing[0].referralCode });
-        }
-        return res.status(400).json({ error: "An application with this email already exists" });
-      }
-
-      // Generate unique referral code
-      const code = name.split(" ")[0].toLowerCase().replace(/[^a-z]/g, "").substring(0, 8) + Math.random().toString(36).substring(2, 6);
-
-      await db.insert(affiliates).values({
-        name,
-        email: email.toLowerCase(),
-        website: website || null,
-        socialMedia: socialMedia || null,
-        audience: audience || null,
-        reason,
-        referralCode: code,
-        status: "pending",
-      });
-
-      // Notify owner
-      try {
-        const { sendOwnerReferralApplicationNotification } = await import("./emailService");
-        await sendOwnerReferralApplicationNotification({ name, email, website, socialMedia, audience, reason });
-      } catch (e) {
-        console.error("Founder referral application alert failed; application remains saved");
-      }
-
-      res.json({ success: true });
-    } catch (error) {
-      console.error("Affiliate apply error:", error);
-      res.status(500).json({ error: "Failed to submit application" });
-    }
-  });
-
-  // Check affiliate status by email (public)
-  app.get("/api/affiliates/status/:email", async (req, res) => {
-    try {
-      const result = await db.select().from(affiliates).where(eq(affiliates.email, req.params.email.toLowerCase())).limit(1);
-      if (result.length === 0) {
-        return res.json({ found: false });
-      }
-      const aff = result[0];
-      res.json({
-        found: true,
-        status: aff.status,
-        referralCode: aff.status === "approved" ? aff.referralCode : null,
-        referralLink: aff.status === "approved" ? `https://www.brightboardapp.com/signup?ref=${aff.referralCode}` : null,
-        totalReferrals: aff.totalReferrals,
-        totalEarnings: aff.totalEarnings,
-        appliedAt: aff.createdAt,
-        approvedAt: aff.approvedAt,
-        rejectedReason: aff.rejectedReason,
-      });
-    } catch (error) {
-      console.error("Affiliate status error:", error);
-      res.status(500).json({ error: "Failed to check status" });
-    }
-  });
+  // Application, status lookup, and approval routes are registered by registerReferralRoutes.
 
   // Owner: List all affiliates
-  app.get("/api/affiliates", isAuthenticated, async (req: any, res) => {
+  app.get("/api/affiliates", isOwnerMiddleware, async (_req: any, res) => {
     try {
-      const userId = req.session.userId;
-      const user = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-      if (!user[0]?.isOwner) return res.status(403).json({ error: "Not authorized" });
-
       const allAffiliates = await db.select().from(affiliates).orderBy(desc(affiliates.createdAt));
       res.json(allAffiliates);
     } catch (error) {
       console.error("List affiliates error:", error);
       res.status(500).json({ error: "Failed to list affiliates" });
-    }
-  });
-
-  // Owner: Approve/reject affiliate
-  app.patch("/api/affiliates/:id", isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.session.userId;
-      const user = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-      if (!user[0]?.isOwner) return res.status(403).json({ error: "Not authorized" });
-
-      const { status, rejectedReason } = req.body;
-      if (!["approved", "rejected"].includes(status)) {
-        return res.status(400).json({ error: "Status must be approved or rejected" });
-      }
-
-      const updateData: any = { status };
-      if (status === "approved") {
-        updateData.approvedAt = new Date();
-      }
-      if (status === "rejected" && rejectedReason) {
-        updateData.rejectedReason = rejectedReason;
-      }
-
-      await db.update(affiliates).set(updateData).where(eq(affiliates.id, req.params.id));
-
-      // Get affiliate to send email notification
-      const aff = await db.select().from(affiliates).where(eq(affiliates.id, req.params.id)).limit(1);
-      if (aff[0]) {
-        try {
-          const { sendAffiliateStatusEmail } = await import("./emailService");
-          await sendAffiliateStatusEmail(aff[0].name, aff[0].email, status, aff[0].referralCode, rejectedReason);
-        } catch (e) {
-          console.error("Failed to send affiliate status email:", e);
-        }
-      }
-
-      res.json({ success: true });
-    } catch (error) {
-      console.error("Update affiliate error:", error);
-      res.status(500).json({ error: "Failed to update affiliate" });
     }
   });
 
@@ -1380,7 +1257,7 @@ ${pages.map(p => `  <url>
 
   // ========== OWNER DASHBOARD ROUTES ==========
   
-  // Middleware to check if user is owner
+  // Middleware to check if user is the single founder account
   async function isOwnerMiddleware(req: any, res: any, next: any) {
     const userId = req.session?.userId;
     if (!userId) {
@@ -1388,7 +1265,7 @@ ${pages.map(p => `  <url>
     }
     
     const user = await customAuth.getUserById(userId);
-    if (!user || !user.isOwner) {
+    if (!isFounderAccount(user)) {
       return res.status(403).json({ error: "Access denied. Owner only." });
     }
     
@@ -2106,7 +1983,8 @@ ${pages.map(p => `  <url>
     try {
       const userId = req.session?.userId;
       if (!userId) return res.status(401).json({ error: "Not authenticated" });
-      const id = parseInt(req.params.id);
+      const id = parsePositiveIntId(req.params.id);
+      if (id === null) return res.status(400).json({ error: "Invalid content ID" });
       const content = await storage.getContent(id);
       if (!content) return res.status(404).json({ error: "Content not found" });
       if (content.userId !== userId) return res.status(403).json({ error: "Access denied" });
@@ -2124,7 +2002,8 @@ ${pages.map(p => `  <url>
     try {
       const userId = req.session?.userId;
       if (!userId) return res.status(401).json({ error: "Not authenticated" });
-      const id = parseInt(req.params.id);
+      const id = parsePositiveIntId(req.params.id);
+      if (id === null) return res.status(400).json({ error: "Invalid content ID" });
       const item = await storage.getContent(id);
       if (item && item.userId !== userId) return res.status(403).json({ error: "Access denied" });
       await storage.deleteContent(id, userId);
@@ -2141,36 +2020,47 @@ ${pages.map(p => `  <url>
     try {
       const apiKey = process.env.GEMINI_API_KEY;
       if (!apiKey) return res.status(400).json({ error: "GEMINI_API_KEY not set" });
-      const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
+      const resp = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
+        headers: { "x-goog-api-key": apiKey },
+        signal: AbortSignal.timeout(15_000),
+      });
       const data = await resp.json() as any;
       const names = (data.models || []).map((m: any) => m.name);
       console.log("[Gemini] Available models:", names.join(", "));
-      res.json({ models: names, workingModel: _workingTextModel });
+      res.json({ models: names, workingModel: geminiCreate.getWorkingModel() });
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      console.error("[Gemini] Failed to list models:", err?.message || "unknown");
+      res.status(500).json({ error: "Failed to list models" });
     }
   });
 
   registerOrganizationSettingsRoutes(app, new PrivateOrganizationSettings(pool));
 
   // Generate logo using AI
-  app.post("/api/generate-logo", async (req, res) => {
+  app.post("/api/generate-logo", isAuthenticated, generateLimiter, async (req, res) => {
     try {
-      const { name, style, colors, colorScheme } = req.body;
+      const parsed = z.object({
+        name: z.string().trim().min(1).max(120),
+        style: z.string().trim().max(120).optional(),
+        colors: z.string().trim().max(120).optional(),
+        colorScheme: z.string().trim().max(120).optional(),
+      }).safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Please provide a valid organization name (max 120 characters)" });
+      }
+      const { name, style, colors } = parsed.data;
       
       // Check authentication - premium feature only
       const sessionUserId = (req as any).session?.userId;
-      const sessionUser = (req as any).session?.user;
       if (!sessionUserId) {
         return res.status(401).json({ error: "Please sign in to generate logos" });
       }
       
-      // CEO bypass - founder always gets premium access
-      const CEO_EMAILS = ["kayondoabass@gmail.com"];
-      const userEmail = sessionUser?.email;
-      const isCEO = userEmail && CEO_EMAILS.includes(userEmail.toLowerCase());
+      // Founder always gets premium access
+      const dbUser = await customAuth.getUserById(sessionUserId);
+      const isCEO = isFounderAccount(dbUser);
       
-      // Check subscription status - premium feature (CEO gets bypass)
+      // Check subscription status - premium feature (Founder gets bypass)
       if (!isCEO) {
         const subscriptionStatus = await paymentService.getSubscriptionStatus(sessionUserId);
         if (!subscriptionStatus.isPremium) {
@@ -2179,10 +2069,6 @@ ${pages.map(p => `  <url>
             requiresPremium: true
           });
         }
-      }
-      
-      if (!name || typeof name !== "string") {
-        return res.status(400).json({ error: "Please provide an organization name" });
       }
       
       const stylePrompt = style || "Modern & Clean";
@@ -2225,7 +2111,7 @@ This should look like it was designed by a world-class branding agency. Make it 
         .map(data => `data:image/png;base64,${data}`);
       
       if (logos.length === 0) {
-        return res.status(500).json({ error: "Failed to generate logos" });
+        return res.status(503).json({ error: sanitizeTeacherError(new Error("AI generation is temporarily unavailable right now. Your prompt, settings, and attachments are still intact — please try again shortly.")) });
       }
       
       res.json({ 
@@ -2233,13 +2119,13 @@ This should look like it was designed by a world-class branding agency. Make it 
         variations: variations.map(v => v.name)
       });
     } catch (error) {
-      console.error("Error generating logos:", error);
-      res.status(500).json({ error: "Failed to generate logos" });
+      console.error("Error generating logos:", error instanceof Error ? error.name : "unknown");
+      res.status(503).json({ error: sanitizeTeacherError(error) });
     }
   });
 
   // File conversion endpoint
-  app.post("/api/convert", async (req, res) => {
+  app.post("/api/convert", isAuthenticated, fileToolLimiter, async (req, res) => {
     try {
       const validatedData = fileConversionSchema.parse(req.body);
       const { file, fileName, fromFormat, toFormat } = validatedData;
@@ -2368,8 +2254,7 @@ This should look like it was designed by a world-class branding agency. Make it 
     try {
       const user = await paymentService.getUser(userId);
       if (!user) return false;
-      const OWNER_EMAILS = ["kayondoabass@gmail.com"];
-      if (user.email && OWNER_EMAILS.includes(user.email.toLowerCase())) return true;
+      if (isFounderAccount(user)) return true;
       return user.subscriptionTier !== 'free' && user.subscriptionStatus === 'active';
     } catch (error) {
       console.error("Error checking premium status:", error);
@@ -2378,7 +2263,7 @@ This should look like it was designed by a world-class branding agency. Make it 
   }
   
   // File conversion with watermark support
-  app.post("/api/file-tools/convert", async (req, res) => {
+  app.post("/api/file-tools/convert", isAuthenticated, fileToolLimiter, async (req, res) => {
     try {
       const { file, fileName, fromFormat, toFormat } = req.body;
       
@@ -2618,7 +2503,7 @@ This should look like it was designed by a world-class branding agency. Make it 
   });
 
   // Merge PDFs
-  app.post("/api/file-tools/merge", async (req, res) => {
+  app.post("/api/file-tools/merge", isAuthenticated, fileToolLimiter, async (req, res) => {
     try {
       const { files } = req.body;
       
@@ -2698,7 +2583,7 @@ This should look like it was designed by a world-class branding agency. Make it 
   });
 
   // Compress files
-  app.post("/api/file-tools/compress", async (req, res) => {
+  app.post("/api/file-tools/compress", isAuthenticated, fileToolLimiter, async (req, res) => {
     try {
       const { file, fileName, level } = req.body;
       
@@ -2780,7 +2665,12 @@ This should look like it was designed by a world-class branding agency. Make it 
   });
 
   // Export storyboard as MP4 video
-  app.post("/api/storyboard-to-video", async (req, res) => {
+  app.post("/api/storyboard-to-video", isAuthenticated, exportLimiter, async (req, res) => {
+    const userId = (req.session as any)?.userId;
+    if (activeVideoExports.has(userId)) {
+      return res.status(429).json({ error: "Another video export is already in progress. Please wait for it to finish." });
+    }
+    activeVideoExports.add(userId);
     try {
       const validatedRequest = videoExportSchema.parse(req.body);
       const { content, includeNarration, includeMusic, includeSubtitles, voice } = validatedRequest;
@@ -2797,13 +2687,8 @@ This should look like it was designed by a world-class branding agency. Make it 
       }
       
       let isPremium = false;
-      const userId = (req.session as any)?.userId;
-      const sessionUser = (req.session as any)?.user;
-      
-      // CEO bypass - founder always gets premium access
-      const CEO_EMAILS = ["kayondoabass@gmail.com"];
-      const userEmail = sessionUser?.email;
-      const isCEO = userEmail && CEO_EMAILS.includes(userEmail.toLowerCase());
+      const dbUser = userId ? await customAuth.getUserById(userId) : null;
+      const isCEO = isFounderAccount(dbUser);
       
       if (isCEO) {
         isPremium = true;
@@ -2836,6 +2721,8 @@ This should look like it was designed by a world-class branding agency. Make it 
     } catch (error) {
       console.error("Error generating video:", error);
       res.status(500).json({ error: "Failed to generate video. Please try again." });
+    } finally {
+      activeVideoExports.delete(userId);
     }
   });
 
@@ -3129,7 +3016,7 @@ This should look like it was designed by a world-class branding agency. Make it 
       res.status(500).json({ error: "Failed to create PDF" });
     }
   };
-  app.post("/api/worksheet-to-pdf", exportOriginalWorksheetPDF);
+  app.post("/api/worksheet-to-pdf", isAuthenticated, exportLimiter, exportOriginalWorksheetPDF);
 
   // Worksheet to Image
   const exportOriginalWorksheetJPEG = async (req: any, res: any) => {
@@ -3200,7 +3087,7 @@ This should look like it was designed by a world-class branding agency. Make it 
       res.status(500).json({ error: "Failed to create image" });
     }
   };
-  app.post("/api/worksheet-to-image", exportOriginalWorksheetJPEG);
+  app.post("/api/worksheet-to-image", isAuthenticated, exportLimiter, exportOriginalWorksheetJPEG);
 
   // Free tier limits
   const FREE_LIMITS = {
@@ -3213,48 +3100,16 @@ This should look like it was designed by a world-class branding agency. Make it 
     activity: 2,
   };
 
-  // Get user usage status
-  app.get("/api/usage", async (req, res) => {
-    try {
-      const user = (req as any).user;
-      if (!user?.claims?.sub) {
-        return res.json({ 
-          imageCount: 0, presentationCount: 0, videoCount: 0,
-          imageLimit: FREE_LIMITS.image,
-          presentationLimit: FREE_LIMITS.presentation,
-          videoLimit: FREE_LIMITS.storyboard,
-          isPremium: false
-        });
-      }
-      
-      const subscriptionStatus = await paymentService.getSubscriptionStatus(user.claims.sub);
-      if (subscriptionStatus.isPremium) {
-        return res.json({
-          imageCount: 0, presentationCount: 0, videoCount: 0,
-          imageLimit: -1, presentationLimit: -1, videoLimit: -1,
-          isPremium: true
-        });
-      }
-      
-      const usage = await paymentService.getUserUsage(user.claims.sub);
-      res.json({
-        ...usage,
-        imageLimit: FREE_LIMITS.image,
-        presentationLimit: FREE_LIMITS.presentation,
-        videoLimit: FREE_LIMITS.storyboard,
-        isPremium: false
-      });
-    } catch (error) {
-      console.error("Error fetching usage:", error);
-      res.status(500).json({ error: "Failed to fetch usage" });
-    }
-  });
-
   // Suggest key points for a presentation topic
-  app.post("/api/suggest-key-points", async (req, res) => {
+  app.post("/api/suggest-key-points", isAuthenticated, suggestLimiter, async (req, res) => {
     try {
-      const { topic, gradeLevel, subject } = req.body;
-      if (!topic) return res.status(400).json({ error: "Topic required" });
+      const parsed = z.object({
+        topic: z.string().trim().min(1).max(200),
+        gradeLevel: z.string().trim().max(80).optional(),
+        subject: z.string().trim().max(80).optional(),
+      }).safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ error: "Valid topic required (max 200 characters)" });
+      const { topic, gradeLevel, subject } = parsed.data;
       const levelStr = gradeLevel ? ` for ${gradeLevel} students` : "";
       const subjStr = subject ? ` in ${subject}` : "";
       const response = await geminiCreate({
@@ -3286,7 +3141,7 @@ This should look like it was designed by a world-class branding agency. Make it 
   });
 
   // Queue stats (public monitoring)
-  app.get("/api/queue/stats", (_req, res) => {
+  app.get("/api/queue/stats", isOwnerMiddleware, (_req, res) => {
     res.json(jobQueue.stats);
   });
 
@@ -3323,9 +3178,8 @@ This should look like it was designed by a world-class branding agency. Make it 
       res.json({ jobId });
 
       // Capture values for background closure
-      const userEmail = sessionUser?.email || legacyUser?.claims?.email;
-      const CEO_EMAILS = ["kayondoabass@gmail.com"];
-      const isCEO = !!(userEmail && CEO_EMAILS.includes(userEmail.toLowerCase()));
+      const dbUserForGen = userId ? await customAuth.getUserById(userId) : null;
+      const isCEO = isFounderAccount(dbUserForGen);
 
       // Enqueue background processing
       jobQueue.enqueue(jobId, () => runGeneration(async () => {
@@ -4951,14 +4805,6 @@ ${typePrompts[worksheetType] || typePrompts.mixed}` },
   return worksheetData;
 }
 
-async function fetchImageAsBase64(url: string): Promise<string> {
-  const response = await fetch(url);
-  const buffer = await response.arrayBuffer();
-  const base64 = Buffer.from(buffer).toString("base64");
-  const contentType = response.headers.get("content-type") || "image/png";
-  return `data:${contentType};base64,${base64}`;
-}
-
 function buildContext(gradeLevel?: string, subject?: string): string {
   const parts = [];
   if (gradeLevel) parts.push(`Target grade level: ${gradeLevel}`);
@@ -5183,15 +5029,10 @@ export function registerSubscriptionRoutes(app: any) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      const CEO_EMAILS = ["kayondoabass@gmail.com"];
-      const userEmail = req.session?.user?.email || req.user?.claims?.email;
-      const isCEO = userEmail && CEO_EMAILS.includes(userEmail.toLowerCase());
-
-      if (isCEO) {
+      const user = await paymentService.getUser(userId);
+      if (isFounderAccount(user)) {
         return res.json({ tier: "yearly", status: "active", isPremium: true, isCEO: true, subscriptionEndsAt: null });
       }
-
-      const user = await paymentService.getUser(userId);
       if (!user) {
         return res.json({ tier: "free", status: "inactive", isPremium: false });
       }
@@ -5393,7 +5234,7 @@ export function registerSubscriptionRoutes(app: any) {
       const cvData = JSON.parse(match[0]);
       await db.insert(featureUsage).values({ userId, featureType: "cv_builder" });
       res.json({ cvData, template });
-    } catch (error: any) { console.error("CV generation error:", error); res.status(500).json({ error: error.message || "Failed to generate CV" }); }
+    } catch (error: any) { console.error("CV generation error:", error instanceof Error ? error.name : "unknown"); res.status(500).json({ error: sanitizeTeacherError(error) }); }
   });
 
   app.post("/api/studio/certificate", isAuthenticated, async (req: any, res: any) => {
@@ -5415,7 +5256,7 @@ export function registerSubscriptionRoutes(app: any) {
       const certContent = JSON.parse(match[0]);
       await db.insert(featureUsage).values({ userId, featureType: "certificate" });
       res.json({ certContent, studentName, teacherName, schoolName, date, template, course });
-    } catch (error: any) { console.error("Certificate error:", error); res.status(500).json({ error: error.message || "Failed to generate certificate" }); }
+    } catch (error: any) { console.error("Certificate error:", error instanceof Error ? error.name : "unknown"); res.status(500).json({ error: sanitizeTeacherError(error) }); }
   });
 
   // ─── Report Cards ──────────────────────────────────────────────────────────
@@ -5521,7 +5362,7 @@ Rules:
         }));
       }
       res.json({ comments });
-    } catch (err) { console.error("generate-report-comments:", err); res.status(500).json({ error: "Failed to generate comments" }); }
+    } catch (err) { console.error("generate-report-comments:", err instanceof Error ? err.name : "unknown"); res.status(500).json({ error: sanitizeTeacherError(err) }); }
   });
 
   // Generate final multi-student PDF — one page per student

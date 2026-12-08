@@ -37,8 +37,16 @@ export function worksheetPages(data: any): string[] {
   return pages;
 }
 
+const activeWorksheetExports = new Set<string>();
+
 export function registerWorksheetExport(app: Express) {
-  app.post("/api/worksheets/export", rateLimit({ windowMs: 60_000, limit: 10, standardHeaders: true, legacyHeaders: false }), async (req, res) => {
+  app.post("/api/worksheets/export", rateLimit({ windowMs: 60_000, limit: 10, standardHeaders: true, legacyHeaders: false }), async (req: any, res) => {
+    const userId = req.session?.userId;
+    if (!userId) return res.status(401).json({ error: "Please sign in to export worksheets." });
+    if (activeWorksheetExports.has(userId)) {
+      return res.status(429).json({ error: "Another worksheet export is already in progress. Please wait for it to finish." });
+    }
+    activeWorksheetExports.add(userId);
     try {
       if (typeof req.body.content !== "string" || req.body.content.length > 16 * 1024 * 1024) return res.status(413).json({ error: "Worksheet export is limited to 16 MB." });
       const data = JSON.parse(req.body.content);
@@ -57,6 +65,8 @@ export function registerWorksheetExport(app: Express) {
       res.json({ file: `data:application/pdf;base64,${Buffer.from(await pdf.save()).toString("base64")}`, fileName: `${name}.pdf` });
     } catch {
       res.status(400).json({ error: "This worksheet could not be exported. Its exercise data is incomplete; your original content has not been changed." });
+    } finally {
+      activeWorksheetExports.delete(userId);
     }
   });
 }

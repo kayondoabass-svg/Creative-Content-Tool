@@ -1,4 +1,5 @@
-import {classifyCreditFailure, enqueueServiceAlert, type ServiceAlert} from "./service-alerts";
+import {enqueueServiceAlert, type ServiceAlert} from "./service-alerts";
+import {classifyGeminiResponse} from "./gemini-errors";
 import {currentGenerationInfo} from "./generation-budget";
 import {beginAttempt} from "./spending/observer";
 
@@ -41,16 +42,21 @@ export async function generationFetch(
   try {response = await request(input, init);}
   catch (error) {await attempt?.failed(); throw error;}
   await attempt?.observe(response);
-  if (![400, 402, 403, 429].includes(response.status)) return response;
+  if (![400, 401, 402, 403, 429].includes(response.status)) return response;
   let url: URL;
   try {url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);}
   catch {return response;}
   if (url.hostname !== "generativelanguage.googleapis.com" || url.protocol !== "https:") return response;
-  const reason = classifyCreditFailure(response.status, await errorBody(response));
-  if (reason) {
+  const body = await errorBody(response);
+  const classified = classifyGeminiResponse(response.status, body);
+  if (classified.kind === "credit_exhausted" && classified.creditReason) {
     const info = currentGenerationInfo();
-    try {report({kind:"api-credit", at:new Date().toISOString(), provider:"Gemini", reason, ...info});}
+    try {report({kind:"api-credit", at:new Date().toISOString(), provider:"Gemini", reason:classified.creditReason, ...info});}
     catch {console.error("[FounderAlerts] Could not save an API-credit alert; private details suppressed.");}
+  } else if (classified.kind === "access_denied" && classified.accessReason) {
+    const info = currentGenerationInfo();
+    try {report({kind:"api-access", at:new Date().toISOString(), provider:"Gemini", reason:classified.accessReason, ...info});}
+    catch {console.error("[FounderAlerts] Could not save an API-access alert; private details suppressed.");}
   }
   return response;
 }

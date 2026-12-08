@@ -1,4 +1,5 @@
 import { randomUUID } from "crypto";
+import { sanitizeTeacherError } from "./gemini-errors";
 
 export type JobStatus = "queued" | "processing" | "complete" | "error";
 
@@ -173,7 +174,7 @@ export class JobQueue {
         result: result?.data,
         limitReached: result?.limitReached,
         limitType: result?.limitType,
-        error: result?.error,
+        error: result?.error ? sanitizeTeacherError(result.error, item.jobId) : undefined,
       });
       await this.persistJob(item.jobId);
     } catch (err: any) {
@@ -182,7 +183,7 @@ export class JobQueue {
       this.updateJob(item.jobId, {
         status: "error",
         step: "Generation failed",
-        error: err.message || "Something went wrong",
+        error: sanitizeTeacherError(err, item.jobId),
         percent: 0,
       });
       await this.persistJob(item.jobId).catch(() => {

@@ -10,13 +10,34 @@ export function safeCheckoutUrl(value: unknown): string {
 
 export function paymentSecurityHeaders(req: Request, res: Response, next: NextFunction) {
   // Same-origin framing permits our own pages, never third-party framing.
-  // Protect every page from outside framing. Restrict outgoing payment frames
-  // on checkout documents without breaking unrelated advertising frames.
+  // Protect every page from outside framing and plugin/base-tag injection.
   const checkout = req.path === "/checkout" || req.path.startsWith("/payment/");
-  res.setHeader("Content-Security-Policy", "frame-ancestors 'self'" +
+  res.setHeader("Content-Security-Policy", "frame-ancestors 'self'; object-src 'none'; base-uri 'self'" +
     (checkout ? "; frame-src 'self' https://pay.pesapal.com" : ""));
   res.setHeader("X-Frame-Options", "SAMEORIGIN");
   res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(), geolocation=(), payment=(self)");
+  if (process.env.NODE_ENV === "production") {
+    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
+  // Reject cross-site state-changing API requests from browsers (excluding public webhooks and API-key Media API).
+  if (
+    req.path.startsWith("/api/") &&
+    !["GET", "HEAD", "OPTIONS"].includes(req.method) &&
+    !req.path.startsWith("/api/media/") &&
+    !/^\/api\/(?:stripe|paddle)\/webhook/.test(req.path)
+  ) {
+    const secFetchSite = req.get("sec-fetch-site");
+    const origin = req.get("origin");
+    const host = req.get("host");
+    const matchesHost = origin && host && (() => {
+      try { return new URL(origin).host === host; } catch { return false; }
+    })();
+    if (secFetchSite === "cross-site" || (origin && !matchesHost && !trustedPaymentOrigins().has(origin))) {
+      return res.status(403).json({ error: "Cross-site request blocked." });
+    }
+  }
   next();
 }
 

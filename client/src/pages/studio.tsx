@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import DOMPurify from "dompurify";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -428,13 +429,17 @@ function CertPreview({ result }: { result: CertResult }) {
 }
 
 // ─── Download Helper ──────────────────────────────────────────────────────────
+function escapeHtmlTitle(value: string) {
+  return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+}
+
 function downloadPreviewAsPDF(containerId: string, fileName: string) {
   const el = document.getElementById(containerId);
   if (!el) return;
-  const html = el.innerHTML;
+  const html = DOMPurify.sanitize(el.innerHTML);
   const w = window.open("", "_blank");
   if (!w) return;
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${fileName}</title><style>*{margin:0;padding:0;box-sizing:border-box;}body{background:#fff;} @media print{@page{size:A4;margin:0;}body{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}</style></head><body>${html}</body></html>`);
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtmlTitle(fileName)}</title><style>*{margin:0;padding:0;box-sizing:border-box;}body{background:#fff;} @media print{@page{size:A4;margin:0;}body{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}</style></head><body>${html}</body></html>`);
   w.document.close();
   setTimeout(() => { w.print(); }, 600);
 }
@@ -442,10 +447,10 @@ function downloadPreviewAsPDF(containerId: string, fileName: string) {
 function downloadCertAsPDF(containerId: string, fileName: string) {
   const el = document.getElementById(containerId);
   if (!el) return;
-  const html = el.innerHTML;
+  const html = DOMPurify.sanitize(el.innerHTML);
   const w = window.open("", "_blank");
   if (!w) return;
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${fileName}</title><style>*{margin:0;padding:0;box-sizing:border-box;}body{background:#fff;display:flex;align-items:center;justify-content:center;min-height:100vh;} @media print{@page{size:A4 landscape;margin:0;}body{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}</style></head><body>${html}</body></html>`);
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtmlTitle(fileName)}</title><style>*{margin:0;padding:0;box-sizing:border-box;}body{background:#fff;display:flex;align-items:center;justify-content:center;min-height:100vh;} @media print{@page{size:A4 landscape;margin:0;}body{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}</style></head><body>${html}</body></html>`);
   w.document.close();
   setTimeout(() => { w.print(); }, 600);
 }
@@ -1105,7 +1110,7 @@ function StudioForAccount() {
                     <Button size="sm" className="bg-primary hover:bg-primary/90" onClick={() => {
                       const el = document.getElementById("cv-print-area");
                       if (!el) return;
-                      const blob = new Blob([`<!DOCTYPE html><html><head><meta charset="utf-8"><style>*{margin:0;padding:0;box-sizing:border-box;}body{background:#fff;}</style></head><body>${el.innerHTML}</body></html>`], { type: "text/html" });
+                      const blob = new Blob([`<!DOCTYPE html><html><head><meta charset="utf-8"><style>*{margin:0;padding:0;box-sizing:border-box;}body{background:#fff;}</style></head><body>${DOMPurify.sanitize(el.innerHTML)}</body></html>`], { type: "text/html" });
                       const url = URL.createObjectURL(blob);
                       const a = document.createElement("a"); a.href = url; a.download = `CV-${cvData.personalInfo.fullName || "Teacher"}.html`; a.click();
                     }} data-testid="button-download-cv-html"><Download className="w-4 h-4 mr-1" />Download HTML</Button>

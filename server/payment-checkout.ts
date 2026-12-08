@@ -94,7 +94,8 @@ export function registerPaymentCheckoutRoutes(app: Express, provider = { isConfi
     res.redirect(orderId ? `/checkout?order=${encodeURIComponent(orderId)}` : "/payment/callback");
   });
 
-  app.get("/api/pesapal/ipn", async (req, res) => {
+  const ipnLimiter = rateLimit({ windowMs: 60_000, max: 30, standardHeaders: true, legacyHeaders: false });
+  app.get("/api/pesapal/ipn", ipnLimiter, async (req, res) => {
     const tracking = typeof req.query.OrderTrackingId === "string" ? req.query.OrderTrackingId : "";
     if (!tracking) return res.status(400).json({ error: "Missing tracking ID" });
     try {

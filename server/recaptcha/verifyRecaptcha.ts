@@ -32,10 +32,14 @@ export async function verifyRecaptchaToken(
   };
 
   try {
-    const response = await fetch(`${ASSESSMENT_URL}?key=${apiKey}`, {
+    const response = await fetch(ASSESSMENT_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
       body: JSON.stringify(requestBody),
+      signal: AbortSignal.timeout(10_000),
     });
 
     if (!response.ok) {

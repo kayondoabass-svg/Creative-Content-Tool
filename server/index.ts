@@ -27,15 +27,20 @@ import sharp from "sharp";
 sharp.concurrency(1);
 sharp.cache({memory: 8, files: 0, items: 16});
 
-// ── Global crash guards — keep the process alive if any async error escapes ──
+// ── Global crash guards ──
 process.on("uncaughtException", (err) => {
-  console.error("[FATAL] Uncaught exception (process kept alive):", err);
+  console.error("[FATAL] Uncaught exception:", err);
+  if (process.env.NODE_ENV === "production") {
+    // Exit cleanly so PM2 restarts a fresh process rather than serving with corrupted state.
+    setTimeout(() => process.exit(1), 250).unref();
+  }
 });
 process.on("unhandledRejection", (reason) => {
-  console.error("[FATAL] Unhandled promise rejection (process kept alive):", reason);
+  console.error("[FATAL] Unhandled promise rejection:", reason);
 });
 
 const app = express();
+app.disable("x-powered-by");
 app.use(paymentSecurityHeaders);
 const httpServer = createServer(app);
 
@@ -46,16 +51,31 @@ declare module "http" {
 }
 
 const defaultJsonParser = express.json({
-  limit: "50mb",
+  limit: "1mb",
   verify: (req, _res, buf) => { req.rawBody = buf; },
 });
-const defaultFormParser = express.urlencoded({ extended: false, limit: "50mb" });
+const largeUploadJsonParser = express.json({
+  limit: "35mb",
+  verify: (req, _res, buf) => { req.rawBody = buf; },
+});
+const defaultFormParser = express.urlencoded({ extended: false, limit: "1mb" });
 const mediaJsonParser = express.json({ limit: "256kb" });
 const isLibraryRequest = (req: Request) => /^\/api\/(?:tv\/library|sharing\/documents|catalog|owner\/(?:library|jobs|spending\/billing))(?:\/|$)/.test(req.path);
 const isPdfReferenceRequest = (req: Request) => req.method === "POST" && /^\/api\/extract-pdf-text\/?$/.test(req.path);
+const isLargeUploadRequest = (req: Request) =>
+  req.method === "POST" &&
+  /^\/api\/(?:generate|convert|file-tools\/(?:convert|merge|compress)|storyboard-to-video|worksheets\/export|worksheet-to-(?:pdf|image)|flashcards\/pdf|organization\/settings|studio\/(?:parse-report-template|detect-template-fields|generate-report-pdf))\/?$/.test(req.path);
 // Library uploads are authenticated and entitlement-checked before parsing,
-// with their own bounded 64 MB lesson limit.
-app.use((req, res, next) => req.path.startsWith("/api/media/") ? mediaJsonParser(req, res, next) : isLibraryRequest(req) || isPdfReferenceRequest(req) ? next() : defaultJsonParser(req, res, next));
+// with their own bounded 64 MB lesson limit. Other endpoints default to 1 MB.
+app.use((req, res, next) =>
+  req.path.startsWith("/api/media/")
+    ? mediaJsonParser(req, res, next)
+    : isLibraryRequest(req) || isPdfReferenceRequest(req)
+      ? next()
+      : isLargeUploadRequest(req)
+        ? largeUploadJsonParser(req, res, next)
+        : defaultJsonParser(req, res, next)
+);
 app.use((req, res, next) => isLibraryRequest(req) || isPdfReferenceRequest(req) || req.path.startsWith("/api/media/") ? next() : defaultFormParser(req, res, next));
 
 export function log(message: string, source = "express") {
@@ -131,9 +151,9 @@ app.use((req, res, next) => {
 
   app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
+    const message = status >= 500 ? "Internal Server Error" : (err.message || "Request failed");
 
-    console.error("Internal Server Error:", err);
+    console.error("Internal Server Error:", err instanceof Error ? err.message : "unknown");
 
     if (res.headersSent) {
       return next(err);

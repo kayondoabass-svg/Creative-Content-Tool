@@ -4,14 +4,17 @@ import path from "node:path";
 import type {OwnerAlert} from "./owner-alerts";
 
 export type CreditReason = "insufficient_credit" | "billing_disabled";
+export type AccessReason = "api_key_invalid" | "api_key_restricted" | "service_disabled" | "permission_denied";
 export type MemoryReason = "pressure" | "heap_failure" | "pm2_memory_restart" | "kernel_oom";
 export type ServiceAlert =
   | {kind: "api-credit"; at: string; provider: "Gemini"; reason: CreditReason; contentType?: string; jobId?: string}
+  | {kind: "api-access"; at: string; provider: "Gemini"; reason: AccessReason; contentType?: string; jobId?: string}
   | {kind: "memory"; at: string; reason: MemoryReason; memoryMB?: number; limitMB: number; serviceStatus: "online" | "unavailable"};
 export type AlertRecord = {id: string; event: ServiceAlert; attempts: number; retryAt?: number; lastError?: string};
 export const ALERT_WINDOW_MS = 30 * 60 * 1000;
 const tools = new Set(["image", "presentation", "storyboard", "mindmap", "worksheet", "text", "activity", "logo", "reference", "audio", "chat"]);
 const creditReasons = new Set<CreditReason>(["insufficient_credit", "billing_disabled"]);
+const accessReasons = new Set<AccessReason>(["api_key_invalid", "api_key_restricted", "service_disabled", "permission_denied"]);
 const memoryReasons = new Set<MemoryReason>(["pressure", "heap_failure", "pm2_memory_restart", "kernel_oom"]);
 
 // Rebuild from an allowlist: no prompts, user identity, raw provider errors,
@@ -21,6 +24,12 @@ export function sanitizeServiceAlert(input: ServiceAlert): ServiceAlert {
   if (!Number.isFinite(at.getTime())) throw new Error("Invalid alert time");
   if (input.kind === "api-credit") {
     if (input.provider !== "Gemini" || !creditReasons.has(input.reason)) throw new Error("Invalid credit alert");
+    return {kind: input.kind, at: at.toISOString(), provider: "Gemini", reason: input.reason,
+      ...(input.contentType && tools.has(input.contentType) ? {contentType: input.contentType} : {}),
+      ...(input.jobId && /^[a-f0-9-]{36}$/i.test(input.jobId) ? {jobId: input.jobId} : {})};
+  }
+  if (input.kind === "api-access") {
+    if (input.provider !== "Gemini" || !accessReasons.has(input.reason)) throw new Error("Invalid access alert");
     return {kind: input.kind, at: at.toISOString(), provider: "Gemini", reason: input.reason,
       ...(input.contentType && tools.has(input.contentType) ? {contentType: input.contentType} : {}),
       ...(input.jobId && /^[a-f0-9-]{36}$/i.test(input.jobId) ? {jobId: input.jobId} : {})};
@@ -62,6 +71,19 @@ export function serviceAlertEmail(raw: ServiceAlert): OwnerAlert {
       ["Content type", e.contentType || "Not available"], ["Generation reference", e.jobId || "Not available"],
       ["Remaining balance", "Not supplied by the provider; no balance has been inferred"]];
     action = "Check the provider's billing account and restore credit or billing access. Generation may remain unavailable until access is restored.";
+  } else if (e.kind === "api-access") {
+    const reasons: Record<AccessReason, string> = {
+      api_key_invalid: "API key is missing, invalid, expired, or revoked",
+      api_key_restricted: "API key is blocked by referrer, IP, or service restrictions",
+      service_disabled: "Generative Language API is disabled or not enabled for this project",
+      permission_denied: "Provider denied service permission (HTTP 403) without indicating exhausted credit",
+    };
+    subject = "[BrightBoard] Action required: Gemini API access or configuration blocked";
+    intro = "A user attempted generation, but the AI provider rejected the request due to an API key, permission, or service configuration issue. This is separate from credit exhaustion and ordinary rate limits.";
+    fields = [["Time (UTC)", e.at], ["AI provider", e.provider],
+      ["Confirmed reason", reasons[e.reason]],
+      ["Content type", e.contentType || "Not available"], ["Generation reference", e.jobId || "Not available"]];
+    action = "Inspect the Gemini API key, project permissions, API restrictions, and enabled API status in Google Cloud or AI Studio. Generation may remain unavailable until access is restored.";
   } else {
     const warning = e.reason === "pressure";
     subject = warning ? "[BrightBoard] Warning: memory approaching restart limit" : "[BrightBoard] Urgent: memory failure interrupted generation";
@@ -91,7 +113,11 @@ export function prepareAlertDirectory(directory = alertDirectory()) {
 export function enqueueServiceAlert(input: ServiceAlert, directory = alertDirectory(), now = Date.now()): boolean {
   const event = sanitizeServiceAlert(input);
   prepareAlertDirectory(directory);
-  const category = event.kind === "api-credit" ? `credit:${event.provider}` : event.reason === "pressure" ? "memory-warning" : "memory-failure";
+  const category = event.kind === "api-credit"
+    ? `credit:${event.provider}`
+    : event.kind === "api-access"
+      ? `access:${event.provider}`
+      : event.reason === "pressure" ? "memory-warning" : "memory-failure";
   const id = createHash("sha256").update(`${category}:${Math.floor(now / ALERT_WINDOW_MS)}`).digest("hex");
   // The permanent marker prevents re-enqueue after the pending file is renamed.
   const marker = path.join(directory, `${id}.seen`);
