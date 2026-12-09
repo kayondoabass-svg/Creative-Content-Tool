@@ -74,6 +74,13 @@ Do not mistake a sparse log's logical length for local disk consumption, or arch
 ## pm2 flush
 Do not run global `pm2 flush` on this shared VPS. Distinguish old errors by timestamps and bounded log reads; get approval before clearing any BrightBoard-specific logs.
 
+## Replit package-firewall URLs in package-lock.json
+After running `npm install` on Replit, check `package-lock.json` for `http://package-firewall.replit.internal/npm/` URLs and rewrite them to `https://registry.npmjs.org/` before pushing to GitHub.
+
+**Why:** Replit's internal npm proxy writes `package-firewall.replit.internal` resolved URLs into `package-lock.json`, which fail with `ENOTFOUND` when the external VPS runs `npm install`.
+
+**How to apply:** Whenever `package-lock.json` changes on Replit, rewrite `http://package-firewall.replit.internal/npm/` to `https://registry.npmjs.org/` before committing and pushing.
+
 ## PM2 "Process not found" recovery
 If `pm2 restart brightboard` says "Process not found" (process list lost after hard crash), start fresh with:
 ```bash
