@@ -704,3 +704,73 @@ mtime_ms = 1797246942429
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/60313a7b-d185-4135-a680-65887f6c57c5/0658b7ae-8f21-4fe5-aea9-2d44729308f4"
 storage_version_token = "1797246954955909"
 content_type = "image/png"
+
+[[outputs]]
+id = "-aWuGoLwHiI1RtyEhVk-c"
+uri = "file://attached_assets/ad-screenshots/brightboard-home.jpg"
+type = "image"
+title = "BrightBoard — Home (16:9 Light Mode)"
+description = "BrightBoard main homepage in crisp 16:9 light mode for your BrightBoard ad film."
+logical_id = "b1578445-3994-48d8-8bdc-6831f39bc602"
+content_hash = "sha256:983957ed91e3219e39bdea82a8cef294a06ce0c8bd46d0f6eb960b07fe34a7a8"
+size = 92818
+mtime_ms = 1797247246428
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/b1578445-3994-48d8-8bdc-6831f39bc602/5aafaca9-7860-49b6-acc1-e0e26ac15dfe"
+storage_version_token = "1797247276939140"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "FdmJ0r4dB5VnO0NORZtoq"
+uri = "file://attached_assets/ad-screenshots/brightboard-studio.jpg"
+type = "image"
+title = "BrightBoard — Teacher Studio (16:9 Light Mode)"
+description = "Teacher Studio showing CV Builder, Certificate Maker, Logo Designer, File Converter, and Report Cards in light mode."
+logical_id = "e2fb57b3-e489-4ace-bb1e-0becbdf065ac"
+content_hash = "sha256:c156cb223313af9e2caf092b86a174a88c8d4aac30c9df516c85b8a88092f542"
+size = 105194
+mtime_ms = 1797247251128
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/e2fb57b3-e489-4ace-bb1e-0becbdf065ac/3687b65a-56d5-4b16-999e-b544269815bc"
+storage_version_token = "1797247278222582"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "V2tGqjtEBFmPvXzCRpIpd"
+uri = "file://attached_assets/ad-screenshots/brightboard-features.jpg"
+type = "image"
+title = "BrightBoard — Platform Overview (16:9 Light Mode)"
+description = "Clean light-mode overview of BrightBoard tools: Teacher Studio, BrightboardTV, BrightBoard Editor, and Developer tools."
+logical_id = "425ca5f0-35bd-454d-ac25-ba7cc7dbd396"
+content_hash = "sha256:2af5676e4d9b3c075e16e0e7527d8e2f0b8e3584e3b20cfde0139bc91a22f4e3"
+size = 118019
+mtime_ms = 1797247253764
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/425ca5f0-35bd-454d-ac25-ba7cc7dbd396/8c9c9ad8-4dd6-4d36-9821-134b1ea6855b"
+storage_version_token = "1797247279503714"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "DmxhWiJkf4H9sjdKLEV6K"
+uri = "file://attached_assets/ad-screenshots/brightboard-tv-page.jpg"
+type = "image"
+title = "Brightboard TV — Product Showcase (16:9 Light Mode)"
+description = "BrightboardTV product page highlighting whiteboard tools, 3D models, and phone QR remote control in light mode."
+logical_id = "262fc65b-9a06-489f-9869-15f5088ef3f7"
+content_hash = "sha256:798302a68a2e24d3eb1e7dc3fff9719749054aa8d23491c20ca1bc8d29aed50f"
+size = 107585
+mtime_ms = 1797247256536
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/262fc65b-9a06-489f-9869-15f5088ef3f7/79d670d5-4b87-4729-bdb9-cb874f865f6a"
+storage_version_token = "1797247280797419"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "ndXfZtd5JoBIDtwauR-I-"
+uri = "file://attached_assets/ad-screenshots/brightboard-tv-app.jpg"
+type = "image"
+title = "Brightboard TV — Live App Interface (16:9 Light Mode)"
+description = "Live Brightboard TV presentation workspace in light mode showing drawing tools, Presenter Controls, Stage clock, Pair, and Present."
+logical_id = "7898ace8-d27e-49b4-9ef0-605c4090e6bf"
+content_hash = "sha256:5f5c0ec98414c7578da46974443d3b25a886a01a5bf9a306eee2f51ae0946220"
+size = 74512
+mtime_ms = 1797247258236
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/7898ace8-d27e-49b4-9ef0-605c4090e6bf/e5a09aaf-4239-47a7-8687-294d13bfffa9"
+storage_version_token = "1797247282058007"
+content_type = "image/jpeg"
