@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,7 +19,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
       # The VPS serves committed dist/, not a fresh build on this runner.
       - name: Verify committed production build
@@ -68,6 +69,7 @@ jobs:
             # Never substitute the latest main for the triggering revision.
             git cat-file -e "$RELEASE_SHA^{commit}"
             git reset --hard "$RELEASE_SHA"
+            npm install --omit=dev --ignore-scripts --no-audit
             node scripts/release-manifest.cjs "$RELEASE_SHA"
             mkdir -p /var/log/brightboard
             if pm2 describe brightboard >/dev/null 2>&1; then
