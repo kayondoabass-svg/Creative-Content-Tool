@@ -620,3 +620,87 @@ mtime_ms = 1796058300106
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/67bffc38-dfd2-49cc-8d87-2f488d12d56c/edeafca8-e2c7-475e-a72a-e98e95c72c2c"
 storage_version_token = "1796058605273811"
 content_type = "image/png"
+
+[[outputs]]
+id = "fCMZEOx3yzuYgpFeyGOxX"
+uri = "file://attached_assets/generated_images/keyo-studio-logo-sample-a.png"
+type = "image"
+title = "Keyo Studio — Logo Sample A (Neural Cube)"
+description = "Geometric cyan-and-indigo open-source AI cube/terminal 'K' mark with crisp 'Keyo Studio' wordmark, transparent PNG."
+logical_id = "af97e2ce-29dc-4097-b642-c87c51d0caf3"
+content_hash = "sha256:724ff27e6288cf7515096c18c332bc39819e80ff866ca08e4c03d0b9076d45db"
+size = 1034758
+mtime_ms = 1797246943109
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/af97e2ce-29dc-4097-b642-c87c51d0caf3/760ca19a-e10c-46cc-b154-0949be208e04"
+storage_version_token = "1797246947805224"
+content_type = "image/png"
+
+[[outputs]]
+id = "rk47-qWjkoTG0Ajw3BZ2B"
+uri = "file://attached_assets/generated_images/keyo-studio-logo-sample-b.png"
+type = "image"
+title = "Keyo Studio — Logo Sample B (Local Node Ring)"
+description = "Minimalist emerald-and-slate local-machine AI node emblem with 'KEYO STUDIO' wordmark, transparent PNG."
+logical_id = "aea282ff-ed66-41ff-b7cd-321ea6bc1723"
+content_hash = "sha256:f3d7881ca3f09fe735c6a47f8f4e4a1d08d6a43ff52af06d5b85b3c80dacdcfb"
+size = 882326
+mtime_ms = 1797246945145
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/aea282ff-ed66-41ff-b7cd-321ea6bc1723/768f6db5-8d68-4bbc-b454-a6fca46e4722"
+storage_version_token = "1797246949141694"
+content_type = "image/png"
+
+[[outputs]]
+id = "n9vrsxu_BDRz32lhLMwyq"
+uri = "file://attached_assets/generated_images/brightboard-tv-logo-sample-a.png"
+type = "image"
+title = "Brightboard TV — Logo Sample A (Smart Classroom Screen)"
+description = "Deep-blue and vibrant-teal classroom display screen with wireless cast arc and 'Brightboard TV' wordmark, transparent PNG."
+logical_id = "2075a607-9a03-4af6-bae2-40900a38efbf"
+content_hash = "sha256:f49d2f2a4adc064567705161625933a1c95dd0b771e1d7fd694b83a2eab1569d"
+size = 974135
+mtime_ms = 1797246945645
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/2075a607-9a03-4af6-bae2-40900a38efbf/5c2ed577-bde3-4a5e-b3e2-14de77a45202"
+storage_version_token = "1797246950497304"
+content_type = "image/png"
+
+[[outputs]]
+id = "IQWBe--QTqa-eAEe8wWvB"
+uri = "file://attached_assets/generated_images/brightboard-tv-logo-sample-b.png"
+type = "image"
+title = "Brightboard TV — Logo Sample B (Broadcast Badge)"
+description = "Cobalt-blue and warm-amber broadcast TV badge with remote cast symbol and 'Brightboard TV' wordmark, transparent PNG."
+logical_id = "5900182c-3282-4b9c-9add-c8629aee25ca"
+content_hash = "sha256:c97f502bca19c742b0c220064e567666a76abeb231ad269635248f6b4b1098fa"
+size = 949071
+mtime_ms = 1797246943617
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/5900182c-3282-4b9c-9add-c8629aee25ca/860f21d3-f9e4-4305-bf5b-c95435259762"
+storage_version_token = "1797246951833646"
+content_type = "image/png"
+
+[[outputs]]
+id = "VAMnJDofrdELb8lIpRGl9"
+uri = "file://attached_assets/generated_images/keyo-technologies-logo-sample-a.png"
+type = "image"
+title = "Keyo Technologies — Logo Sample A (Global Shield K)"
+description = "Corporate navy, emerald, and gold geometric 'K' monogram with globe/security geometry and 'KEYO TECHNOLOGIES' wordmark, transparent PNG."
+logical_id = "70a85945-9ec2-4098-bc39-07a6bfaf1d4e"
+content_hash = "sha256:764cb44835d38d1f881953a8154840c99ea6316862495a5e672c1f429f9b02c7"
+size = 946336
+mtime_ms = 1797246945233
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/70a85945-9ec2-4098-bc39-07a6bfaf1d4e/a3dffc19-d3e9-4aa2-a5c2-b4b5042fd9a7"
+storage_version_token = "1797246953403727"
+content_type = "image/png"
+
+[[outputs]]
+id = "u9FY0_M7cEIrLxogJNY0a"
+uri = "file://attached_assets/generated_images/keyo-technologies-logo-sample-b.png"
+type = "image"
+title = "Keyo Technologies — Logo Sample B (Interlocking Pillars)"
+description = "Sleek royal-blue and sunrise-gold interlocking ribbon 'K' emblem with 'Keyo Technologies' wordmark, transparent PNG."
+logical_id = "60313a7b-d185-4135-a680-65887f6c57c5"
+content_hash = "sha256:592f0ab6045b96e3aa244fafb2e5f9d41e2256d38ea041e21efc74af7642182c"
+size = 1051897
+mtime_ms = 1797246942429
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c7f3672c-59cc-4a1d-a7ac-2cba3cd09cea/60313a7b-d185-4135-a680-65887f6c57c5/0658b7ae-8f21-4fe5-aea9-2d44729308f4"
+storage_version_token = "1797246954955909"
+content_type = "image/png"
