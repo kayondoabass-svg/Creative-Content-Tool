@@ -818,6 +818,7 @@ export function GeneratedContentDisplay({
           isOpen={showVideoExport}
           onClose={() => setShowVideoExport(false)}
           content={content}
+          contentId={contentId}
           storyboardData={getStoryboardData()}
         />
       )}

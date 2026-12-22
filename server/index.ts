@@ -64,7 +64,7 @@ const isLibraryRequest = (req: Request) => /^\/api\/(?:tv\/library|sharing\/docu
 const isPdfReferenceRequest = (req: Request) => req.method === "POST" && /^\/api\/extract-pdf-text\/?$/.test(req.path);
 const isLargeUploadRequest = (req: Request) =>
   req.method === "POST" &&
-  /^\/api\/(?:generate|convert|file-tools\/(?:convert|merge|compress)|storyboard-to-video|worksheets\/export|worksheet-to-(?:pdf|image)|flashcards\/pdf|organization\/settings|studio\/(?:parse-report-template|detect-template-fields|generate-report-pdf))\/?$/.test(req.path);
+  /^\/api\/(?:generate|convert|file-tools\/(?:convert|merge|compress)|storyboard-to-video|video\/exports\/start|worksheets\/export|worksheet-to-(?:pdf|image)|flashcards\/pdf|organization\/settings|studio\/(?:parse-report-template|detect-template-fields|generate-report-pdf))\/?$/.test(req.path);
 // Library uploads are authenticated and entitlement-checked before parsing,
 // with their own bounded 64 MB lesson limit. Other endpoints default to 1 MB.
 app.use((req, res, next) =>

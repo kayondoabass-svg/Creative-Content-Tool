@@ -35,7 +35,8 @@ import sharp from "sharp";
 import PptxGenJS from "pptxgenjs";
 import * as paymentService from "./paymentService";
 import { generateVideoFromStoryboard } from "./videoService";
-import { generateGeminiVideoClip } from "./geminiVideoService";
+import { generateGeminiVideoClip, generateGeminiVideoToFile } from "./geminiVideoService";
+import { videoExportJobManager } from "./videoExportJobs";
 import { jobQueue } from "./jobQueue";
 import { GenerationJobStore } from "./generation-job-store";
 import { registerPrivateAccessRoutes } from "./private-access";
@@ -2794,6 +2795,199 @@ This should look like it was designed by a world-class branding agency. Make it 
     } finally {
       activeVideoExports.delete(userId);
     }
+  });
+
+  // Async video export jobs (timeout-safe across mobile Safari, tablets, desktop, Nginx & Cloudflare)
+  const asyncAiClipStartSchema = z.object({
+    mode: z.literal("ai-clip"),
+    title: z.string().trim().min(1).max(160),
+    prompt: z.string().trim().max(1500).optional(),
+    scenes: z.array(z.object({
+      description: z.string().trim().max(400).optional(),
+      dialogue: z.string().trim().max(400).optional(),
+      action: z.string().trim().max(300).optional(),
+    })).max(12).optional(),
+    durationSeconds: z.union([z.literal(5), z.literal(8), z.literal(12), z.literal(30), z.literal(60)]).optional().default(8),
+    aspectRatio: z.enum(["16:9", "9:16"]).optional().default("16:9"),
+    style: z.enum(["animation", "real-life"]).optional().default("animation"),
+    language: z.string().trim().max(60).optional(),
+    includeNarration: z.boolean().optional().default(true),
+    includeMusic: z.boolean().optional().default(true),
+    includeSubtitles: z.boolean().optional().default(false),
+    voice: z.enum(["alloy", "echo", "fable", "onyx", "nova", "shimmer"]).optional().default("nova"),
+    firstFrameUri: z.string().url().optional(),
+    lastFrameUri: z.string().url().optional(),
+  });
+
+  const asyncSlideshowStartSchema = z.object({
+    mode: z.literal("slideshow"),
+    contentId: z.number().int().positive().nullable().optional(),
+    content: z.string().optional(),
+    includeNarration: z.boolean().optional().default(false),
+    includeMusic: z.boolean().optional().default(false),
+    includeSubtitles: z.boolean().optional().default(false),
+    voice: z.enum(["alloy", "echo", "fable", "onyx", "nova", "shimmer"]).optional().default("nova"),
+  });
+
+  app.post("/api/video/exports/start", isAuthenticated, exportLimiter, async (req, res) => {
+    const userId = String((req.session as any)?.userId || "");
+    if (!userId) return res.status(401).json({ error: "Authentication required" });
+
+    if (videoExportJobManager.hasActiveJob(userId) || activeVideoExports.has(userId)) {
+      return res.status(429).json({ error: "Another video export is already in progress. Please wait for it to finish." });
+    }
+
+    const dbUser = await customAuth.getUserById(userId);
+    const isCEO = isFounderAccount(dbUser);
+    let isPremium = isCEO;
+    if (!isPremium) {
+      try {
+        const subscriptionStatus = await paymentService.getSubscriptionStatus(userId);
+        isPremium = subscriptionStatus.isPremium;
+      } catch (err) {
+        console.error("Error checking subscription status for video export:", err);
+      }
+    }
+
+    const mode = req.body?.mode;
+    if (mode === "ai-clip") {
+      if (!isPremium) {
+        return res.status(403).json({
+          error: "AI Motion Video (Gemini Omni) is a Premium feature. Switch to Slideshow MP4 or upgrade to Premium!",
+          requiresPremium: true,
+        });
+      }
+
+      const parsed = asyncAiClipStartSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Please provide a valid video title and options (5, 8, 12, 30, or 60 seconds)." });
+      }
+
+      const safeTitle = parsed.data.title.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "clip";
+      const filename = `brightboard-ai-${safeTitle}-${Date.now()}.mp4`;
+      const job = videoExportJobManager.createJob(userId, "ai-clip", filename);
+
+      // Run in background so the HTTP request returns in <100ms (no Cloudflare/Nginx/Safari timeouts)
+      void (async () => {
+        try {
+          const outPath = await videoExportJobManager.allocateOutputPath(job.id);
+          const result = await generateGeminiVideoToFile(parsed.data, outPath, {
+            onProgress: (p) => videoExportJobManager.updateProgress(job.id, p.stage, p.percent),
+          });
+          videoExportJobManager.completeJob(job.id, result.filePath, result.fileSize, result.mimeType);
+        } catch (error) {
+          console.error("[VideoExportJob] AI clip failed:", error instanceof Error ? error.message : "unknown");
+          videoExportJobManager.failJob(job.id, sanitizeTeacherError(error));
+        }
+      })();
+
+      return res.status(202).json(videoExportJobManager.toPublic(job));
+    }
+
+    if (mode === "slideshow") {
+      const parsed = asyncSlideshowStartSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid slideshow export options." });
+      }
+
+      let rawContent = parsed.data.content || "";
+      // Prefer server-side saved storyboard by contentId to avoid huge mobile base64 uploads
+      if (parsed.data.contentId) {
+        const saved = await storage.getContent(parsed.data.contentId);
+        if (saved && (saved.userId === userId || isCEO) && saved.content) {
+          rawContent = saved.content;
+        }
+      }
+
+      if (!rawContent) {
+        return res.status(400).json({ error: "Storyboard content is missing. Please reopen your storyboard and try again." });
+      }
+
+      let storyboardData: any;
+      try {
+        storyboardData = JSON.parse(rawContent);
+      } catch {
+        return res.status(400).json({ error: "Invalid storyboard data." });
+      }
+
+      if (!Array.isArray(storyboardData?.frames) || storyboardData.frames.length === 0) {
+        return res.status(400).json({ error: "No frames found in storyboard." });
+      }
+      const framesWithImages = storyboardData.frames.filter((f: any) => f?.image);
+      if (framesWithImages.length === 0) {
+        return res.status(400).json({ error: "No frames with images found. Generate images first." });
+      }
+
+      const safeTitle = String(storyboardData.title || "storyboard").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "storyboard";
+      const filename = `brightboard-${safeTitle}-${Date.now()}.mp4`;
+      const job = videoExportJobManager.createJob(userId, "slideshow", filename);
+
+      const videoOptions = {
+        includeNarration: isPremium ? parsed.data.includeNarration : false,
+        includeMusic: isPremium ? parsed.data.includeMusic : false,
+        includeSubtitles: isPremium ? parsed.data.includeSubtitles : false,
+        voice: parsed.data.voice,
+        isPremium,
+      };
+
+      void (async () => {
+        try {
+          videoExportJobManager.updateProgress(
+            job.id,
+            videoOptions.includeNarration
+              ? "Generating AI voice narration & rendering frames..."
+              : "Rendering slideshow MP4 frames...",
+            25
+          );
+          const outPath = await videoExportJobManager.allocateOutputPath(job.id);
+          const videoBuffer = await generateVideoFromStoryboard(storyboardData, videoOptions);
+          videoExportJobManager.updateProgress(job.id, "Finalizing MP4 for mobile & web...", 90);
+          await fs.promises.writeFile(outPath, videoBuffer, { mode: 0o600 });
+          videoExportJobManager.completeJob(job.id, outPath, videoBuffer.length, "video/mp4");
+        } catch (error) {
+          console.error("[VideoExportJob] Slideshow export failed:", error instanceof Error ? error.message : "unknown");
+          videoExportJobManager.failJob(job.id, "Failed to render slideshow MP4. Please try again.");
+        }
+      })();
+
+      return res.status(202).json(videoExportJobManager.toPublic(job));
+    }
+
+    return res.status(400).json({ error: "Export mode must be 'ai-clip' or 'slideshow'." });
+  });
+
+  app.get("/api/video/exports/:jobId", isAuthenticated, (req, res) => {
+    const userId = String((req.session as any)?.userId || "");
+    const job = videoExportJobManager.getJobForUser(req.params.jobId, userId);
+    if (!job) {
+      return res.status(404).json({ error: "Video export job not found or expired." });
+    }
+    res.setHeader("Cache-Control", "private, no-store");
+    return res.json(videoExportJobManager.toPublic(job));
+  });
+
+  app.get("/api/video/exports/:jobId/download", isAuthenticated, async (req, res) => {
+    const userId = String((req.session as any)?.userId || "");
+    const job = videoExportJobManager.getJobForUser(req.params.jobId, userId);
+    if (!job || job.status !== "completed" || !job.filePath) {
+      return res.status(404).json({ error: "Video file is not ready or has expired." });
+    }
+    try {
+      await fs.promises.access(job.filePath, fs.constants.R_OK);
+    } catch {
+      return res.status(404).json({ error: "Video file has expired. Please export again." });
+    }
+
+    const isInline = req.query.inline === "1" || req.query.inline === "true";
+    const safeFilename = job.filename.replace(/[^a-zA-Z0-9._-]/g, "_");
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("Content-Type", job.mimeType || "video/mp4");
+    res.setHeader(
+      "Content-Disposition",
+      isInline ? `inline; filename="${safeFilename}"` : `attachment; filename="${safeFilename}"`
+    );
+    // res.sendFile automatically supports Range / 206 Partial Content required by iOS & iPadOS Safari <video>
+    return res.sendFile(job.filePath);
   });
 
   // Worksheet to PDF
