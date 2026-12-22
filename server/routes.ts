@@ -35,6 +35,7 @@ import sharp from "sharp";
 import PptxGenJS from "pptxgenjs";
 import * as paymentService from "./paymentService";
 import { generateVideoFromStoryboard } from "./videoService";
+import { generateGeminiVideoClip } from "./geminiVideoService";
 import { jobQueue } from "./jobQueue";
 import { GenerationJobStore } from "./generation-job-store";
 import { registerPrivateAccessRoutes } from "./private-access";
@@ -122,6 +123,14 @@ const suggestLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 20,
   message: { error: "Too many suggestion requests. Please wait a moment." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const aiVideoClipLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 3,
+  message: { error: "AI motion video clips are limited to 3 per 15 minutes. Please wait a moment." },
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -2721,6 +2730,67 @@ This should look like it was designed by a world-class branding agency. Make it 
     } catch (error) {
       console.error("Error generating video:", error);
       res.status(500).json({ error: "Failed to generate video. Please try again." });
+    } finally {
+      activeVideoExports.delete(userId);
+    }
+  });
+
+  // Generate real AI motion video clip with Gemini Omni Flash (Premium & Founder only)
+  app.post("/api/video/generate-ai-clip", isAuthenticated, aiVideoClipLimiter, async (req, res) => {
+    const userId = (req.session as any)?.userId;
+    if (activeVideoExports.has(userId)) {
+      return res.status(429).json({ error: "Another video generation is already in progress. Please wait for it to finish." });
+    }
+    activeVideoExports.add(userId);
+    try {
+      const dbUser = userId ? await customAuth.getUserById(userId) : null;
+      const isCEO = isFounderAccount(dbUser);
+      let isPremium = isCEO;
+      if (!isPremium && userId) {
+        const subscriptionStatus = await paymentService.getSubscriptionStatus(userId);
+        isPremium = subscriptionStatus.isPremium;
+      }
+      if (!isPremium) {
+        return res.status(403).json({
+          error: "AI Motion Video (Gemini Omni) is a Premium feature. Upgrade to generate real motion video clips with native audio!",
+          requiresPremium: true,
+        });
+      }
+
+      const parsed = z.object({
+        title: z.string().trim().min(1).max(160),
+        prompt: z.string().trim().max(1500).optional(),
+        scenes: z.array(z.object({
+          description: z.string().trim().max(400).optional(),
+          dialogue: z.string().trim().max(400).optional(),
+          action: z.string().trim().max(300).optional(),
+        })).max(8).optional(),
+        durationSeconds: z.union([z.literal(5), z.literal(8), z.literal(12)]).optional().default(8),
+        aspectRatio: z.enum(["16:9", "9:16"]).optional().default("16:9"),
+        style: z.enum(["animation", "real-life"]).optional().default("animation"),
+        language: z.string().trim().max(60).optional(),
+        includeNarration: z.boolean().optional().default(true),
+        includeMusic: z.boolean().optional().default(true),
+        includeSubtitles: z.boolean().optional().default(false),
+        voice: z.enum(["alloy", "echo", "fable", "onyx", "nova", "shimmer"]).optional().default("nova"),
+      }).safeParse(req.body);
+
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Please provide a valid video title and options (5, 8, or 12 seconds)." });
+      }
+
+      const result = await generateGeminiVideoClip(parsed.data);
+      const safeTitle = parsed.data.title.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "clip";
+      const filename = `brightboard-ai-${safeTitle}-${Date.now()}.mp4`;
+
+      res.setHeader("Cache-Control", "private, no-store");
+      res.setHeader("Content-Type", result.mimeType);
+      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+      res.setHeader("Content-Length", result.buffer.length);
+      res.send(result.buffer);
+    } catch (error) {
+      console.error("Error generating Gemini AI video clip:", error instanceof Error ? error.message : "unknown");
+      res.status(503).json({ error: sanitizeTeacherError(error) });
     } finally {
       activeVideoExports.delete(userId);
     }
